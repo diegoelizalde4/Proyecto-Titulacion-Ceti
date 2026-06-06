@@ -1,0 +1,66 @@
+# ─────────────────────────────────────────────────────────────
+# CardioDetect — .gitignore
+# ─────────────────────────────────────────────────────────────
+
+# ── Entornos virtuales de Python ──
+.venv/
+venv/
+env/
+**/.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ── IDEs ──
+.idea/
+.vscode/
+*.iml
+
+# ── Datos e imágenes del dataset (pesados, no versionar) ──
+ai/data/
+ai/outputs/
+ai/**/visualizations/
+*.jpg
+*.jpeg
+*.png
+# Excepción: conservar imágenes de muestra pequeñas para pruebas
+!ai/samples/**
+
+# ── CSVs generados por el pipeline (regenerables) ──
+ai/outputs/**/*.csv
+
+# ── Modelos entrenados (pesados) ──
+*.onnx
+*.pkl
+*.joblib
+*.h5
+
+# ── Android / Gradle (mobile) ──
+mobile/build/
+mobile/app/build/
+mobile/.gradle/
+mobile/local.properties
+mobile/.cxx/
+*.apk
+*.aab
+
+# ── Node / Web ──
+web/node_modules/
+web/dist/
+web/build/
+web/.env
+
+# ── Sistema operativo ──
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Secretos / configuración local ──
+.env
+.env.local
+*.local
+
+# ── Material de referencia (no versionar) ──
+/Tabla de puntos..pdf
