@@ -1,0 +1,122 @@
+<svg width="1440" height="1024" viewBox="0 0 1440 1024" fill="none" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Roboto, Arial, sans-serif">
+  <rect width="1440" height="1024" fill="#F3F6FB"/>
+
+  <!-- ============ SIDEBAR (Pacientes activo) ============ -->
+  <g id="sidebar">
+    <rect x="0" y="0" width="240" height="1024" fill="#FFFFFF"/>
+    <line x1="240" y1="0" x2="240" y2="1024" stroke="#E4EAF2"/>
+    <g id="logo" transform="translate(28,30)">
+      <circle cx="18" cy="16" r="18" fill="#EAF1FE"/>
+      <path d="M18 26 C11 20 7 16 7 12 C7 9 9 7 12 7 C14 7 17 9 18 11 C19 9 22 7 24 7 C27 7 29 9 29 12 C29 16 25 20 18 26 Z" fill="#E5484D"/>
+      <text x="46" y="22" font-size="18" font-weight="700" fill="#14233A">CardioDetect</text>
+    </g>
+    <rect x="36" y="118" width="16" height="16" rx="3" fill="none" stroke="#6A7A93" stroke-width="1.8"/><line x1="44" y1="118" x2="44" y2="134" stroke="#6A7A93" stroke-width="1.8"/><line x1="36" y1="126" x2="52" y2="126" stroke="#6A7A93" stroke-width="1.8"/>
+    <text x="64" y="131" font-size="14.5" fill="#6A7A93">Panel</text>
+    <rect x="16" y="160" width="208" height="44" rx="12" fill="#EAF1FE"/>
+    <circle cx="40" cy="178" r="5" fill="none" stroke="#2F6BED" stroke-width="1.8"/><path d="M32 192 a8 6 0 0 1 16 0" fill="none" stroke="#2F6BED" stroke-width="1.8"/>
+    <text x="64" y="187" font-size="14.5" font-weight="600" fill="#2F6BED">Pacientes</text>
+    <polyline points="33,232 41,232 45,224 50,240 54,232 49,232" fill="none" stroke="#6A7A93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="64" y="237" font-size="14.5" fill="#6A7A93">Estudios</text>
+    <rect x="34" y="272" width="16" height="20" rx="3" fill="none" stroke="#6A7A93" stroke-width="1.8"/><line x1="38" y1="278" x2="46" y2="278" stroke="#6A7A93" stroke-width="1.6"/><line x1="38" y1="283" x2="46" y2="283" stroke="#6A7A93" stroke-width="1.6"/>
+    <text x="64" y="288" font-size="14.5" fill="#6A7A93">Recetas</text>
+    <line x1="24" y1="930" x2="216" y2="930" stroke="#EEF2F7"/>
+    <circle cx="42" cy="968" r="16" fill="#EAF1FE"/><text x="42" y="973" text-anchor="middle" font-size="12" font-weight="700" fill="#2F6BED">JB</text>
+    <text x="68" y="964" font-size="13" font-weight="600" fill="#14233A">Dr. Jorge Baca</text><text x="68" y="981" font-size="11.5" fill="#9AA8BC">Cardiología</text>
+  </g>
+
+  <!-- ============ TOPBAR ============ -->
+  <g id="topbar">
+    <rect x="240" y="0" width="1200" height="72" fill="#FFFFFF"/>
+    <line x1="240" y1="72" x2="1440" y2="72" stroke="#E4EAF2"/>
+    <text x="280" y="46" font-size="13" fill="#9AA8BC">Pacientes  /  <tspan font-weight="600" fill="#14233A">Roberto Gómez</tspan></text>
+    <circle cx="1356" cy="38" r="18" fill="#EAF1FE"/><text x="1356" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#2F6BED">JB</text>
+  </g>
+
+  <!-- ============ PATIENT HEADER ============ -->
+  <g id="patient-header">
+    <rect x="280" y="104" width="1120" height="120" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <circle cx="344" cy="164" r="36" fill="#EAF1FE"/><text x="344" y="171" text-anchor="middle" font-size="22" font-weight="700" fill="#2F6BED">RG</text>
+    <text x="400" y="150" font-size="24" font-weight="700" fill="#14233A">Roberto Gómez</text>
+    <rect x="640" y="132" width="170" height="26" rx="13" fill="#FDECEC"/><circle cx="656" cy="145" r="4" fill="#E5484D"/><text x="668" y="149" font-size="12" font-weight="600" fill="#E5484D">Caso prioritario</text>
+    <text x="400" y="178" font-size="13.5" fill="#6A7A93">EXP-001023</text>
+    <text x="520" y="178" font-size="13.5" fill="#6A7A93">68 años · Masculino</text>
+    <text x="700" y="178" font-size="13.5" fill="#6A7A93">Tipo O+</text>
+    <text x="800" y="178" font-size="13.5" fill="#6A7A93">+52 33 2233 4455</text>
+    <rect x="1110" y="142" width="130" height="44" rx="12" fill="#FFFFFF" stroke="#2F6BED" stroke-width="1.4"/><text x="1175" y="169" text-anchor="middle" font-size="13.5" font-weight="700" fill="#2F6BED">Editar</text>
+    <rect x="1252" y="142" width="148" height="44" rx="12" fill="#2F6BED"/><text x="1326" y="169" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">Emitir receta</text>
+  </g>
+
+  <!-- tabs -->
+  <g id="tabs">
+    <text x="296" y="266" font-size="15" font-weight="700" fill="#2F6BED">Estudios</text>
+    <rect x="290" y="278" width="70" height="3" rx="1.5" fill="#2F6BED"/>
+    <text x="392" y="266" font-size="15" fill="#6A7A93">Recetas</text>
+    <text x="486" y="266" font-size="15" fill="#6A7A93">Datos clínicos</text>
+  </g>
+
+  <!-- ============ LEFT: info ============ -->
+  <g id="info">
+    <rect x="280" y="300" width="340" height="620" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="304" y="338" font-size="15" font-weight="700" fill="#14233A">Resumen clínico</text>
+    <line x1="304" y1="356" x2="596" y2="356" stroke="#EEF2F7"/>
+    <text x="304" y="388" font-size="12" fill="#9AA8BC">ANTECEDENTES</text>
+    <text x="304" y="412" font-size="13.5" fill="#14233A">Hipertensión arterial</text>
+    <text x="304" y="434" font-size="13.5" fill="#14233A">Diabetes tipo 2</text>
+    <text x="304" y="456" font-size="13.5" fill="#14233A">Tabaquismo (suspendido)</text>
+    <line x1="304" y1="482" x2="596" y2="482" stroke="#EEF2F7"/>
+    <text x="304" y="514" font-size="12" fill="#9AA8BC">ALERGIAS</text>
+    <text x="304" y="538" font-size="13.5" fill="#14233A">Penicilina</text>
+    <line x1="304" y1="564" x2="596" y2="564" stroke="#EEF2F7"/>
+    <text x="304" y="596" font-size="12" fill="#9AA8BC">MÉDICO TRATANTE</text>
+    <text x="304" y="620" font-size="13.5" fill="#14233A">Dr. Jorge Baca</text>
+    <line x1="304" y1="646" x2="596" y2="646" stroke="#EEF2F7"/>
+    <text x="304" y="678" font-size="12" fill="#9AA8BC">TRATAMIENTO ACTIVO</text>
+    <text x="304" y="702" font-size="13.5" fill="#14233A">Losartán 50 mg c/24h</text>
+    <text x="304" y="724" font-size="13.5" fill="#14233A">AAS 100 mg c/24h</text>
+    <line x1="304" y1="750" x2="596" y2="750" stroke="#EEF2F7"/>
+    <text x="304" y="782" font-size="12" fill="#9AA8BC">PRÓXIMA CITA</text>
+    <text x="304" y="806" font-size="13.5" fill="#14233A">10 jun 2026, 10:00</text>
+  </g>
+
+  <!-- ============ RIGHT: studies timeline ============ -->
+  <g id="studies">
+    <rect x="640" y="300" width="760" height="620" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="664" y="338" font-size="15" font-weight="700" fill="#14233A">Historial de estudios</text>
+    <rect x="1250" y="318" width="126" height="36" rx="10" fill="#F3F6FB"/><text x="1313" y="341" text-anchor="middle" font-size="13" font-weight="600" fill="#6A7A93">+ Nuevo estudio</text>
+    <line x1="664" y1="368" x2="1376" y2="368" stroke="#EEF2F7"/>
+
+    <!-- study row 1 (pending review, urgent) -->
+    <rect x="664" y="386" width="712" height="100" rx="14" fill="#FDF4F4" stroke="#F3D2D2"/>
+    <rect x="684" y="406" width="60" height="60" rx="10" fill="#FFFFFF"/><polyline points="692,436 704,436 709,422 716,452 723,428 728,436 740,436" fill="none" stroke="#E5484D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="764" y="420" font-size="15" font-weight="700" fill="#14233A">ECG · 02 jun 2026, 09:30</text>
+    <rect x="764" y="432" width="190" height="26" rx="13" fill="#FDECEC"/><circle cx="780" cy="445" r="4" fill="#E5484D"/><text x="792" y="449" font-size="12" font-weight="600" fill="#E5484D">Infarto de miocardio · 88%</text>
+    <rect x="1110" y="420" width="150" height="32" rx="10" fill="#FFF6E6"/><text x="1185" y="441" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B7791F">Pendiente revisión</text>
+    <rect x="1272" y="420" width="84" height="32" rx="10" fill="#2F6BED"/><text x="1314" y="441" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">Revisar</text>
+
+    <!-- study row 2 (validated, normal) -->
+    <rect x="664" y="502" width="712" height="100" rx="14" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="684" y="522" width="60" height="60" rx="10" fill="#F3F6FB"/><polyline points="692,552 704,552 709,538 716,568 723,544 728,552 740,552" fill="none" stroke="#2F6BED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="764" y="536" font-size="15" font-weight="700" fill="#14233A">ECG · 14 may 2026</text>
+    <rect x="764" y="548" width="150" height="26" rx="13" fill="#E7F7EE"/><circle cx="780" cy="561" r="4" fill="#16A34A"/><text x="792" y="565" font-size="12" font-weight="600" fill="#16A34A">Normal · 91%</text>
+    <rect x="1100" y="536" width="160" height="32" rx="10" fill="#E7F7EE"/><path d="M1116 552 l4 4 l7 -7" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="1140" y="556" font-size="12.5" font-weight="700" fill="#16A34A">Validado</text>
+    <text x="1272" y="556" font-size="12.5" font-weight="600" fill="#2F6BED">Ver detalle</text>
+
+    <!-- study row 3 -->
+    <rect x="664" y="618" width="712" height="100" rx="14" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="684" y="638" width="60" height="60" rx="10" fill="#F3F6FB"/><polyline points="692,668 704,668 709,654 716,684 723,660 728,668 740,668" fill="none" stroke="#2F6BED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="764" y="652" font-size="15" font-weight="700" fill="#14233A">ECG · 30 abr 2026</text>
+    <rect x="764" y="664" width="200" height="26" rx="13" fill="#FFF6E6"/><circle cx="780" cy="677" r="4" fill="#F59E0B"/><text x="792" y="681" font-size="12" font-weight="600" fill="#B7791F">Historial de infarto · 70%</text>
+    <rect x="1100" y="652" width="160" height="32" rx="10" fill="#EAF1FE"/><text x="1180" y="673" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2F6BED">Corregido a Normal</text>
+    <text x="1272" y="672" font-size="12.5" font-weight="600" fill="#2F6BED">Ver detalle</text>
+
+    <!-- study row 4 -->
+    <rect x="664" y="734" width="712" height="100" rx="14" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="684" y="754" width="60" height="60" rx="10" fill="#F3F6FB"/><polyline points="692,784 704,784 709,770 716,800 723,776 728,784 740,784" fill="none" stroke="#2F6BED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="764" y="768" font-size="15" font-weight="700" fill="#14233A">ECG · 12 mar 2026</text>
+    <rect x="764" y="780" width="150" height="26" rx="13" fill="#E7F7EE"/><circle cx="780" cy="793" r="4" fill="#16A34A"/><text x="792" y="797" font-size="12" font-weight="600" fill="#16A34A">Normal · 89%</text>
+    <rect x="1100" y="768" width="160" height="32" rx="10" fill="#E7F7EE"/><path d="M1116 784 l4 4 l7 -7" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="1140" y="788" font-size="12.5" font-weight="700" fill="#16A34A">Validado</text>
+    <text x="1272" y="788" font-size="12.5" font-weight="600" fill="#2F6BED">Ver detalle</text>
+
+    <text x="664" y="876" font-size="13" fill="#9AA8BC">4 estudios en total</text>
+  </g>
+</svg>

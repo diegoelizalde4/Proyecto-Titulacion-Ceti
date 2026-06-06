@@ -1,0 +1,55 @@
+<svg width="1440" height="1024" viewBox="0 0 1440 1024" fill="none" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Roboto, Arial, sans-serif">
+  <!-- dimmed background (pantalla de receta atenuada) -->
+  <rect width="1440" height="1024" fill="#F3F6FB"/>
+  <rect x="0" y="0" width="240" height="1024" fill="#FFFFFF"/>
+  <rect x="240" y="0" width="1200" height="72" fill="#FFFFFF"/>
+  <rect x="280" y="132" width="730" height="300" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+  <rect x="1030" y="132" width="370" height="200" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+  <rect width="1440" height="1024" fill="#14233A" fill-opacity="0.55"/>
+
+  <!-- ============ MODAL ============ -->
+  <g id="modal">
+    <rect x="470" y="222" width="500" height="580" rx="22" fill="#FFFFFF"/>
+
+    <!-- close -->
+    <line x1="928" y1="252" x2="942" y2="266" stroke="#9AA8BC" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="942" y1="252" x2="928" y2="266" stroke="#9AA8BC" stroke-width="1.8" stroke-linecap="round"/>
+
+    <!-- icon -->
+    <circle cx="720" cy="300" r="34" fill="#EAF1FE"/>
+    <path d="M720 282 l16 6 v10 c0 11 -7 18 -16 22 c-9 -4 -16 -11 -16 -22 v-10 z" fill="none" stroke="#2F6BED" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M713 300 l5 5 l9 -10" fill="none" stroke="#2F6BED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="720" y="368" text-anchor="middle" font-size="24" font-weight="700" fill="#14233A">Firma electrónica</text>
+    <text x="720" y="396" text-anchor="middle" font-size="14" fill="#6A7A93">Para emitir la receta, confirma tu identidad con tu</text>
+    <text x="720" y="416" text-anchor="middle" font-size="14" fill="#6A7A93">contraseña de firma (distinta a la de acceso).</text>
+
+    <!-- receta summary -->
+    <rect x="510" y="440" width="420" height="64" rx="12" fill="#F3F6FB"/>
+    <rect x="528" y="458" width="28" height="28" rx="7" fill="#EAF1FE"/><rect x="537" y="464" width="10" height="16" rx="5" fill="#2F6BED"/>
+    <text x="572" y="468" font-size="13.5" font-weight="700" fill="#14233A">Receta para Roberto Gómez</text>
+    <text x="572" y="488" font-size="12" fill="#9AA8BC">2 medicamentos · Cuadro Básico</text>
+
+    <!-- password field -->
+    <text x="510" y="540" font-size="13" font-weight="600" fill="#14233A">Contraseña de firma</text>
+    <rect x="510" y="552" width="420" height="54" rx="14" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="532" y="586" font-size="16" letter-spacing="3" fill="#14233A">••••••••</text>
+    <circle cx="904" cy="579" r="9" fill="none" stroke="#6A7A93" stroke-width="1.4"/><line x1="898" y1="573" x2="910" y2="585" stroke="#6A7A93" stroke-width="1.4"/>
+
+    <!-- confirm checkbox -->
+    <rect x="510" y="628" width="20" height="20" rx="6" fill="#2F6BED"/>
+    <path d="M515 638 l4 4 l7 -7" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="540" y="643" font-size="12.5" fill="#6A7A93">Reviso y autorizo esta prescripción bajo mi responsabilidad.</text>
+
+    <!-- actions -->
+    <rect x="510" y="676" width="135" height="52" rx="14" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="577" y="708" text-anchor="middle" font-size="14" font-weight="600" fill="#6A7A93">Cancelar</text>
+    <rect x="657" y="676" width="273" height="52" rx="14" fill="#2F6BED"/>
+    <path d="M712 696 a8 8 0 1 0 6 14 M718 696 v8 h-8" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="800" y="708" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF">Firmar y emitir</text>
+
+    <!-- footer note -->
+    <text x="720" y="766" text-anchor="middle" font-size="11.5" fill="#9AA8BC">Firma electrónica simple conforme a la NOM-024-SSA3-2010.</text>
+    <text x="720" y="784" text-anchor="middle" font-size="11.5" fill="#9AA8BC">La operación se registra en la bitácora de auditoría.</text>
+  </g>
+</svg>

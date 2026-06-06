@@ -1,0 +1,125 @@
+<svg width="1440" height="1024" viewBox="0 0 1440 1024" fill="none" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Roboto, Arial, sans-serif">
+  <rect width="1440" height="1024" fill="#F3F6FB"/>
+
+  <!-- ============ SIDEBAR (Recetas activo) ============ -->
+  <g id="sidebar">
+    <rect x="0" y="0" width="240" height="1024" fill="#FFFFFF"/>
+    <line x1="240" y1="0" x2="240" y2="1024" stroke="#E4EAF2"/>
+    <g id="logo" transform="translate(28,30)">
+      <circle cx="18" cy="16" r="18" fill="#EAF1FE"/>
+      <path d="M18 26 C11 20 7 16 7 12 C7 9 9 7 12 7 C14 7 17 9 18 11 C19 9 22 7 24 7 C27 7 29 9 29 12 C29 16 25 20 18 26 Z" fill="#E5484D"/>
+      <text x="46" y="22" font-size="18" font-weight="700" fill="#14233A">CardioDetect</text>
+    </g>
+    <rect x="36" y="118" width="16" height="16" rx="3" fill="none" stroke="#6A7A93" stroke-width="1.8"/><line x1="44" y1="118" x2="44" y2="134" stroke="#6A7A93" stroke-width="1.8"/><line x1="36" y1="126" x2="52" y2="126" stroke="#6A7A93" stroke-width="1.8"/>
+    <text x="64" y="131" font-size="14.5" fill="#6A7A93">Panel</text>
+    <circle cx="40" cy="178" r="5" fill="none" stroke="#6A7A93" stroke-width="1.8"/><path d="M32 192 a8 6 0 0 1 16 0" fill="none" stroke="#6A7A93" stroke-width="1.8"/>
+    <text x="64" y="187" font-size="14.5" fill="#6A7A93">Pacientes</text>
+    <polyline points="33,232 41,232 45,224 50,240 54,232 49,232" fill="none" stroke="#6A7A93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="64" y="237" font-size="14.5" fill="#6A7A93">Estudios</text>
+    <rect x="16" y="270" width="208" height="44" rx="12" fill="#EAF1FE"/>
+    <rect x="34" y="282" width="16" height="20" rx="3" fill="none" stroke="#2F6BED" stroke-width="1.8"/><line x1="38" y1="288" x2="46" y2="288" stroke="#2F6BED" stroke-width="1.6"/><line x1="38" y1="293" x2="46" y2="293" stroke="#2F6BED" stroke-width="1.6"/>
+    <text x="64" y="298" font-size="14.5" font-weight="600" fill="#2F6BED">Recetas</text>
+    <line x1="24" y1="930" x2="216" y2="930" stroke="#EEF2F7"/>
+    <circle cx="42" cy="968" r="16" fill="#EAF1FE"/><text x="42" y="973" text-anchor="middle" font-size="12" font-weight="700" fill="#2F6BED">JB</text>
+    <text x="68" y="964" font-size="13" font-weight="600" fill="#14233A">Dr. Jorge Baca</text><text x="68" y="981" font-size="11.5" fill="#9AA8BC">Cardiología</text>
+  </g>
+
+  <!-- ============ TOPBAR ============ -->
+  <g id="topbar">
+    <rect x="240" y="0" width="1200" height="72" fill="#FFFFFF"/>
+    <line x1="240" y1="72" x2="1440" y2="72" stroke="#E4EAF2"/>
+    <text x="280" y="46" font-size="13" fill="#9AA8BC">Pacientes  /  Roberto Gómez  /  <tspan font-weight="600" fill="#14233A">Nueva receta</tspan></text>
+    <circle cx="1356" cy="38" r="18" fill="#EAF1FE"/><text x="1356" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#2F6BED">JB</text>
+  </g>
+
+  <text x="280" y="108" font-size="20" font-weight="700" fill="#14233A">Nueva receta electrónica</text>
+
+  <!-- ============ LEFT: builder ============ -->
+  <g id="builder">
+    <!-- search -->
+    <rect x="280" y="132" width="730" height="92" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="304" y="166" font-size="13" font-weight="600" fill="#14233A">Agregar medicamento (Cuadro Básico de Medicamentos)</text>
+    <rect x="304" y="178" width="682" height="30" rx="9" fill="#F3F6FB"/>
+    <circle cx="324" cy="193" r="6" fill="none" stroke="#9AA8BC" stroke-width="1.6"/><line x1="329" y1="198" x2="334" y2="203" stroke="#9AA8BC" stroke-width="1.6"/>
+    <text x="344" y="198" font-size="13" fill="#9AA8BC">Busca por nombre o clave… (solo catálogo oficial, sin texto libre)</text>
+
+    <!-- med card 1 -->
+    <rect x="280" y="240" width="730" height="150" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="300" y="258" width="36" height="36" rx="9" fill="#EAF1FE"/><rect x="312" y="266" width="12" height="20" rx="6" fill="#2F6BED"/>
+    <text x="348" y="276" font-size="15" font-weight="700" fill="#14233A">Losartán</text>
+    <text x="348" y="294" font-size="12" fill="#9AA8BC">Clave 0501 · Tableta 50 mg</text>
+    <text x="970" y="282" font-size="13" font-weight="600" fill="#E5484D">Quitar</text>
+    <line x1="300" y1="312" x2="990" y2="312" stroke="#EEF2F7"/>
+    <g font-size="11.5" fill="#9AA8BC">
+      <text x="300" y="334">DOSIS</text><text x="470" y="334">FRECUENCIA</text><text x="660" y="334">VÍA</text><text x="830" y="334">DURACIÓN</text>
+    </g>
+    <rect x="300" y="344" width="150" height="34" rx="9" fill="#F3F6FB" stroke="#E4EAF2"/><text x="316" y="366" font-size="13" fill="#14233A">1 tableta</text>
+    <rect x="470" y="344" width="160" height="34" rx="9" fill="#F3F6FB" stroke="#E4EAF2"/><text x="486" y="366" font-size="13" fill="#14233A">Cada 24 horas</text>
+    <rect x="660" y="344" width="140" height="34" rx="9" fill="#F3F6FB" stroke="#E4EAF2"/><text x="676" y="366" font-size="13" fill="#14233A">Oral</text>
+    <rect x="830" y="344" width="160" height="34" rx="9" fill="#F3F6FB" stroke="#E4EAF2"/><text x="846" y="366" font-size="13" fill="#14233A">30 días</text>
+
+    <!-- med card 2 -->
+    <rect x="280" y="406" width="730" height="150" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="300" y="424" width="36" height="36" rx="9" fill="#EAF1FE"/><rect x="312" y="432" width="12" height="20" rx="6" fill="#2F6BED"/>
+    <text x="348" y="442" font-size="15" font-weight="700" fill="#14233A">Ácido acetilsalicílico</text>
+    <text x="348" y="460" font-size="12" fill="#9AA8BC">Clave 0101 · Tableta 100 mg</text>
+    <text x="970" y="448" font-size="13" font-weight="600" fill="#E5484D">Quitar</text>
+    <line x1="300" y1="478" x2="990" y2="478" stroke="#EEF2F7"/>
+    <g font-size="11.5" fill="#9AA8BC">
+      <text x="300" y="500">DOSIS</text><text x="470" y="500">FRECUENCIA</text><text x="660" y="500">VÍA</text><text x="830" y="500">DURACIÓN</text>
+    </g>
+    <rect x="300" y="510" width="150" height="34" rx="9" fill="#F3F6FB" stroke="#E4EAF2"/><text x="316" y="532" font-size="13" fill="#14233A">1 tableta</text>
+    <rect x="470" y="510" width="160" height="34" rx="9" fill="#F3F6FB" stroke="#E4EAF2"/><text x="486" y="532" font-size="13" fill="#14233A">Cada 24 horas</text>
+    <rect x="660" y="510" width="140" height="34" rx="9" fill="#F3F6FB" stroke="#E4EAF2"/><text x="676" y="532" font-size="13" fill="#14233A">Oral</text>
+    <rect x="830" y="510" width="160" height="34" rx="9" fill="#F3F6FB" stroke="#E4EAF2"/><text x="846" y="532" font-size="13" fill="#14233A">60 días</text>
+
+    <!-- add button -->
+    <rect x="280" y="572" width="730" height="48" rx="12" fill="#FFFFFF" stroke="#2F6BED" stroke-width="1.4" stroke-dasharray="6 5"/>
+    <line x1="620" y1="596" x2="636" y2="596" stroke="#2F6BED" stroke-width="2" stroke-linecap="round"/><line x1="628" y1="588" x2="628" y2="604" stroke="#2F6BED" stroke-width="2" stroke-linecap="round"/>
+    <text x="650" y="601" font-size="14" font-weight="700" fill="#2F6BED">Agregar otro medicamento</text>
+
+    <!-- indicaciones -->
+    <rect x="280" y="640" width="730" height="120" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="304" y="674" font-size="13" font-weight="600" fill="#14233A">Indicaciones generales</text>
+    <rect x="304" y="686" width="682" height="56" rx="10" fill="#F3F6FB"/>
+    <text x="320" y="710" font-size="13" fill="#6A7A93">Tomar después de los alimentos. Reducir el consumo de sal.</text>
+    <text x="320" y="730" font-size="13" fill="#6A7A93">Acudir a control en 30 días.</text>
+
+    <!-- dieta -->
+    <rect x="280" y="776" width="730" height="120" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="304" y="810" font-size="13" font-weight="600" fill="#14233A">Dieta y recomendaciones</text>
+    <rect x="304" y="822" width="682" height="56" rx="10" fill="#F3F6FB"/>
+    <text x="320" y="846" font-size="13" fill="#6A7A93">Dieta hiposódica. Caminata ligera 30 min/día.</text>
+    <text x="320" y="866" font-size="13" fill="#6A7A93">Evitar tabaco y bebidas energéticas.</text>
+  </g>
+
+  <!-- ============ RIGHT: summary ============ -->
+  <g id="summary">
+    <rect x="1030" y="132" width="370" height="280" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="1054" y="166" font-size="15" font-weight="700" fill="#14233A">Resumen</text>
+    <line x1="1054" y1="184" x2="1376" y2="184" stroke="#EEF2F7"/>
+    <circle cx="1074" cy="218" r="20" fill="#EAF1FE"/><text x="1074" y="223" text-anchor="middle" font-size="13" font-weight="700" fill="#2F6BED">RG</text>
+    <text x="1106" y="214" font-size="14" font-weight="600" fill="#14233A">Roberto Gómez</text>
+    <text x="1106" y="232" font-size="12" fill="#9AA8BC">EXP-001023 · 68 a · M</text>
+    <line x1="1054" y1="260" x2="1376" y2="260" stroke="#EEF2F7"/>
+    <text x="1054" y="288" font-size="13" fill="#6A7A93">Medicamentos</text><text x="1376" y="288" text-anchor="end" font-size="13" font-weight="700" fill="#14233A">2</text>
+    <text x="1054" y="316" font-size="13" fill="#6A7A93">Médico</text><text x="1376" y="316" text-anchor="end" font-size="13" font-weight="700" fill="#14233A">Dr. J. Baca</text>
+    <text x="1054" y="344" font-size="13" fill="#6A7A93">Cédula profesional</text><text x="1376" y="344" text-anchor="end" font-size="13" font-weight="700" fill="#14233A">1234567</text>
+    <text x="1054" y="372" font-size="13" fill="#6A7A93">Fecha</text><text x="1376" y="372" text-anchor="end" font-size="13" font-weight="700" fill="#14233A">02 jun 2026</text>
+
+    <!-- compliance note -->
+    <rect x="1030" y="428" width="370" height="116" rx="16" fill="#EAF1FE"/>
+    <circle cx="1058" cy="458" r="12" fill="#2F6BED"/><path d="M1052 458 l4 4 l8 -8" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1080" y="454" font-size="13" font-weight="700" fill="#14233A">Llenado estructurado</text>
+    <text x="1080" y="472" font-size="11.5" fill="#3F587A">Solo catálogos oficiales, sin texto</text>
+    <text x="1080" y="488" font-size="11.5" fill="#3F587A">libre, conforme a la</text>
+    <text x="1080" y="504" font-size="11.5" fill="#3F587A">NOM-024-SSA3-2010.</text>
+
+    <!-- actions -->
+    <rect x="1030" y="560" width="370" height="52" rx="14" fill="#2F6BED"/>
+    <path d="M1110 580 a8 8 0 1 0 6 14 M1116 580 v8 h-8" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1220" y="592" text-anchor="middle" font-size="15" font-weight="700" fill="#FFFFFF">Firmar y emitir receta</text>
+    <rect x="1030" y="624" width="370" height="48" rx="14" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="1215" y="653" text-anchor="middle" font-size="14" font-weight="600" fill="#6A7A93">Guardar borrador</text>
+  </g>
+</svg>
