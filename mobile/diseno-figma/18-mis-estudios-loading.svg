@@ -1,0 +1,72 @@
+<svg width="390" height="844" viewBox="0 0 390 844" fill="none" xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif">
+  <defs>
+    <linearGradient id="sk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E6EBF2"/>
+      <stop offset="0.5" stop-color="#F1F4F8"/>
+      <stop offset="1" stop-color="#E6EBF2"/>
+    </linearGradient>
+  </defs>
+  <rect width="390" height="844" fill="#F3F6FB"/>
+
+  <!-- status bar -->
+  <g id="statusbar">
+    <text x="24" y="30" font-size="13" font-weight="700" fill="#14233A">9:41</text>
+    <rect x="334" y="20" width="22" height="11" rx="3" fill="none" stroke="#14233A" stroke-width="1.2"/>
+    <rect x="336" y="22" width="15" height="7" rx="1.5" fill="#14233A"/>
+    <rect x="357" y="23" width="2" height="5" rx="1" fill="#14233A"/>
+  </g>
+
+  <!-- header -->
+  <text x="24" y="90" font-size="24" font-weight="700" fill="#14233A">Mis estudios</text>
+
+  <!-- filter chips skeleton -->
+  <rect x="24" y="116" width="70" height="34" rx="17" fill="url(#sk)"/>
+  <rect x="102" y="116" width="92" height="34" rx="17" fill="url(#sk)"/>
+  <rect x="202" y="116" width="100" height="34" rx="17" fill="url(#sk)"/>
+
+  <!-- card skeletons -->
+  <g id="cards">
+    <rect x="24" y="170" width="342" height="96" rx="18" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="40" y="186" width="64" height="64" rx="12" fill="url(#sk)"/>
+    <rect x="118" y="196" width="170" height="14" rx="7" fill="url(#sk)"/>
+    <rect x="118" y="218" width="110" height="12" rx="6" fill="url(#sk)"/>
+    <rect x="118" y="236" width="104" height="22" rx="11" fill="url(#sk)"/>
+
+    <rect x="24" y="282" width="342" height="96" rx="18" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="40" y="298" width="64" height="64" rx="12" fill="url(#sk)"/>
+    <rect x="118" y="308" width="170" height="14" rx="7" fill="url(#sk)"/>
+    <rect x="118" y="330" width="110" height="12" rx="6" fill="url(#sk)"/>
+    <rect x="118" y="348" width="84" height="22" rx="11" fill="url(#sk)"/>
+
+    <rect x="24" y="394" width="342" height="96" rx="18" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="40" y="410" width="64" height="64" rx="12" fill="url(#sk)"/>
+    <rect x="118" y="420" width="170" height="14" rx="7" fill="url(#sk)"/>
+    <rect x="118" y="442" width="110" height="12" rx="6" fill="url(#sk)"/>
+    <rect x="118" y="460" width="120" height="22" rx="11" fill="url(#sk)"/>
+
+    <rect x="24" y="506" width="342" height="96" rx="18" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="40" y="522" width="64" height="64" rx="12" fill="url(#sk)"/>
+    <rect x="118" y="532" width="170" height="14" rx="7" fill="url(#sk)"/>
+    <rect x="118" y="554" width="110" height="12" rx="6" fill="url(#sk)"/>
+    <rect x="118" y="572" width="84" height="22" rx="11" fill="url(#sk)"/>
+  </g>
+
+  <text x="195" y="660" text-anchor="middle" font-size="13" fill="#9AA8BC">Cargando estudios…</text>
+
+  <!-- bottom nav -->
+  <g id="bottomnav">
+    <rect x="0" y="780" width="390" height="64" fill="#FFFFFF"/>
+    <line x1="0" y1="780" x2="390" y2="780" stroke="#E4EAF2"/>
+    <path d="M41 808 l8 -7 l8 7 v9 h-16 z" fill="none" stroke="#9AA8BC" stroke-width="1.8" stroke-linejoin="round"/>
+    <text x="49" y="833" text-anchor="middle" font-size="10.5" fill="#9AA8BC">Inicio</text>
+    <polyline points="132,806 140,806 144,799 149,813 153,806 160,806" fill="none" stroke="#2F6BED" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="146" y="833" text-anchor="middle" font-size="10.5" font-weight="600" fill="#2F6BED">Estudios</text>
+    <rect x="236" y="798" width="16" height="20" rx="3" fill="none" stroke="#9AA8BC" stroke-width="1.8"/>
+    <line x1="240" y1="804" x2="248" y2="804" stroke="#9AA8BC" stroke-width="1.6"/>
+    <line x1="240" y1="809" x2="248" y2="809" stroke="#9AA8BC" stroke-width="1.6"/>
+    <text x="244" y="833" text-anchor="middle" font-size="10.5" fill="#9AA8BC">Recetas</text>
+    <circle cx="341" cy="803" r="5.5" fill="none" stroke="#9AA8BC" stroke-width="1.8"/>
+    <path d="M332 818 a9 7 0 0 1 18 0" fill="none" stroke="#9AA8BC" stroke-width="1.8" stroke-linecap="round"/>
+    <text x="341" y="833" text-anchor="middle" font-size="10.5" fill="#9AA8BC">Perfil</text>
+  </g>
+</svg>

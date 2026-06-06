@@ -1,0 +1,63 @@
+<svg width="390" height="844" viewBox="0 0 390 844" fill="none" xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif">
+  <defs>
+    <linearGradient id="sk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E6EBF2"/>
+      <stop offset="0.5" stop-color="#F1F4F8"/>
+      <stop offset="1" stop-color="#E6EBF2"/>
+    </linearGradient>
+  </defs>
+  <rect width="390" height="844" fill="#F3F6FB"/>
+
+  <!-- status bar -->
+  <g id="statusbar">
+    <text x="24" y="30" font-size="13" font-weight="700" fill="#14233A">9:41</text>
+    <rect x="334" y="20" width="22" height="11" rx="3" fill="none" stroke="#14233A" stroke-width="1.2"/>
+    <rect x="336" y="22" width="15" height="7" rx="1.5" fill="#14233A"/>
+    <rect x="357" y="23" width="2" height="5" rx="1" fill="#14233A"/>
+  </g>
+
+  <!-- header -->
+  <g id="header">
+    <path d="M40 64 L28 76 L40 88" fill="none" stroke="#14233A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="135" y="68" width="120" height="18" rx="9" fill="url(#sk)"/>
+  </g>
+
+  <!-- doctor card skeleton -->
+  <rect x="24" y="108" width="342" height="84" rx="18" fill="#FFFFFF" stroke="#E4EAF2"/>
+  <circle cx="62" cy="150" r="22" fill="url(#sk)"/>
+  <rect x="96" y="132" width="160" height="14" rx="7" fill="url(#sk)"/>
+  <rect x="96" y="154" width="200" height="12" rx="6" fill="url(#sk)"/>
+  <rect x="96" y="172" width="150" height="12" rx="6" fill="url(#sk)"/>
+
+  <!-- section title -->
+  <rect x="24" y="212" width="130" height="14" rx="7" fill="url(#sk)"/>
+
+  <!-- med card skeleton 1 -->
+  <rect x="24" y="234" width="342" height="148" rx="18" fill="#FFFFFF" stroke="#E4EAF2"/>
+  <rect x="40" y="250" width="40" height="40" rx="10" fill="url(#sk)"/>
+  <rect x="92" y="252" width="140" height="16" rx="8" fill="url(#sk)"/>
+  <rect x="92" y="276" width="100" height="12" rx="6" fill="url(#sk)"/>
+  <line x1="40" y1="304" x2="350" y2="304" stroke="#EEF2F7"/>
+  <rect x="40" y="320" width="70" height="12" rx="6" fill="url(#sk)"/>
+  <rect x="150" y="320" width="80" height="12" rx="6" fill="url(#sk)"/>
+  <rect x="270" y="320" width="50" height="12" rx="6" fill="url(#sk)"/>
+  <rect x="40" y="344" width="220" height="14" rx="7" fill="url(#sk)"/>
+
+  <!-- med card skeleton 2 -->
+  <rect x="24" y="398" width="342" height="148" rx="18" fill="#FFFFFF" stroke="#E4EAF2"/>
+  <rect x="40" y="414" width="40" height="40" rx="10" fill="url(#sk)"/>
+  <rect x="92" y="416" width="180" height="16" rx="8" fill="url(#sk)"/>
+  <rect x="92" y="440" width="100" height="12" rx="6" fill="url(#sk)"/>
+  <line x1="40" y1="468" x2="350" y2="468" stroke="#EEF2F7"/>
+  <rect x="40" y="484" width="70" height="12" rx="6" fill="url(#sk)"/>
+  <rect x="150" y="484" width="80" height="12" rx="6" fill="url(#sk)"/>
+  <rect x="270" y="484" width="50" height="12" rx="6" fill="url(#sk)"/>
+  <rect x="40" y="508" width="220" height="14" rx="7" fill="url(#sk)"/>
+
+  <!-- button skeleton -->
+  <rect x="24" y="726" width="342" height="54" rx="16" fill="url(#sk)"/>
+
+  <text x="195" y="600" text-anchor="middle" font-size="13" fill="#9AA8BC">Cargando receta…</text>
+
+  <rect x="135" y="826" width="120" height="5" rx="2.5" fill="#14233A" opacity="0.85"/>
+</svg>

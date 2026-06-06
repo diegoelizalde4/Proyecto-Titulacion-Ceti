@@ -43,6 +43,33 @@ Un estado de error por cada pantalla/pestaña, con el patrón adecuado a cada ca
 
 **Patrones usados:** validación en línea (borde rojo + texto de ayuda + ícono) en formularios; banner de error para mensajes contextuales; estado de error a pantalla completa con ilustración, mensaje y acción "Reintentar" en las pestañas de datos. Color de error `#E5484D`, fondo `#FDECEC`.
 
+## Estados de carga (loading / skeleton)
+
+Mientras se obtienen los datos, cada pantalla muestra un esqueleto (bloques gris claro con degradado tipo *shimmer*) conservando el encabezado y la navegación.
+
+| # | Archivo | Pantalla |
+|---|---|---|
+| 17 | `17-inicio-loading.svg` | Inicio (skeleton del dashboard) |
+| 18 | `18-mis-estudios-loading.svg` | Mis estudios (skeleton de lista) |
+| 19 | `19-recetas-loading.svg` | Recetas (skeleton de lista) |
+| 20 | `20-receta-detalle-loading.svg` | Detalle de receta (skeleton) |
+| 21 | `21-perfil-loading.svg` | Perfil (skeleton) |
+| 22 | `22-subir-ecg-analizando.svg` | Procesando ECG: pasos del pipeline + barra de progreso |
+
+> `22-subir-ecg-analizando.svg` es un estado de carga especial: muestra el avance real del pipeline (imagen recibida → cuadriculado → extracción de señal → clasificación con IA).
+
+## Estados vacíos (empty states)
+
+| # | Archivo | Pantalla | Mensaje |
+|---|---|---|---|
+| 23 | `23-mis-estudios-vacio.svg` | Mis estudios | "Aún no tienes estudios" + Subir mi primer ECG |
+| 24 | `24-recetas-vacio.svg` | Recetas | "Aún no tienes recetas" (las envía el médico) |
+| 25 | `25-inicio-bienvenida.svg` | Inicio | Bienvenida de usuario nuevo + "¿Cómo funciona?" |
+
+## Resumen del set
+
+Cada pestaña cuenta con sus estados: **normal**, **error**, **carga** y, donde aplica, **vacío**. En total **25 pantallas**.
+
 ## Sistema de diseño
 
 **Tamaño de frame:** 390 × 844 px · **Tipografía:** Roboto · **Esquinas:** 12–22 px
