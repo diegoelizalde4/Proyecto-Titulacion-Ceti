@@ -1,0 +1,55 @@
+<svg width="390" height="844" viewBox="0 0 390 844" fill="none" xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif">
+  <rect width="390" height="844" fill="#FFFFFF"/>
+
+  <!-- status bar -->
+  <g id="statusbar">
+    <text x="24" y="30" font-size="13" font-weight="700" fill="#14233A">9:41</text>
+    <rect x="334" y="20" width="22" height="11" rx="3" fill="none" stroke="#14233A" stroke-width="1.2"/>
+    <rect x="336" y="22" width="15" height="7" rx="1.5" fill="#14233A"/>
+    <rect x="357" y="23" width="2" height="5" rx="1" fill="#14233A"/>
+  </g>
+
+  <!-- header -->
+  <g id="header">
+    <path d="M40 64 L28 76 L40 88" fill="none" stroke="#14233A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="195" y="81" text-anchor="middle" font-size="18" font-weight="700" fill="#14233A">Subir ECG</text>
+  </g>
+
+  <!-- dropzone -->
+  <g id="dropzone">
+    <rect x="24" y="120" width="342" height="300" rx="22" fill="#F3F6FB" stroke="#B9C8DE" stroke-width="2" stroke-dasharray="8 8"/>
+    <circle cx="195" cy="230" r="44" fill="#EAF1FE"/>
+    <rect x="173" y="216" width="44" height="30" rx="6" fill="none" stroke="#2F6BED" stroke-width="2"/>
+    <circle cx="195" cy="231" r="8" fill="none" stroke="#2F6BED" stroke-width="2"/>
+    <rect x="187" y="210" width="16" height="8" rx="2" fill="#2F6BED"/>
+    <text x="195" y="310" text-anchor="middle" font-size="16" font-weight="700" fill="#14233A">Agrega la foto de tu ECG</text>
+    <text x="195" y="334" text-anchor="middle" font-size="13" fill="#6A7A93">Formatos JPG o PNG · 12 derivaciones</text>
+  </g>
+
+  <!-- actions -->
+  <g id="actions">
+    <rect x="24" y="444" width="342" height="56" rx="16" fill="#2F6BED"/>
+    <rect x="49" y="464" width="20" height="16" rx="3" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+    <circle cx="59" cy="472" r="4.5" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+    <text x="205" y="479" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">Tomar foto</text>
+
+    <rect x="24" y="512" width="342" height="56" rx="16" fill="#FFFFFF" stroke="#2F6BED" stroke-width="1.5"/>
+    <rect x="49" y="532" width="20" height="16" rx="3" fill="none" stroke="#2F6BED" stroke-width="1.8"/>
+    <path d="M51 546 l5 -6 l4 4 l3 -3 l4 5" fill="none" stroke="#2F6BED" stroke-width="1.6" stroke-linejoin="round"/>
+    <text x="210" y="547" text-anchor="middle" font-size="16" font-weight="700" fill="#2F6BED">Elegir de galería</text>
+  </g>
+
+  <!-- tips -->
+  <g id="tips">
+    <rect x="24" y="600" width="342" height="158" rx="18" fill="#F3F6FB"/>
+    <text x="44" y="634" font-size="14" font-weight="700" fill="#14233A">Para un mejor análisis</text>
+    <circle cx="50" cy="664" r="4" fill="#16A34A"/>
+    <text x="64" y="668" font-size="13" fill="#6A7A93">Buena iluminación, sin sombras ni reflejos.</text>
+    <circle cx="50" cy="694" r="4" fill="#16A34A"/>
+    <text x="64" y="698" font-size="13" fill="#6A7A93">Que se vean las 12 derivaciones completas.</text>
+    <circle cx="50" cy="724" r="4" fill="#16A34A"/>
+    <text x="64" y="728" font-size="13" fill="#6A7A93">Enfoca bien y evita que la foto salga movida.</text>
+  </g>
+
+  <rect x="135" y="826" width="120" height="5" rx="2.5" fill="#14233A" opacity="0.85"/>
+</svg>

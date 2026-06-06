@@ -1,0 +1,81 @@
+<svg width="390" height="844" viewBox="0 0 390 844" fill="none" xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif">
+  <rect width="390" height="844" fill="#F3F6FB"/>
+
+  <!-- status bar -->
+  <g id="statusbar">
+    <text x="24" y="30" font-size="13" font-weight="700" fill="#14233A">9:41</text>
+    <rect x="334" y="20" width="22" height="11" rx="3" fill="none" stroke="#14233A" stroke-width="1.2"/>
+    <rect x="336" y="22" width="15" height="7" rx="1.5" fill="#14233A"/>
+    <rect x="357" y="23" width="2" height="5" rx="1" fill="#14233A"/>
+  </g>
+
+  <!-- header -->
+  <g id="header">
+    <text x="24" y="90" font-size="24" font-weight="700" fill="#14233A">Mis recetas</text>
+  </g>
+
+  <!-- card 1 activa -->
+  <g id="receta1">
+    <rect x="24" y="120" width="342" height="150" rx="20" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <circle cx="56" cy="158" r="20" fill="#FDECEC"/>
+    <path d="M56 168 C49 162 45 158 45 154 C45 151 47 149 50 149 C52 149 55 151 56 153 C57 151 60 149 62 149 C65 149 67 151 67 154 C67 158 63 162 56 168 Z" fill="#E5484D"/>
+    <text x="88" y="150" font-size="16" font-weight="700" fill="#14233A">Receta #00128</text>
+    <text x="88" y="170" font-size="12.5" fill="#6A7A93">Dr. Jorge Baca · Cardiología</text>
+    <rect x="286" y="138" width="64" height="24" rx="12" fill="#E7F7EE"/>
+    <text x="318" y="154" text-anchor="middle" font-size="12" font-weight="600" fill="#16A34A">Activa</text>
+    <line x1="40" y1="194" x2="350" y2="194" stroke="#EEF2F7"/>
+    <text x="40" y="220" font-size="13" fill="#6A7A93">Emitida: 28 may 2026</text>
+    <text x="40" y="244" font-size="13.5" font-weight="600" fill="#14233A">3 medicamentos</text>
+    <rect x="246" y="226" width="104" height="32" rx="10" fill="#2F6BED"/>
+    <text x="298" y="247" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Ver receta</text>
+  </g>
+
+  <!-- card 2 activa -->
+  <g id="receta2">
+    <rect x="24" y="288" width="342" height="150" rx="20" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <circle cx="56" cy="326" r="20" fill="#FDECEC"/>
+    <path d="M56 336 C49 330 45 326 45 322 C45 319 47 317 50 317 C52 317 55 319 56 321 C57 319 60 317 62 317 C65 317 67 319 67 322 C67 326 63 330 56 336 Z" fill="#E5484D"/>
+    <text x="88" y="318" font-size="16" font-weight="700" fill="#14233A">Receta #00121</text>
+    <text x="88" y="338" font-size="12.5" fill="#6A7A93">Dr. Jorge Baca · Cardiología</text>
+    <rect x="286" y="306" width="64" height="24" rx="12" fill="#E7F7EE"/>
+    <text x="318" y="322" text-anchor="middle" font-size="12" font-weight="600" fill="#16A34A">Activa</text>
+    <line x1="40" y1="362" x2="350" y2="362" stroke="#EEF2F7"/>
+    <text x="40" y="388" font-size="13" fill="#6A7A93">Emitida: 14 may 2026</text>
+    <text x="40" y="412" font-size="13.5" font-weight="600" fill="#14233A">1 medicamento</text>
+    <rect x="246" y="394" width="104" height="32" rx="10" fill="#2F6BED"/>
+    <text x="298" y="415" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Ver receta</text>
+  </g>
+
+  <!-- card 3 finalizada -->
+  <g id="receta3">
+    <rect x="24" y="456" width="342" height="150" rx="20" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <circle cx="56" cy="494" r="20" fill="#EEF2F7"/>
+    <path d="M56 504 C49 498 45 494 45 490 C45 487 47 485 50 485 C52 485 55 487 56 489 C57 487 60 485 62 485 C65 485 67 487 67 490 C67 494 63 498 56 504 Z" fill="#9AA8BC"/>
+    <text x="88" y="486" font-size="16" font-weight="700" fill="#14233A">Receta #00108</text>
+    <text x="88" y="506" font-size="12.5" fill="#6A7A93">Dr. Jorge Baca · Cardiología</text>
+    <rect x="276" y="474" width="74" height="24" rx="12" fill="#EEF2F7"/>
+    <text x="313" y="490" text-anchor="middle" font-size="12" font-weight="600" fill="#6A7A93">Finalizada</text>
+    <line x1="40" y1="530" x2="350" y2="530" stroke="#EEF2F7"/>
+    <text x="40" y="556" font-size="13" fill="#6A7A93">Emitida: 30 abr 2026</text>
+    <text x="40" y="580" font-size="13.5" font-weight="600" fill="#14233A">2 medicamentos</text>
+    <rect x="246" y="562" width="104" height="32" rx="10" fill="#FFFFFF" stroke="#2F6BED" stroke-width="1.3"/>
+    <text x="298" y="583" text-anchor="middle" font-size="13" font-weight="700" fill="#2F6BED">Ver receta</text>
+  </g>
+
+  <!-- bottom nav -->
+  <g id="bottomnav">
+    <rect x="0" y="780" width="390" height="64" fill="#FFFFFF"/>
+    <line x1="0" y1="780" x2="390" y2="780" stroke="#E4EAF2"/>
+    <path d="M41 808 l8 -7 l8 7 v9 h-16 z" fill="none" stroke="#9AA8BC" stroke-width="1.8" stroke-linejoin="round"/>
+    <text x="49" y="833" text-anchor="middle" font-size="10.5" fill="#9AA8BC">Inicio</text>
+    <polyline points="132,806 140,806 144,799 149,813 153,806 160,806" fill="none" stroke="#9AA8BC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="146" y="833" text-anchor="middle" font-size="10.5" fill="#9AA8BC">Estudios</text>
+    <rect x="236" y="798" width="16" height="20" rx="3" fill="none" stroke="#2F6BED" stroke-width="1.8"/>
+    <line x1="240" y1="804" x2="248" y2="804" stroke="#2F6BED" stroke-width="1.6"/>
+    <line x1="240" y1="809" x2="248" y2="809" stroke="#2F6BED" stroke-width="1.6"/>
+    <text x="244" y="833" text-anchor="middle" font-size="10.5" font-weight="600" fill="#2F6BED">Recetas</text>
+    <circle cx="341" cy="803" r="5.5" fill="none" stroke="#9AA8BC" stroke-width="1.8"/>
+    <path d="M332 818 a9 7 0 0 1 18 0" fill="none" stroke="#9AA8BC" stroke-width="1.8" stroke-linecap="round"/>
+    <text x="341" y="833" text-anchor="middle" font-size="10.5" fill="#9AA8BC">Perfil</text>
+  </g>
+</svg>
