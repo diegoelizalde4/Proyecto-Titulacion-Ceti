@@ -1,0 +1,54 @@
+<svg width="390" height="844" viewBox="0 0 390 844" fill="none" xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif">
+  <rect width="390" height="844" fill="#FFFFFF"/>
+
+  <!-- status bar -->
+  <g id="statusbar">
+    <text x="24" y="30" font-size="13" font-weight="700" fill="#14233A">9:41</text>
+    <rect x="334" y="20" width="22" height="11" rx="3" fill="none" stroke="#14233A" stroke-width="1.2"/>
+    <rect x="336" y="22" width="15" height="7" rx="1.5" fill="#14233A"/>
+    <rect x="357" y="23" width="2" height="5" rx="1" fill="#14233A"/>
+  </g>
+
+  <!-- brand -->
+  <g id="brand">
+    <circle cx="195" cy="150" r="46" fill="#EAF1FE"/>
+    <path d="M195 176 C178 162 168 155 168 143 C168 135 174 130 181 130 C186 130 192 134 195 139 C198 134 204 130 209 130 C216 130 222 135 222 143 C222 155 212 162 195 176 Z" fill="#E5484D"/>
+    <polyline points="172,150 184,150 189,140 195,162 201,146 206,150 218,150" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="195" y="232" text-anchor="middle" font-size="26" font-weight="700" fill="#14233A">CardioDetect</text>
+  </g>
+
+  <!-- error banner -->
+  <g id="error-banner">
+    <rect x="24" y="262" width="342" height="56" rx="14" fill="#FDECEC"/>
+    <circle cx="52" cy="290" r="13" fill="#E5484D"/>
+    <line x1="52" y1="284" x2="52" y2="291" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="52" cy="296" r="1.4" fill="#FFFFFF"/>
+    <text x="76" y="285" font-size="13" font-weight="700" fill="#B3261E">No pudimos iniciar sesión</text>
+    <text x="76" y="303" font-size="12" fill="#C2554E">Tu correo o contraseña no coinciden.</text>
+  </g>
+
+  <!-- form (error) -->
+  <g id="form">
+    <text x="24" y="352" font-size="13" font-weight="600" fill="#14233A">Correo electrónico</text>
+    <rect x="24" y="362" width="342" height="54" rx="14" fill="#FFFFFF" stroke="#E5484D" stroke-width="1.5"/>
+    <text x="44" y="395" font-size="15" fill="#14233A">maria.lopez@ejemplo.com</text>
+    <circle cx="342" cy="389" r="11" fill="#FDECEC"/>
+    <line x1="342" y1="384" x2="342" y2="390" stroke="#E5484D" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="342" cy="394" r="1.3" fill="#E5484D"/>
+
+    <text x="24" y="446" font-size="13" font-weight="600" fill="#14233A">Contraseña</text>
+    <rect x="24" y="456" width="342" height="54" rx="14" fill="#FFFFFF" stroke="#E5484D" stroke-width="1.5"/>
+    <text x="44" y="489" font-size="15" fill="#14233A">••••••••</text>
+    <circle cx="342" cy="483" r="11" fill="#FDECEC"/>
+    <line x1="342" y1="478" x2="342" y2="484" stroke="#E5484D" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="342" cy="488" r="1.3" fill="#E5484D"/>
+    <text x="24" y="530" font-size="12" fill="#E5484D">Verifica tus credenciales e inténtalo de nuevo.</text>
+
+    <rect x="24" y="556" width="342" height="56" rx="16" fill="#2F6BED"/>
+    <text x="195" y="591" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">Iniciar sesión</text>
+
+    <text x="195" y="650" text-anchor="middle" font-size="13" font-weight="600" fill="#2F6BED">¿Olvidaste tu contraseña?</text>
+  </g>
+
+  <rect x="135" y="826" width="120" height="5" rx="2.5" fill="#14233A" opacity="0.85"/>
+</svg>

@@ -26,6 +26,23 @@ Mockups de la aplicación móvil del **paciente** (Android / Kotlin) en formato 
 
 La visualización de dietas y recomendaciones (RF-M04) aparece como acceso en `03-inicio.svg`.
 
+## Estados de error
+
+Un estado de error por cada pantalla/pestaña, con el patrón adecuado a cada caso:
+
+| # | Archivo | Pantalla | Tipo de error |
+|---|---|---|---|
+| 9 | `09-login-error.svg` | Login | Validación: credenciales incorrectas (campos en rojo + banner) |
+| 10 | `10-registro-error.svg` | Registro | Validación: correo ya registrado y contraseñas no coinciden |
+| 11 | `11-inicio-error.svg` | Inicio | Sin conexión a internet + Reintentar |
+| 12 | `12-subir-ecg-error.svg` | Subir ECG | El pipeline no detectó la señal (con causas y reintento) |
+| 13 | `13-mis-estudios-error.svg` | Mis estudios | Error del servidor (500) + Reintentar |
+| 14 | `14-recetas-error.svg` | Recetas | Error al cargar la lista + Reintentar |
+| 15 | `15-receta-detalle-error.svg` | Detalle de receta | Receta no disponible + Reintentar / Volver |
+| 16 | `16-perfil-error.svg` | Perfil | Error al cargar el perfil + Reintentar |
+
+**Patrones usados:** validación en línea (borde rojo + texto de ayuda + ícono) en formularios; banner de error para mensajes contextuales; estado de error a pantalla completa con ilustración, mensaje y acción "Reintentar" en las pestañas de datos. Color de error `#E5484D`, fondo `#FDECEC`.
+
 ## Sistema de diseño
 
 **Tamaño de frame:** 390 × 844 px · **Tipografía:** Roboto · **Esquinas:** 12–22 px

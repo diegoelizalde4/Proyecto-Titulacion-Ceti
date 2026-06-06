@@ -1,0 +1,39 @@
+<svg width="390" height="844" viewBox="0 0 390 844" fill="none" xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif">
+  <rect width="390" height="844" fill="#FFFFFF"/>
+
+  <!-- status bar -->
+  <g id="statusbar">
+    <text x="24" y="30" font-size="13" font-weight="700" fill="#14233A">9:41</text>
+    <rect x="334" y="20" width="22" height="11" rx="3" fill="none" stroke="#14233A" stroke-width="1.2"/>
+    <rect x="336" y="22" width="15" height="7" rx="1.5" fill="#14233A"/>
+    <rect x="357" y="23" width="2" height="5" rx="1" fill="#14233A"/>
+  </g>
+
+  <!-- header -->
+  <g id="header">
+    <path d="M40 64 L28 76 L40 88" fill="none" stroke="#14233A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="195" y="81" text-anchor="middle" font-size="18" font-weight="700" fill="#14233A">Receta</text>
+  </g>
+
+  <!-- error state -->
+  <g id="error-state">
+    <circle cx="195" cy="330" r="72" fill="#FDECEC"/>
+    <path d="M195 358 C176 342 165 334 165 321 C165 312 172 306 180 306 C186 306 192 310 195 316 C198 310 204 306 210 306 C218 306 225 312 225 321 C225 334 214 342 195 358 Z" fill="none" stroke="#E5484D" stroke-width="3.5" stroke-linejoin="round"/>
+    <line x1="188" y1="300" x2="202" y2="364" stroke="#FDECEC" stroke-width="7"/>
+    <line x1="190" y1="300" x2="204" y2="364" stroke="#E5484D" stroke-width="3.2" stroke-linecap="round"/>
+
+    <text x="195" y="442" text-anchor="middle" font-size="20" font-weight="700" fill="#14233A">No pudimos abrir la receta</text>
+    <text x="195" y="472" text-anchor="middle" font-size="14" fill="#6A7A93">La receta no está disponible o hubo un</text>
+    <text x="195" y="492" text-anchor="middle" font-size="14" fill="#6A7A93">error de conexión. Inténtalo de nuevo.</text>
+
+    <rect x="24" y="532" width="342" height="54" rx="16" fill="#2F6BED"/>
+    <path d="M180 551 a9 9 0 1 0 4 -8" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+    <path d="M182 541 v8 h8" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="215" y="565" text-anchor="middle" font-size="15" font-weight="700" fill="#FFFFFF">Reintentar</text>
+
+    <rect x="24" y="598" width="342" height="54" rx="16" fill="#FFFFFF" stroke="#2F6BED" stroke-width="1.5"/>
+    <text x="195" y="632" text-anchor="middle" font-size="15" font-weight="700" fill="#2F6BED">Volver a mis recetas</text>
+  </g>
+
+  <rect x="135" y="826" width="120" height="5" rx="2.5" fill="#14233A" opacity="0.85"/>
+</svg>
