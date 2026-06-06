@@ -42,19 +42,22 @@ La infraestructura del sistema está desplegada en Microsoft Azure para asegurar
 3. Introducción
 4. Estado del Arte
 5. Problemática
-6. Descripción general del proyecto
-7. Necesidad de Negocio
-8. Impacto Social
-9. Alineación Estratégica
-10. Alcance
-11. Límites y Restricciones (Fuera de Alcance)
-12. Objetivos (General y Específicos)
-13. Requerimientos del Sistema (Funcionales y No Funcionales)
-14. Entregables del Proyecto
-15. Supuestos, Limitaciones y Riesgos
-16. Enfoque (Metodología, Mejores Prácticas, Arquitectura)
-17. Organización del Proyecto (Roles, Comunicación, Control de Cambios)
-18. Referencias
+6. Investigación y Recolección de Información
+7. Descripción general del proyecto
+8. Usuarios Involucrados
+9. Necesidad de Negocio
+10. Impacto Social
+11. Alineación Estratégica
+12. Estudio de Factibilidad (Técnica, Económica, Operativa, Legal y Temporal)
+13. Alcance
+14. Límites y Restricciones (Fuera de Alcance) y Mejoras Futuras
+15. Objetivos (General y Específicos)
+16. Requerimientos del Sistema (Funcionales y No Funcionales)
+17. Entregables del Proyecto
+18. Supuestos, Limitaciones y Riesgos
+19. Enfoque (Metodología, Mejores Prácticas, Arquitectura)
+20. Organización del Proyecto (Roles, Comunicación, Control de Cambios)
+21. Referencias
 
 ---
 
@@ -128,6 +131,36 @@ En la práctica clínica diaria, los especialistas carecen de plataformas web mo
 
 ---
 
+## Investigación y Recolección de Información
+
+Para fundamentar el problema, validar las necesidades de los usuarios y orientar las decisiones técnicas del proyecto, el equipo aplicó una estrategia de recolección de información que combina métodos documentales (fuentes secundarias) y métodos de campo (fuentes primarias). El objetivo fue garantizar que tanto la problemática como la solución propuesta estuvieran respaldadas por evidencia y no únicamente por supuestos.
+
+### 1. Métodos de Investigación Aplicados
+
+| Método | Descripción | Fuente / Instrumento |
+|---|---|---|
+| **Investigación documental** | Revisión de literatura científica, normatividad y soluciones comerciales existentes para construir el Estado del Arte y delimitar el problema. | Artículos (XGBoost, NeuroKit2, Pan-Tompkins), NOM-024-SSA3-2010, fichas técnicas de PMcardio e Idoven. |
+| **Análisis de fuentes estadísticas** | Cuantificación de la magnitud del problema cardiovascular y de los tiempos de atención. | OMS, INEGI y Secretaría de Salud (estadísticas de morbimortalidad por enfermedades cardiovasculares). |
+| **Entrevistas semiestructuradas a especialistas** | Conversaciones con el personal médico asesor del proyecto para comprender el flujo real de triaje, los requisitos de una receta válida y las expectativas sobre una herramienta de apoyo. | Guion de entrevista aplicado a los asesores con perfil clínico (Jorge Luis Baca Bravo, Dayri Alejandra Cruz Melendrez). |
+| **Encuesta a usuarios potenciales** | Sondeo a pacientes y/o médicos generales sobre el acceso a estudios de ECG, los tiempos de espera y la disposición a usar una app de seguimiento. | Cuestionario estructurado (Google Forms). |
+| **Análisis técnico del dataset** | Exploración del conjunto *ECG Images Dataset of Cardiac Patients* para validar la viabilidad de la extracción de señal y la distribución de clases. | EDA (Exploratory Data Analysis) sobre las imágenes de Mendeley Data. |
+
+### 2. Principales Hallazgos
+
+De la investigación documental y el análisis estadístico se confirmó que las enfermedades cardiovasculares son la principal causa de muerte en México y a nivel mundial, y que la interpretación del ECG depende de especialistas cuya disponibilidad limitada genera el cuello de botella descrito en la Problemática.
+
+De las **entrevistas con los especialistas** se obtuvieron tres conclusiones que moldearon directamente el diseño:
+
+- El valor real de una herramienta de IA en el contexto clínico no es "diagnosticar de forma autónoma", sino **priorizar y resaltar** los casos potencialmente graves para revisarlos primero (lo que validó el enfoque **Human-in-the-Loop**).
+- Una receta electrónica solo es útil si es **legalmente válida**, lo que confirmó la necesidad de apegarse a la **NOM-024-SSA3-2010** (firma electrónica simple y catálogos oficiales de medicamentos).
+- La **interpretabilidad** (poder explicar *por qué* el modelo sugiere una clase) es un requisito de confianza para el médico, lo que reforzó la elección de XGBoost + SHAP sobre arquitecturas de "caja negra".
+
+Del **análisis del dataset** se verificó que las imágenes presentan el layout estándar 3×4 + ritmo y el pulso de calibración, confirmando la factibilidad del pipeline de extracción a unidades físicas.
+
+> 📝 **Pendiente para el documento recepcional:** incorporar los resultados cuantitativos de la encuesta a usuarios (tamaño de muestra, gráficas de respuestas y porcentajes) y las minutas firmadas de las entrevistas, una vez completado el trabajo de campo. Los hallazgos anteriores se actualizarán con esos datos primarios.
+
+---
+
 ## Descripción General del Proyecto
 
 El presente proyecto consiste en el diseño, desarrollo e implementación de una plataforma de software integral basada en una arquitectura cliente-servidor, orientada a proporcionar un soporte clínico avanzado en el área de cardiología. El sistema facilita la evaluación diagnóstica y el seguimiento de electrocardiogramas (ECG) a partir de imágenes fotográficas capturadas desde dispositivos móviles, integrando como núcleo analítico un pipeline híbrido por capas combinado con un clasificador supervisado (XGBoost reforzado opcionalmente con una red convolucional 1D ligera). Todo el ecosistema opera bajo el paradigma ético de validación humana o Human-in-the-Loop (HITL), asegurando que la tecnología potencie la capacidad resolutiva del médico sin reemplazar su juicio clínico.
@@ -160,6 +193,27 @@ Gracias a este enfoque, el médico recibe un pre-diagnóstico claro, explicable 
 Toda la orquestación de la plataforma —incluyendo la lógica de negocio, la interconexión entre la base de datos relacional y la comunicación de las interfaces (móvil, web e IA)— está centralizada en una API REST robusta desarrollada con el framework Laravel. El microservicio de IA en Python se expone como un endpoint HTTP independiente (FastAPI) y se comunica con Laravel mediante peticiones HTTP autenticadas. Para garantizar la escalabilidad y alta disponibilidad, la totalidad de la infraestructura se despliega en los servicios en la nube de Microsoft Azure (Container Apps para el microservicio de IA, App Service para Laravel, PostgreSQL Flexible Server para la base de datos, y Azure Blob Storage para las imágenes).
 
 Dado que el sistema maneja datos personales sensibles e intercambia recetas médicas, implementa una arquitectura de ciberseguridad "Security by Design". Esto incluye el uso de un Web Application Firewall (WAF), control de acceso basado en roles (RBAC) y la autenticación estricta mediante tokens JWT. Adicionalmente, alineado a las exigencias normativas para registros electrónicos en salud, toda transmisión de datos (como el envío de la receta del servidor a la app del paciente) incorpora algoritmos de cifrado simétrico con longitudes de llave de al menos 128 bits, asegurando total confidencialidad e integridad de la información médica.
+
+---
+
+## Usuarios Involucrados
+
+La plataforma está diseñada para distintos tipos de usuarios, cada uno con un perfil, características y necesidades específicas que determinan las funciones y las interfaces del sistema. Identificar a estos actores con precisión fue clave para definir los requerimientos y el control de acceso basado en roles (RBAC).
+
+### Usuarios Directos
+
+| Usuario | Perfil y características | Necesidades principales | Interfaz / Rol en el sistema |
+|---|---|---|---|
+| **Paciente cardiológico** | Persona de cualquier edad con un estudio de ECG impreso; conocimientos tecnológicos básicos; posee un teléfono Android con acceso a internet. Puede tener limitaciones de movilidad o vivir lejos del especialista. | Subir fácilmente la foto de su ECG; recibir un seguimiento claro; consultar sus recetas, dosis, dietas y recomendaciones sin ambigüedades; sentir que su información está protegida. | **App móvil (Kotlin/Android).** Rol con permisos sobre su propia información únicamente. |
+| **Médico especialista (Cardiólogo)** | Profesional de la salud con alta especialización y poco tiempo disponible; revisa múltiples estudios al día; responsable legal del diagnóstico. | Priorizar los casos graves; ver un prediagnóstico interpretable junto a la imagen original con las anomalías resaltadas; validar/corregir la predicción (HITL); emitir recetas legalmente válidas de forma ágil. | **Plataforma web (React).** Rol con acceso solo a los expedientes de sus pacientes asignados. |
+| **Médico general / de primer nivel** | Personal de salud en clínicas rurales o de primer contacto, sin subespecialidad en cardiología. | Obtener una segunda opinión de triaje rápida que le ayude a decidir si refiere al paciente con un especialista. | **Plataforma web (React).** Usuario clínico con permisos equivalentes o acotados según configuración. |
+
+### Usuarios Indirectos / de Soporte
+
+| Usuario | Perfil y características | Necesidades principales | Interfaz / Rol en el sistema |
+|---|---|---|---|
+| **Administrador del sistema** | Perfil técnico responsable de la operación de la plataforma. | Gestionar cuentas, roles y permisos; supervisar la disponibilidad, los logs y la seguridad; administrar catálogos (Cuadro Básico de Medicamentos). | **Backend / panel administrativo.** Rol con privilegios elevados de gestión, sin acceso clínico al contenido de los expedientes. |
+| **Equipo de desarrollo** | Los tres integrantes del proyecto, encargados del mantenimiento y la evolución del sistema. | Acceso al código, a la infraestructura (Azure) y a la documentación técnica. | Repositorios, CI/CD y servicios de Azure. |
 
 ---
 
@@ -221,6 +275,79 @@ A nivel macro, el proyecto contribuye directamente a las metas establecidas por 
 
 ---
 
+## Estudio de Factibilidad
+
+Antes y durante el desarrollo se evaluó la viabilidad del proyecto desde cinco dimensiones —técnica, económica, operativa, legal y temporal— para confirmar que la solución es realizable con los recursos, el tiempo y el marco normativo disponibles.
+
+### 1. Factibilidad Técnica
+
+El proyecto es técnicamente viable porque se construye sobre tecnologías maduras, ampliamente documentadas y de licencia permisiva, y porque deliberadamente evita requisitos de hardware costosos.
+
+- **Tecnología disponible y probada:** todo el stack (Python, FastAPI, XGBoost, NeuroKit2, OpenCV, ONNX Runtime, Laravel, React, Kotlin) es de código abierto y cuenta con comunidades activas y documentación extensa.
+- **Sin hardware especializado:** la decisión de usar un clasificador supervisado (XGBoost) en lugar de Vision Transformers permite **entrenar e inferir en CPU**, sin necesidad de GPU dedicada, lo que reduce drásticamente el costo y la complejidad.
+- **Datos disponibles:** el conjunto *ECG Images Dataset of Cardiac Patients* (Mendeley) está disponible públicamente y ya fue validado mediante el pipeline de extracción a unidades físicas, lo que confirma la factibilidad del enfoque por capas.
+- **Competencias del equipo:** los tres integrantes cubren las áreas necesarias (IA/Python, backend/seguridad, frontend web y móvil), respaldados por asesores técnicos y clínicos.
+- **Infraestructura elástica:** Microsoft Azure ofrece servicios gestionados (Container Apps, App Service, PostgreSQL, Blob Storage, Key Vault) que cubren todas las necesidades de despliegue con alta disponibilidad.
+
+### 2. Factibilidad Económica
+
+El proyecto es económicamente viable gracias a un modelo de costos sumamente bajo, apoyado en software libre y en infraestructura en la nube de pago por uso con escalado a cero.
+
+**Costos de inversión inicial (CAPEX):** prácticamente nulos. El equipo emplea su propio equipo de cómputo, todas las dependencias de software tienen licencias gratuitas (MIT, BSD, Apache) y el dataset es de acceso libre. Las cuentas de estudiante de Azure ofrecen créditos iniciales que cubren la fase de desarrollo.
+
+**Costos operativos mensuales (OPEX) estimados en la nube:**
+
+| Servicio de Azure | Función | Costo estimado (USD/mes) |
+|---|---|---|
+| Container Apps (scale-to-zero) | Microservicio de IA (FastAPI) | 5 – 15 |
+| App Service (plan básico B1) | API REST (Laravel) | 13 – 15 |
+| PostgreSQL Flexible Server (Burstable B1ms) | Base de datos relacional | 12 – 25 |
+| Blob Storage | Almacenamiento de imágenes de ECG | 1 – 5 |
+| Key Vault | Gestión de secretos y llaves | 1 – 3 |
+| Container Registry (Basic) | Imágenes Docker del microservicio | 5 |
+| Application Insights / monitoreo | Observabilidad y logs | 0 – 10 |
+| **Total estimado** | | **≈ 40 – 85 USD/mes** |
+
+La estrategia de **scale-to-zero** en Container Apps asegura que solo se pague por el cómputo de IA cuando hay inferencias activas, manteniendo el costo en el extremo inferior del rango durante periodos de baja demanda.
+
+### 3. Factibilidad Operativa
+
+El sistema es operativamente viable porque se integra al flujo de trabajo real del médico en lugar de imponer uno nuevo, y porque está diseñado para ser usado por personas con conocimientos tecnológicos básicos.
+
+- **Flujo natural:** el paciente solo toma una foto; el médico recibe los casos priorizados y valida con un par de clics (autorizar/denegar/corregir). El paradigma HITL preserva la autoridad y la confianza del especialista, reduciendo la resistencia a la adopción.
+- **Beneficios operativos medibles:** reducción de los tiempos de triaje, priorización de casos críticos, disminución de errores de prescripción (catálogos oficiales) y mayor adherencia del paciente al tratamiento.
+- **Capacitación mínima:** las interfaces siguen diseños UX centrados en cada usuario; se entregará un Manual de Usuario para pacientes y médicos.
+- **Mantenibilidad:** la arquitectura de microservicios permite actualizar el modelo de IA sin afectar al resto del sistema ni republicar la app móvil.
+
+### 4. Factibilidad Legal
+
+El proyecto es legalmente viable siempre que opere dentro de su alcance declarado (herramienta de apoyo académico bajo HITL, no dispositivo médico certificado). El marco normativo aplicable se identificó y se incorporó al diseño:
+
+- **NOM-024-SSA3-2010:** regula los Sistemas de Expediente Clínico Electrónico. El sistema la cumple mediante firma electrónica simple (doble contraseña), catálogos oficiales de medicamentos (Cuadro Básico) y cifrado simétrico de al menos 128 bits para el intercambio de datos.
+- **Ley General de Salud** y normatividad de la **Secretaría de Salud:** marco para la emisión de prescripciones.
+- **Protección de datos personales (LFPDPPP):** al manejar datos personales sensibles de salud, se aplica RBAC, cifrado en tránsito (HTTPS) y en reposo, y gestión de secretos en Azure Key Vault (Security by Design).
+- **Límite regulatorio explícito:** el sistema **no** cuenta con certificación COFEPRIS/FDA como dispositivo médico; la responsabilidad diagnóstica final recae siempre en el médico, lo que mantiene al proyecto dentro de un marco legal seguro para su fase académica.
+
+### 5. Factibilidad Temporal (Cronograma)
+
+El proyecto es temporalmente viable bajo una planeación ágil (Scrum) con sprints de 2 semanas, distribuida en fases a lo largo del año académico 2026. El siguiente cronograma resume las fases principales:
+
+| Fase | Periodo (2026) | Entregable principal |
+|---|---|---|
+| **F0 — Investigación y planeación** | Marzo | Documento de proyecto, estado del arte, definición de alcance y backlog. |
+| **F1 — Pipeline de IA (v1)** | Abril | Extracción de señal por capas + calibración a unidades físicas funcionando. |
+| **F2 — Backend y base de datos** | Mayo | API REST en Laravel, esquema PostgreSQL, autenticación JWT/RBAC. |
+| **F3 — Modelo y feature engineering** | Junio | Dataset supervisado, features con NeuroKit2, clasificador XGBoost entrenado y evaluado. |
+| **F4 — Plataforma web y flujo HITL** | Julio – Agosto | Dashboard del médico, visualización de anomalías, validación de diagnóstico. |
+| **F5 — Aplicación móvil** | Agosto – Septiembre | App Android para carga de ECG y visualización de recetas. |
+| **F6 — Integración y motor de recetas (NOM-024)** | Septiembre – Octubre | Recetas electrónicas, firma simple, catálogos oficiales; integración end-to-end. |
+| **F7 — Despliegue y seguridad** | Octubre – Noviembre | Despliegue completo en Azure, CI/CD, endurecimiento de seguridad. |
+| **F8 — Pruebas, documentación y titulación** | Noviembre – Diciembre | Pruebas integrales, manuales, memoria recepcional y presentación final. |
+
+> 📝 **Nota:** las fechas son una planeación de referencia ajustable en cada Sprint Planning. Para la versión final del documento conviene complementar esta tabla con un diagrama de Gantt detallado por sprint.
+
+---
+
 ## Alcance
 
 El presente proyecto abarca el diseño, desarrollo, entrenamiento, integración y despliegue de una plataforma de software cliente-servidor orientada al soporte del diagnóstico cardiológico y la gestión digital del paciente. El alcance funcional y tecnológico del sistema se define por los siguientes entregables:
@@ -275,6 +402,19 @@ Para acotar el proyecto a un marco de desarrollo viable y asegurar el cumplimien
 
 - **Plataformas Soportadas:** La aplicación móvil del paciente se limitará al ecosistema Android (Kotlin), sin contemplar una versión para iOS (Swift/Objective-C) en este alcance. De igual forma, el módulo para médicos será exclusivamente web, sin contar con una aplicación móvil nativa.
 - **Seguimiento Activo de Medicación:** Aunque el paciente recibirá sus recetas digitales, la app funcionará únicamente como un visor informativo. No incluirá un sistema activo de rastreo de adherencia, tales como notificaciones push programadas, alarmas o confirmación de la toma de píldoras en tiempo real.
+
+### 4. Mejoras Futuras (Trabajo a Futuro)
+
+Las restricciones anteriores definen el alcance de esta fase, pero también trazan una hoja de ruta clara de evolución. Las siguientes mejoras se consideran viables para versiones posteriores del sistema:
+
+- **Soporte multiplataforma:** desarrollar la versión **iOS** de la app del paciente y una app móvil nativa para el médico.
+- **Ampliación del alcance clínico:** entrenar el modelo para detectar arritmias específicas (fibrilación auricular, bloqueos AV, bradicardia/taquicardia) más allá de las cuatro clases actuales, y soportar **layouts alternativos** de ECG (6×2, 4×3) y otras velocidades/escalas de papel.
+- **Interoperabilidad hospitalaria:** integrar protocolos **HL7 / FHIR** y soporte de formatos **DICOM** para conectarse con Sistemas de Información Hospitalaria (HIS) y Expedientes Clínicos Electrónicos (ECE) de terceros.
+- **Certificación regulatoria:** iniciar el proceso de validación clínica formal y la certificación como dispositivo médico (COFEPRIS) para otorgar valor diagnóstico legal.
+- **Seguimiento activo de adherencia:** incorporar notificaciones push, recordatorios de medicación y confirmación de toma para mejorar la adherencia del paciente.
+- **Modelos avanzados:** evaluar arquitecturas tipo Vision Transformer o ensambles más potentes conforme crezca el volumen de datos, manteniendo la interpretabilidad.
+- **Integración con wearables:** ampliar la captura más allá de la fotografía hacia señales de holters y dispositivos vestibles.
+- **Modo offline** en la app móvil para zonas con conectividad limitada.
 
 ---
 
