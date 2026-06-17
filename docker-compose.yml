@@ -1,0 +1,47 @@
+# ============================================================
+# CardioDetect — entorno de desarrollo local
+# Levanta la base de datos + el microservicio de IA.
+# Backend (Laravel) y frontends se añaden cuando tengan scaffold.
+# Uso:  docker compose up -d db ia
+# ============================================================
+services:
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${DB_USER:-cardio}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cardio}
+      POSTGRES_DB: ${DB_NAME:-cardiodetect}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Carga el esquema de referencia al inicializar (solo primera vez):
+      - ./docs/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-cardio}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ia:
+    # Microservicio de IA (FastAPI). Descomenta cuando exista ai/Dockerfile.
+    build: ./ai
+    image: cardiodetect/ia:dev
+    environment:
+      SERVICE_KEY: ${IA_SERVICE_KEY:-dev-service-key}
+      MODEL_PATH: /app/models/model.onnx
+    ports:
+      - "8001:8001"
+    profiles: ["ia"]   # arranca con: docker compose --profile ia up
+
+  # backend:
+  #   build: ./backend
+  #   depends_on: [db, ia]
+  #   environment:
+  #     DB_HOST: db
+  #     IA_SERVICE_URL: http://ia:8001
+  #   ports: ["8000:8000"]
+
+volumes:
+  pgdata:

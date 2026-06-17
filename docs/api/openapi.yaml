@@ -1,0 +1,467 @@
+openapi: 3.0.3
+info:
+  title: CardioDetect API
+  version: 0.1.0
+  description: >
+    Contrato de la API REST central (Laravel) de CardioDetect.
+    Orquesta la comunicación entre la app móvil (paciente), la web (médico),
+    la base de datos PostgreSQL y el microservicio de IA.
+    **Congelado en Sprint 0** — los cambios se gestionan vía control de cambios del proyecto.
+  contact:
+    name: Equipo CardioDetect
+servers:
+  - url: http://localhost:8000/api
+    description: Local
+  - url: https://staging.cardiodetect.example/api
+    description: Staging
+tags:
+  - name: Auth
+  - name: Pacientes
+  - name: Estudios
+  - name: Validación (HITL)
+  - name: Recetas
+  - name: Catálogos
+
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Inicia sesión (paciente o médico)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+      responses:
+        '200':
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokens' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Renueva el access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '200':
+          description: Token renovado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokens' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Cierra sesión (invalida el refresh token)
+      responses:
+        '204': { description: Sesión cerrada }
+
+  /me:
+    get:
+      tags: [Auth]
+      summary: Devuelve el perfil del usuario autenticado
+      responses:
+        '200':
+          description: Perfil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /patients:
+    get:
+      tags: [Pacientes]
+      summary: Lista de pacientes del médico autenticado (RBAC)
+      description: Solo accesible por rol `doctor`. Devuelve únicamente los pacientes vinculados.
+      parameters:
+        - { name: search, in: query, schema: { type: string }, description: Nombre, expediente o correo }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, default: 20 } }
+      responses:
+        '200':
+          description: Página de pacientes
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Patient' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /patients/{id}:
+    get:
+      tags: [Pacientes]
+      summary: Expediente clínico de un paciente (RBAC)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Expediente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PatientRecord' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /studies:
+    post:
+      tags: [Estudios]
+      summary: Sube una imagen de ECG y crea un estudio
+      description: >
+        El paciente (móvil) o el médico (web) sube una imagen JPG/PNG.
+        El backend la almacena en Blob, dispara la inferencia con el microservicio de IA
+        y devuelve el estudio creado. La predicción puede llegar de forma asíncrona
+        (estado `procesando`) según implementación.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image: { type: string, format: binary, description: JPG o PNG del ECG }
+                patient_id:
+                  type: string
+                  format: uuid
+                  description: Requerido cuando lo sube un médico; ignorado para pacientes.
+      responses:
+        '201':
+          description: Estudio creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Study' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /studies/{id}:
+    get:
+      tags: [Estudios]
+      summary: Detalle de un estudio (incluye predicción y anomalías)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Estudio con predicción
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudyDetail' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /studies/{id}/validate:
+    post:
+      tags: [Validación (HITL)]
+      summary: Validación del médico (autorizar / denegar / corregir)
+      description: Registra la decisión clínica final, quién y cuándo. Escribe en la bitácora de auditoría.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [authorize, deny, correct] }
+                corrected_class:
+                  $ref: '#/components/schemas/EcgClass'
+                  description: Requerido solo cuando action = correct.
+                note: { type: string }
+      responses:
+        '200':
+          description: Validación registrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Validation' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /medications:
+    get:
+      tags: [Catálogos]
+      summary: Catálogo oficial (Cuadro Básico de Medicamentos) — solo lectura
+      parameters:
+        - { name: search, in: query, schema: { type: string }, description: Nombre o clave }
+      responses:
+        '200':
+          description: Medicamentos del catálogo
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Medication' }
+
+  /prescriptions:
+    post:
+      tags: [Recetas]
+      summary: Crea una receta estructurada (borrador, sin firmar) — NOM-024
+      description: Solo claves del catálogo oficial; no se admite texto libre en los fármacos.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrescriptionInput' }
+      responses:
+        '201':
+          description: Receta creada (estado borrador)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Prescription' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /prescriptions/{id}/sign:
+    post:
+      tags: [Recetas]
+      summary: Firma y emite la receta (firma electrónica simple — NOM-024)
+      description: Requiere la segunda contraseña (firma) del médico. Cada intento se audita.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [signature_password]
+              properties:
+                signature_password: { type: string, format: password }
+      responses:
+        '200':
+          description: Receta firmada y emitida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Prescription' }
+        '401':
+          description: Contraseña de firma incorrecta (mapea al diseño 14-firma-error)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '423': { description: Firma bloqueada temporalmente por intentos fallidos }
+
+  /patients/{id}/prescriptions:
+    get:
+      tags: [Recetas]
+      summary: Recetas de un paciente
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Lista de recetas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Prescription' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    Unauthorized:
+      description: No autenticado / credenciales inválidas
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Autenticado pero sin permisos (RBAC)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationError:
+      description: Error de validación de entrada
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    EcgClass:
+      type: string
+      enum: [MI, HB, PMI, Normal]
+      description: MI=Infarto, HB=Latidos anormales, PMI=Historial de infarto, Normal.
+
+    AuthTokens:
+      type: object
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        token_type: { type: string, example: Bearer }
+        expires_in: { type: integer, example: 900 }
+        user: { $ref: '#/components/schemas/User' }
+
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        role: { type: string, enum: [patient, doctor] }
+        full_name: { type: string }
+        email: { type: string, format: email }
+
+    Patient:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        full_name: { type: string }
+        record_number: { type: string, example: EXP-001023 }
+        age: { type: integer }
+        sex: { type: string, enum: [M, F] }
+        last_study_at: { type: string, format: date-time, nullable: true }
+        last_result: { $ref: '#/components/schemas/EcgClass' }
+
+    PatientRecord:
+      allOf:
+        - $ref: '#/components/schemas/Patient'
+        - type: object
+          properties:
+            background: { type: array, items: { type: string } }
+            allergies: { type: array, items: { type: string } }
+            studies: { type: array, items: { $ref: '#/components/schemas/Study' } }
+
+    Study:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        patient_id: { type: string, format: uuid }
+        image_url: { type: string, format: uri }
+        status: { type: string, enum: [procesando, prediagnosticado, validado, no_procesado] }
+        created_at: { type: string, format: date-time }
+
+    StudyDetail:
+      allOf:
+        - $ref: '#/components/schemas/Study'
+        - type: object
+          properties:
+            prediction: { $ref: '#/components/schemas/Prediction' }
+            validation: { $ref: '#/components/schemas/Validation' }
+
+    Prediction:
+      type: object
+      description: Resultado del microservicio de IA, persistido por el backend.
+      properties:
+        model_version: { type: string, example: 1.0.0 }
+        predicted_class: { $ref: '#/components/schemas/EcgClass' }
+        confidence:
+          type: object
+          additionalProperties: { type: number, format: float }
+          example: { MI: 0.88, HB: 0.07, PMI: 0.04, Normal: 0.01 }
+        anomalies:
+          type: array
+          items: { $ref: '#/components/schemas/Anomaly' }
+
+    Anomaly:
+      type: object
+      properties:
+        lead: { type: string, example: V1 }
+        label: { type: string, example: Elevación ST }
+        bbox:
+          type: array
+          items: { type: number }
+          minItems: 4
+          maxItems: 4
+          description: '[x, y, w, h] en píxeles sobre la imagen original.'
+
+    Validation:
+      type: object
+      nullable: true
+      properties:
+        id: { type: string, format: uuid }
+        doctor_id: { type: string, format: uuid }
+        action: { type: string, enum: [authorize, deny, correct] }
+        final_class: { $ref: '#/components/schemas/EcgClass' }
+        note: { type: string }
+        validated_at: { type: string, format: date-time }
+
+    Medication:
+      type: object
+      properties:
+        key: { type: string, example: '0501', description: Clave del Cuadro Básico }
+        name: { type: string, example: Losartán }
+        presentation: { type: string, example: Tableta 50 mg }
+
+    PrescriptionInput:
+      type: object
+      required: [patient_id, items]
+      properties:
+        patient_id: { type: string, format: uuid }
+        study_id: { type: string, format: uuid, nullable: true }
+        general_instructions: { type: string }
+        diet_recommendations: { type: string }
+        items:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/PrescriptionItem' }
+
+    PrescriptionItem:
+      type: object
+      required: [medication_key, dose, frequency, route, duration]
+      properties:
+        medication_key: { type: string, example: '0501' }
+        dose: { type: string, example: 1 tableta }
+        frequency: { type: string, example: Cada 24 horas }
+        route: { type: string, example: Oral }
+        duration: { type: string, example: 30 días }
+
+    Prescription:
+      allOf:
+        - $ref: '#/components/schemas/PrescriptionInput'
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            doctor_id: { type: string, format: uuid }
+            status: { type: string, enum: [draft, signed] }
+            signed_at: { type: string, format: date-time, nullable: true }
+            created_at: { type: string, format: date-time }
+
+    Paginated:
+      type: object
+      properties:
+        data: { type: array, items: {} }
+        page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+
+    Error:
+      type: object
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+          nullable: true
