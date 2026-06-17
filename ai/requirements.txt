@@ -1,0 +1,23 @@
+# Pipeline de IA — CardioDetect
+# Dependencias del procesamiento de imagenes y extraccion de senal.
+numpy>=1.26
+opencv-python>=4.9
+Pillow>=10.0
+scipy>=1.11
+
+# Visualizaciones (opcional pero usado por los drivers)
+matplotlib>=3.8
+
+# Pruebas y validacion
+pytest>=8.0
+
+# --- Fase de modelo (aun no usados por el pipeline; se activan en F3) ---
+# neurokit2>=0.2
+# scikit-learn>=1.4
+# xgboost>=2.0
+
+# --- Fase de servicio (F1 servicio / F7) ---
+# fastapi>=0.110
+# uvicorn[standard]>=0.29
+# onnxruntime>=1.17
+# python-multipart>=0.0.9
