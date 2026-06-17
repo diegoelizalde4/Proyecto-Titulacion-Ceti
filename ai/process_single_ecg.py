@@ -89,7 +89,7 @@ def process_one(image_path, output_dir, n_samples=N_SAMPLES_DEFAULT,
     # === Capa NUEVA: detectar pulso de calibracion -> escala fisica ===
     grid_w = grid_box[2] - grid_box[0]
     pulse_search_x_left  = grid_box[0]
-    pulse_search_x_right = grid_box[0] + int(grid_w * 0.08)
+    pulse_search_x_right = grid_box[0] + int(grid_w * 0.12)
 
     scale = detect_calibration_scale(
         gray, h_bounds,

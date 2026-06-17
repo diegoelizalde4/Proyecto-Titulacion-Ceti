@@ -43,12 +43,16 @@ def detect_calibration_pulse_in_row(gray, y0, y1, x_left=0, x_right=None,
         return None
 
     binary = (roi < black_thresh).astype(np.uint8) * 255
+    # Cierre vertical: reconecta las paredes del pulso fragmentadas por el umbral
+    # o por ruido (frecuente en fotos reales y tras corregir la inclinacion).
+    vkernel = cv2.getStructuringElement(cv2.MORPH_RECT, (1, 9))
+    binary = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, vkernel)
     n, _, stats, _ = cv2.connectedComponentsWithStats(binary, connectivity=8)
     if n <= 1:
         return None
 
     row_h = max(1, y1 - y0)
-    h_min = int(row_h * 0.20)
+    h_min = int(row_h * 0.15)
 
     candidates = []
     for i in range(1, n):
