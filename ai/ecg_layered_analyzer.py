@@ -292,32 +292,34 @@ def cap7_detect_column_dividers(gray, grid_box, h_bounds, black_thresh=BLACK_THR
     LOW_THRESH  = 0.40   # umbral de "candidato debil"
     target = 3
 
-    high = _candidates(HIGH_THRESH)
+    # Candidatos por densidad (lineas verticales reales y, a veces, etiquetas).
+    cands = sorted(set(_candidates(HIGH_THRESH)) | set(_candidates(LOW_THRESH)))
 
-    if len(high) == target:
-        dividers_local = sorted(high)
-    elif len(high) > target:
-        # Top 3 por DENSIDAD, no por distribucion espacial
-        high_scored = sorted(high, key=lambda g: -col_frac[g])
-        dividers_local = sorted(high_scored[:target])
-    else:
-        # No hay 3 lineas fuertes -> ampliar busqueda
-        low = _candidates(LOW_THRESH)
-        merged = list(high) + [g for g in low if g not in high]
-        if len(merged) >= target:
-            merged_scored = sorted(merged, key=lambda g: -col_frac[g])
-            dividers_local = sorted(merged_scored[:target])
-        elif len(merged) > 0:
-            dividers_local = sorted(merged)
-            while len(dividers_local) < target:
-                extended = [0] + dividers_local + [w_roi]
-                gaps = [(extended[i+1] - extended[i], i) for i in range(len(extended) - 1)]
-                _, idx = max(gaps)
-                dividers_local.append((extended[idx] + extended[idx+1]) // 2)
-                dividers_local.sort()
-            dividers_local = dividers_local[:target]
+    # PRIOR GEOMETRICO: el layout estandar 3x4 tiene 4 columnas de ancho ~IGUAL,
+    # asi que los 3 divisores caen cerca de 1/4, 2/4 y 3/4 del ancho. Anclamos la
+    # busqueda a esas posiciones para que etiquetas/ruido (alta densidad pero mal
+    # ubicados) no desplacen los divisores y colapsen columnas (bug observado en
+    # fotos reales: dos columnas de 7-88 px y dos de 752 px).
+    expected = [w_roi * (i + 1) / 4.0 for i in range(target)]
+    tol = w_roi * 0.12   # ventana de busqueda alrededor de cada posicion teorica
+
+    dividers_local = []
+    for ex in expected:
+        near = [c for c in cands if abs(c - ex) <= tol]
+        if near:
+            # el candidato de MAYOR densidad dentro de la ventana esperada
+            dividers_local.append(max(near, key=lambda c: col_frac[c]))
         else:
-            dividers_local = [w_roi * (i + 1) // 4 for i in range(target)]
+            # sin linea visible cerca -> usar la posicion teorica (cuarto)
+            dividers_local.append(int(round(ex)))
+    dividers_local = sorted(dividers_local)
+
+    # GUARDA DE DEGENERACION: ninguna columna debe quedar < 15% del ancho total.
+    # Si la deteccion produce una columna aplastada, volver a cuartos uniformes.
+    bounds = [0] + dividers_local + [w_roi]
+    min_col_w = w_roi * 0.15
+    if any(bounds[i + 1] - bounds[i] < min_col_w for i in range(target + 1)):
+        dividers_local = [int(round(e)) for e in expected]
 
     dividers_global = [x0 + d for d in dividers_local]
     return [x0] + dividers_global + [x1]
