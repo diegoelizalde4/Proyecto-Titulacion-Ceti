@@ -1,0 +1,89 @@
+<svg width="1440" height="1024" viewBox="0 0 1440 1024" fill="none" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Roboto, Arial, sans-serif">
+  <rect width="1440" height="1024" fill="#F3F6FB"/>
+
+  <!-- ============ SIDEBAR (Pacientes activo) ============ -->
+  <g id="sidebar">
+    <rect x="0" y="0" width="240" height="1024" fill="#FFFFFF"/>
+    <line x1="240" y1="0" x2="240" y2="1024" stroke="#E4EAF2"/>
+    <g id="logo" transform="translate(28,30)">
+      <circle cx="18" cy="16" r="18" fill="#EAF1FE"/>
+      <path d="M18 26 C11 20 7 16 7 12 C7 9 9 7 12 7 C14 7 17 9 18 11 C19 9 22 7 24 7 C27 7 29 9 29 12 C29 16 25 20 18 26 Z" fill="#E5484D"/>
+      <text x="46" y="22" font-size="18" font-weight="700" fill="#14233A">CardioDetect</text>
+    </g>
+    <rect x="36" y="118" width="16" height="16" rx="3" fill="none" stroke="#6A7A93" stroke-width="1.8"/><line x1="44" y1="118" x2="44" y2="134" stroke="#6A7A93" stroke-width="1.8"/><line x1="36" y1="126" x2="52" y2="126" stroke="#6A7A93" stroke-width="1.8"/>
+    <text x="64" y="131" font-size="14.5" fill="#6A7A93">Panel</text>
+    <rect x="16" y="160" width="208" height="44" rx="12" fill="#EAF1FE"/>
+    <circle cx="40" cy="178" r="5" fill="none" stroke="#2F6BED" stroke-width="1.8"/><path d="M32 192 a8 6 0 0 1 16 0" fill="none" stroke="#2F6BED" stroke-width="1.8"/>
+    <text x="64" y="187" font-size="14.5" font-weight="600" fill="#2F6BED">Pacientes</text>
+    <polyline points="33,232 41,232 45,224 50,240 54,232 49,232" fill="none" stroke="#6A7A93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="64" y="237" font-size="14.5" fill="#6A7A93">Estudios</text>
+    <rect x="34" y="272" width="16" height="20" rx="3" fill="none" stroke="#6A7A93" stroke-width="1.8"/><line x1="38" y1="278" x2="46" y2="278" stroke="#6A7A93" stroke-width="1.6"/><line x1="38" y1="283" x2="46" y2="283" stroke="#6A7A93" stroke-width="1.6"/>
+    <text x="64" y="288" font-size="14.5" fill="#6A7A93">Recetas</text>
+    <line x1="24" y1="930" x2="216" y2="930" stroke="#EEF2F7"/>
+    <circle cx="42" cy="968" r="16" fill="#EAF1FE"/><text x="42" y="973" text-anchor="middle" font-size="12" font-weight="700" fill="#2F6BED">JB</text>
+    <text x="68" y="964" font-size="13" font-weight="600" fill="#14233A">Dr. Jorge Baca</text>
+    <text x="68" y="981" font-size="11.5" fill="#9AA8BC">Cardiología</text>
+  </g>
+
+  <!-- ============ TOPBAR ============ -->
+  <g id="topbar">
+    <rect x="240" y="0" width="1200" height="72" fill="#FFFFFF"/>
+    <line x1="240" y1="72" x2="1440" y2="72" stroke="#E4EAF2"/>
+    <text x="280" y="46" font-size="13" fill="#9AA8BC">Pacientes  /  <tspan font-weight="600" fill="#14233A">Mariana López</tspan></text>
+    <circle cx="1356" cy="38" r="18" fill="#EAF1FE"/><text x="1356" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#2F6BED">JB</text>
+  </g>
+
+  <!-- header del paciente -->
+  <g id="patient-header">
+    <rect x="280" y="104" width="1120" height="120" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <circle cx="344" cy="164" r="36" fill="#EAF1FE"/><text x="344" y="171" text-anchor="middle" font-size="22" font-weight="700" fill="#2F6BED">ML</text>
+    <text x="400" y="150" font-size="24" font-weight="700" fill="#14233A">Mariana López</text>
+    <rect x="640" y="132" width="120" height="26" rx="13" fill="#EAF1FE"/><text x="700" y="149" text-anchor="middle" font-size="12" font-weight="600" fill="#2F6BED">Paciente nueva</text>
+    <text x="400" y="178" font-size="13.5" fill="#6A7A93">EXP-001045</text>
+    <text x="520" y="178" font-size="13.5" fill="#6A7A93">34 años · Femenino</text>
+    <text x="700" y="178" font-size="13.5" fill="#6A7A93">Tipo A+</text>
+    <rect x="1110" y="142" width="130" height="44" rx="12" fill="#FFFFFF" stroke="#2F6BED" stroke-width="1.4"/><text x="1175" y="169" text-anchor="middle" font-size="13.5" font-weight="700" fill="#2F6BED">Editar</text>
+    <rect x="1252" y="142" width="148" height="44" rx="12" fill="#2F6BED"/><text x="1326" y="169" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">Emitir receta</text>
+  </g>
+
+  <!-- tabs -->
+  <g id="tabs">
+    <text x="296" y="266" font-size="15" font-weight="700" fill="#2F6BED">Estudios</text>
+    <rect x="290" y="278" width="70" height="3" rx="1.5" fill="#2F6BED"/>
+    <text x="392" y="266" font-size="15" fill="#6A7A93">Recetas</text>
+    <text x="486" y="266" font-size="15" fill="#6A7A93">Datos clínicos</text>
+  </g>
+
+  <!-- columna izquierda: resumen -->
+  <g id="info">
+    <rect x="280" y="300" width="340" height="620" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="304" y="338" font-size="15" font-weight="700" fill="#14233A">Resumen clínico</text>
+    <line x1="304" y1="356" x2="596" y2="356" stroke="#EEF2F7"/>
+    <text x="304" y="388" font-size="12" fill="#9AA8BC">ANTECEDENTES</text>
+    <text x="304" y="412" font-size="13.5" fill="#9AA8BC">Sin antecedentes registrados</text>
+    <line x1="304" y1="442" x2="596" y2="442" stroke="#EEF2F7"/>
+    <text x="304" y="474" font-size="12" fill="#9AA8BC">ALERGIAS</text>
+    <text x="304" y="498" font-size="13.5" fill="#9AA8BC">Sin alergias registradas</text>
+    <line x1="304" y1="528" x2="596" y2="528" stroke="#EEF2F7"/>
+    <text x="304" y="560" font-size="12" fill="#9AA8BC">MÉDICO TRATANTE</text>
+    <text x="304" y="584" font-size="13.5" fill="#14233A">Dr. Jorge Baca</text>
+  </g>
+
+  <!-- columna derecha: estudios vacío -->
+  <g id="studies">
+    <rect x="640" y="300" width="760" height="620" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="664" y="338" font-size="15" font-weight="700" fill="#14233A">Historial de estudios</text>
+    <line x1="664" y1="368" x2="1376" y2="368" stroke="#EEF2F7"/>
+    <g text-anchor="middle">
+      <circle cx="1020" cy="556" r="58" fill="#EAF1FE"/>
+      <rect x="992" y="528" width="56" height="58" rx="8" fill="#FFFFFF" stroke="#2F6BED" stroke-width="2.2"/>
+      <polyline points="1000,558 1010,558 1015,546 1021,572 1027,550 1031,558 1041,558" fill="none" stroke="#2F6BED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="1020" y="660" font-size="22" font-weight="700" fill="#14233A">Aún no hay estudios</text>
+      <text x="1020" y="692" font-size="14.5" fill="#6A7A93">Este paciente todavía no tiene electrocardiogramas registrados.</text>
+      <text x="1020" y="714" font-size="14.5" fill="#6A7A93">Sube una imagen de ECG para iniciar el análisis con IA.</text>
+      <rect x="924" y="748" width="192" height="48" rx="12" fill="#2F6BED"/>
+      <line x1="968" y1="772" x2="984" y2="772" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><line x1="976" y1="764" x2="976" y2="780" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+      <text x="1030" y="777" font-size="14.5" font-weight="700" fill="#FFFFFF">Nuevo estudio</text>
+    </g>
+  </g>
+</svg>

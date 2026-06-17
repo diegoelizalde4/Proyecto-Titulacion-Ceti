@@ -22,6 +22,48 @@ Mockups **planos** (sin animación) de la plataforma web del **médico especiali
 | 6 | `06-receta.svg` | Emisión de receta: catálogo oficial + dosis estructurada | RF-W05 |
 | 7 | `07-firma-modal.svg` | Modal de firma electrónica (segunda contraseña, NOM-024) | RF-W05 |
 
+## Estados de error
+
+Un estado de error por pantalla, con el patrón adecuado a cada caso.
+
+| # | Archivo | Pantalla | Tipo de error |
+|---|---|---|---|
+| 8 | `08-login-error.svg` | Login | Validación: credenciales incorrectas (campos en rojo + banner + contador de intentos) |
+| 9 | `09-dashboard-error.svg` | Panel | Error del servidor (500) al cargar el panel + Reintentar |
+| 10 | `10-pacientes-error.svg` | Pacientes | Error de conexión al cargar la lista + Reintentar |
+| 11 | `11-expediente-error.svg` | Expediente | No se pudo abrir el expediente + Reintentar / Volver |
+| 12 | `12-estudio-ia-error.svg` | Estudio + IA | El pipeline no detectó la señal del ECG (causas + reprocesar / solicitar nueva foto) |
+| 13 | `13-receta-error.svg` | Receta | No se pudo cargar el catálogo oficial de medicamentos + Reintentar |
+| 14 | `14-firma-error.svg` | Modal de firma | Contraseña de firma incorrecta (banner + campo en rojo + intentos restantes) |
+
+**Patrones usados:** validación en línea (borde rojo + texto de ayuda + ícono) en formularios; banner de error para mensajes contextuales; estado de error a pantalla completa con ilustración, mensaje y acción "Reintentar" en las pantallas de datos. Color de error `#E5484D`, fondo `#FDECEC`.
+
+## Estados de carga (loading / skeleton)
+
+Mientras se obtienen los datos, cada pantalla muestra un esqueleto (bloques con degradado tipo *shimmer*) conservando sidebar y topbar.
+
+| # | Archivo | Pantalla |
+|---|---|---|
+| 15 | `15-dashboard-loading.svg` | Panel (skeleton de KPIs + cola + lateral) |
+| 16 | `16-pacientes-loading.svg` | Pacientes (skeleton de tabla) |
+| 17 | `17-expediente-loading.svg` | Expediente (skeleton de resumen + estudios) |
+| 18 | `18-estudio-ia-analizando.svg` | Procesando ECG: etapas del pipeline + barra de progreso |
+| 19 | `19-receta-loading.svg` | Receta (skeleton del constructor + resumen) |
+
+> `18-estudio-ia-analizando.svg` es un estado de carga especial: muestra el avance real del pipeline (imagen recibida → cuadriculado/calibración → extracción de señal → features → clasificación con IA).
+
+## Estados vacíos (empty states)
+
+| # | Archivo | Pantalla | Mensaje |
+|---|---|---|---|
+| 20 | `20-dashboard-vacio.svg` | Panel | "¡Todo al día!" — cola de triaje sin estudios pendientes |
+| 21 | `21-pacientes-vacio.svg` | Pacientes | "Sin resultados para tu búsqueda" + Limpiar / Registrar paciente |
+| 22 | `22-expediente-sin-estudios.svg` | Expediente | "Aún no hay estudios" + Nuevo estudio |
+
+## Resumen del set
+
+Cada pantalla cuenta con sus estados: **normal**, **error**, **carga** y, donde aplica, **vacío**. En total **22 pantallas**, en paridad con el set de la app móvil.
+
 ## Pantalla clave: `05-estudio-ia.svg`
 
 Concentra el flujo **Human-in-the-Loop**:
@@ -48,4 +90,4 @@ Concentra el flujo **Human-in-the-Loop**:
 
 - Mockups **estáticos de alta fidelidad**; los datos (nombres, valores, porcentajes) son de ejemplo.
 - En `05-estudio-ia.svg` el cuadriculado del ECG usa un patrón SVG; al importar a Figma puede convertirse en relleno de imagen, mientras que las cajas de anomalías y etiquetas siguen siendo vectores editables.
-- Faltan (si los necesitas) los estados **vacío / carga / error** de cada pestaña, equivalentes a los de la app móvil.
+- Los esqueletos de carga (15–19) usan un degradado `linearGradient id="sk"` para simular el *shimmer*; al importar a Figma se convierte en un relleno degradado editable.

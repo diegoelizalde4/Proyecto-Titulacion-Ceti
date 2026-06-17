@@ -1,0 +1,71 @@
+<svg width="1440" height="1024" viewBox="0 0 1440 1024" fill="none" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Roboto, Arial, sans-serif">
+  <defs>
+    <linearGradient id="sk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E9EEF5"/><stop offset="0.5" stop-color="#F2F6FB"/><stop offset="1" stop-color="#E9EEF5"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="1024" fill="#F3F6FB"/>
+
+  <!-- ============ SIDEBAR (Recetas activo) ============ -->
+  <g id="sidebar">
+    <rect x="0" y="0" width="240" height="1024" fill="#FFFFFF"/>
+    <line x1="240" y1="0" x2="240" y2="1024" stroke="#E4EAF2"/>
+    <g id="logo" transform="translate(28,30)">
+      <circle cx="18" cy="16" r="18" fill="#EAF1FE"/>
+      <path d="M18 26 C11 20 7 16 7 12 C7 9 9 7 12 7 C14 7 17 9 18 11 C19 9 22 7 24 7 C27 7 29 9 29 12 C29 16 25 20 18 26 Z" fill="#E5484D"/>
+      <text x="46" y="22" font-size="18" font-weight="700" fill="#14233A">CardioDetect</text>
+    </g>
+    <rect x="36" y="118" width="16" height="16" rx="3" fill="none" stroke="#6A7A93" stroke-width="1.8"/><line x1="44" y1="118" x2="44" y2="134" stroke="#6A7A93" stroke-width="1.8"/><line x1="36" y1="126" x2="52" y2="126" stroke="#6A7A93" stroke-width="1.8"/>
+    <text x="64" y="131" font-size="14.5" fill="#6A7A93">Panel</text>
+    <circle cx="40" cy="178" r="5" fill="none" stroke="#6A7A93" stroke-width="1.8"/><path d="M32 192 a8 6 0 0 1 16 0" fill="none" stroke="#6A7A93" stroke-width="1.8"/>
+    <text x="64" y="187" font-size="14.5" fill="#6A7A93">Pacientes</text>
+    <polyline points="33,232 41,232 45,224 50,240 54,232 49,232" fill="none" stroke="#6A7A93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="64" y="237" font-size="14.5" fill="#6A7A93">Estudios</text>
+    <rect x="16" y="270" width="208" height="44" rx="12" fill="#EAF1FE"/>
+    <rect x="34" y="282" width="16" height="20" rx="3" fill="none" stroke="#2F6BED" stroke-width="1.8"/><line x1="38" y1="288" x2="46" y2="288" stroke="#2F6BED" stroke-width="1.6"/><line x1="38" y1="293" x2="46" y2="293" stroke="#2F6BED" stroke-width="1.6"/>
+    <text x="64" y="298" font-size="14.5" font-weight="600" fill="#2F6BED">Recetas</text>
+    <line x1="24" y1="930" x2="216" y2="930" stroke="#EEF2F7"/>
+    <circle cx="42" cy="968" r="16" fill="#EAF1FE"/><text x="42" y="973" text-anchor="middle" font-size="12" font-weight="700" fill="#2F6BED">JB</text>
+    <text x="68" y="964" font-size="13" font-weight="600" fill="#14233A">Dr. Jorge Baca</text>
+    <text x="68" y="981" font-size="11.5" fill="#9AA8BC">Cardiología</text>
+  </g>
+
+  <!-- ============ TOPBAR ============ -->
+  <g id="topbar">
+    <rect x="240" y="0" width="1200" height="72" fill="#FFFFFF"/>
+    <line x1="240" y1="72" x2="1440" y2="72" stroke="#E4EAF2"/>
+    <text x="280" y="46" font-size="13" fill="#9AA8BC">Pacientes  /  Roberto Gómez  /  <tspan font-weight="600" fill="#14233A">Nueva receta</tspan></text>
+    <circle cx="1356" cy="38" r="18" fill="#EAF1FE"/><text x="1356" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#2F6BED">JB</text>
+  </g>
+
+  <rect x="280" y="96" width="260" height="18" rx="9" fill="url(#sk)"/>
+
+  <!-- builder (skeleton) -->
+  <g id="builder">
+    <rect x="280" y="132" width="730" height="92" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="304" y="156" width="320" height="12" rx="6" fill="url(#sk)"/><rect x="304" y="178" width="682" height="30" rx="9" fill="url(#sk)"/>
+    <rect x="280" y="240" width="730" height="150" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="300" y="258" width="36" height="36" rx="9" fill="url(#sk)"/><rect x="348" y="266" width="160" height="14" rx="7" fill="url(#sk)"/><rect x="348" y="288" width="120" height="10" rx="5" fill="url(#sk)"/>
+    <line x1="300" y1="312" x2="990" y2="312" stroke="#EEF2F7"/>
+    <rect x="300" y="344" width="150" height="34" rx="9" fill="url(#sk)"/><rect x="470" y="344" width="160" height="34" rx="9" fill="url(#sk)"/><rect x="660" y="344" width="140" height="34" rx="9" fill="url(#sk)"/><rect x="830" y="344" width="160" height="34" rx="9" fill="url(#sk)"/>
+    <rect x="280" y="406" width="730" height="150" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="300" y="424" width="36" height="36" rx="9" fill="url(#sk)"/><rect x="348" y="432" width="200" height="14" rx="7" fill="url(#sk)"/><rect x="348" y="454" width="120" height="10" rx="5" fill="url(#sk)"/>
+    <line x1="300" y1="478" x2="990" y2="478" stroke="#EEF2F7"/>
+    <rect x="300" y="510" width="150" height="34" rx="9" fill="url(#sk)"/><rect x="470" y="510" width="160" height="34" rx="9" fill="url(#sk)"/><rect x="660" y="510" width="140" height="34" rx="9" fill="url(#sk)"/><rect x="830" y="510" width="160" height="34" rx="9" fill="url(#sk)"/>
+    <rect x="280" y="572" width="730" height="48" rx="12" fill="url(#sk)"/>
+    <rect x="280" y="640" width="730" height="120" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/><rect x="304" y="664" width="200" height="12" rx="6" fill="url(#sk)"/><rect x="304" y="686" width="682" height="56" rx="10" fill="url(#sk)"/>
+    <rect x="280" y="776" width="730" height="120" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/><rect x="304" y="800" width="220" height="12" rx="6" fill="url(#sk)"/><rect x="304" y="822" width="682" height="56" rx="10" fill="url(#sk)"/>
+  </g>
+
+  <!-- summary (skeleton) -->
+  <g id="summary">
+    <rect x="1030" y="132" width="370" height="280" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="1054" y="156" width="120" height="14" rx="7" fill="url(#sk)"/><line x1="1054" y1="184" x2="1376" y2="184" stroke="#EEF2F7"/>
+    <circle cx="1074" cy="218" r="20" fill="url(#sk)"/><rect x="1106" y="206" width="160" height="12" rx="6" fill="url(#sk)"/><rect x="1106" y="226" width="120" height="10" rx="5" fill="url(#sk)"/>
+    <line x1="1054" y1="260" x2="1376" y2="260" stroke="#EEF2F7"/>
+    <rect x="1054" y="282" width="220" height="12" rx="6" fill="url(#sk)"/><rect x="1054" y="310" width="220" height="12" rx="6" fill="url(#sk)"/><rect x="1054" y="338" width="220" height="12" rx="6" fill="url(#sk)"/><rect x="1054" y="366" width="220" height="12" rx="6" fill="url(#sk)"/>
+    <rect x="1030" y="428" width="370" height="116" rx="16" fill="url(#sk)"/>
+    <rect x="1030" y="560" width="370" height="52" rx="14" fill="url(#sk)"/>
+    <rect x="1030" y="624" width="370" height="48" rx="14" fill="#FFFFFF" stroke="#E4EAF2"/><rect x="1150" y="641" width="130" height="14" rx="7" fill="url(#sk)"/>
+  </g>
+</svg>

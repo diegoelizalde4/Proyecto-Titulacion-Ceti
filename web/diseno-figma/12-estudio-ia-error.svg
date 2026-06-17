@@ -1,0 +1,84 @@
+<svg width="1440" height="1024" viewBox="0 0 1440 1024" fill="none" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Roboto, Arial, sans-serif">
+  <rect width="1440" height="1024" fill="#F3F6FB"/>
+
+  <!-- ============ SIDEBAR (Estudios activo) ============ -->
+  <g id="sidebar">
+    <rect x="0" y="0" width="240" height="1024" fill="#FFFFFF"/>
+    <line x1="240" y1="0" x2="240" y2="1024" stroke="#E4EAF2"/>
+    <g id="logo" transform="translate(28,30)">
+      <circle cx="18" cy="16" r="18" fill="#EAF1FE"/>
+      <path d="M18 26 C11 20 7 16 7 12 C7 9 9 7 12 7 C14 7 17 9 18 11 C19 9 22 7 24 7 C27 7 29 9 29 12 C29 16 25 20 18 26 Z" fill="#E5484D"/>
+      <text x="46" y="22" font-size="18" font-weight="700" fill="#14233A">CardioDetect</text>
+    </g>
+    <rect x="36" y="118" width="16" height="16" rx="3" fill="none" stroke="#6A7A93" stroke-width="1.8"/><line x1="44" y1="118" x2="44" y2="134" stroke="#6A7A93" stroke-width="1.8"/><line x1="36" y1="126" x2="52" y2="126" stroke="#6A7A93" stroke-width="1.8"/>
+    <text x="64" y="131" font-size="14.5" fill="#6A7A93">Panel</text>
+    <circle cx="40" cy="178" r="5" fill="none" stroke="#6A7A93" stroke-width="1.8"/><path d="M32 192 a8 6 0 0 1 16 0" fill="none" stroke="#6A7A93" stroke-width="1.8"/>
+    <text x="64" y="187" font-size="14.5" fill="#6A7A93">Pacientes</text>
+    <rect x="16" y="216" width="208" height="44" rx="12" fill="#EAF1FE"/>
+    <polyline points="33,232 41,232 45,224 50,240 54,232 49,232" fill="none" stroke="#2F6BED" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="64" y="237" font-size="14.5" font-weight="600" fill="#2F6BED">Estudios</text>
+    <rect x="34" y="272" width="16" height="20" rx="3" fill="none" stroke="#6A7A93" stroke-width="1.8"/><line x1="38" y1="278" x2="46" y2="278" stroke="#6A7A93" stroke-width="1.6"/><line x1="38" y1="283" x2="46" y2="283" stroke="#6A7A93" stroke-width="1.6"/>
+    <text x="64" y="288" font-size="14.5" fill="#6A7A93">Recetas</text>
+    <line x1="24" y1="930" x2="216" y2="930" stroke="#EEF2F7"/>
+    <circle cx="42" cy="968" r="16" fill="#EAF1FE"/><text x="42" y="973" text-anchor="middle" font-size="12" font-weight="700" fill="#2F6BED">JB</text>
+    <text x="68" y="964" font-size="13" font-weight="600" fill="#14233A">Dr. Jorge Baca</text>
+    <text x="68" y="981" font-size="11.5" fill="#9AA8BC">Cardiología</text>
+  </g>
+
+  <!-- ============ TOPBAR ============ -->
+  <g id="topbar">
+    <rect x="240" y="0" width="1200" height="72" fill="#FFFFFF"/>
+    <line x1="240" y1="72" x2="1440" y2="72" stroke="#E4EAF2"/>
+    <text x="280" y="46" font-size="13" fill="#9AA8BC">Pacientes  /  Roberto Gómez  /  <tspan font-weight="600" fill="#14233A">Estudio ECG · 02 jun 2026</tspan></text>
+    <circle cx="1356" cy="38" r="18" fill="#EAF1FE"/><text x="1356" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#2F6BED">JB</text>
+  </g>
+
+  <text x="280" y="104" font-size="18" font-weight="700" fill="#14233A">Electrocardiograma</text>
+
+  <!-- ============ VISOR (sin señal) ============ -->
+  <g id="viewer">
+    <rect x="280" y="124" width="620" height="700" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="296" y="140" width="588" height="600" rx="6" fill="#FBEFF0"/>
+    <!-- imagen del ECG con marca de no detectado -->
+    <g text-anchor="middle">
+      <circle cx="590" cy="404" r="60" fill="#FFFFFF" stroke="#E5484D" stroke-width="2.2" stroke-dasharray="7 5"/>
+      <polyline points="556,404 572,404 580,386 590,432 600,392 606,404 624,404" fill="none" stroke="#E5484D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+      <line x1="556" y1="372" x2="624" y2="440" stroke="#E5484D" stroke-width="2.4" stroke-linecap="round"/>
+      <text x="590" y="512" font-size="18" font-weight="700" fill="#14233A">No se detectó la señal del ECG</text>
+      <text x="590" y="540" font-size="13.5" fill="#6A7A93">El pipeline no pudo extraer las derivaciones de esta imagen.</text>
+    </g>
+    <text x="306" y="772" font-size="11.5" fill="#9AA8BC">Imagen recibida · 1280×960 px</text>
+    <text x="884" y="772" text-anchor="end" font-size="11.5" fill="#2F6BED">Ver imagen original</text>
+  </g>
+
+  <!-- ============ PANEL: causas y acciones ============ -->
+  <g id="panel">
+    <rect x="924" y="124" width="476" height="240" rx="16" fill="#FDECEC"/>
+    <circle cx="958" cy="160" r="16" fill="#E5484D"/><path d="M958 152 v9" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/><circle cx="958" cy="167" r="1.8" fill="#FFFFFF"/>
+    <text x="986" y="158" font-size="16" font-weight="700" fill="#B3261E">Análisis no completado</text>
+    <text x="986" y="178" font-size="12.5" fill="#C2554E">No fue posible generar un prediagnóstico.</text>
+    <text x="948" y="216" font-size="12.5" font-weight="700" fill="#B3261E">POSIBLES CAUSAS</text>
+    <g font-size="13" fill="#7A2E2C">
+      <circle cx="954" cy="240" r="2.4" fill="#E5484D"/><text x="968" y="245">Foto borrosa, con reflejos o mal encuadrada.</text>
+      <circle cx="954" cy="268" r="2.4" fill="#E5484D"/><text x="968" y="273">No se detectó el cuadriculado de calibración.</text>
+      <circle cx="954" cy="296" r="2.4" fill="#E5484D"/><text x="968" y="301">El documento no corresponde a un ECG de 12 derivaciones.</text>
+      <circle cx="954" cy="324" r="2.4" fill="#E5484D"/><text x="968" y="329">Faltan derivaciones o están cortadas en la imagen.</text>
+    </g>
+
+    <rect x="924" y="388" width="476" height="180" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="948" y="422" font-size="14" font-weight="700" fill="#14233A">¿Qué puedes hacer?</text>
+    <text x="948" y="446" font-size="12.5" fill="#6A7A93">Vuelve a procesar la imagen o solicita al paciente</text>
+    <text x="948" y="464" font-size="12.5" fill="#6A7A93">una nueva captura con mejor iluminación.</text>
+    <rect x="948" y="486" width="220" height="48" rx="12" fill="#2F6BED"/>
+    <path d="M1004 505 a9 9 0 1 0 4 -7 M1004 502 v8 h8" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1044" y="517" font-size="14" font-weight="700" fill="#FFFFFF">Reprocesar imagen</text>
+    <rect x="1180" y="486" width="196" height="48" rx="12" fill="#FFFFFF" stroke="#2F6BED" stroke-width="1.4"/>
+    <text x="1278" y="517" text-anchor="middle" font-size="14" font-weight="700" fill="#2F6BED">Solicitar nueva foto</text>
+
+    <rect x="924" y="592" width="476" height="92" rx="16" fill="#FFF6E6"/>
+    <circle cx="954" cy="624" r="11" fill="#F59E0B"/><text x="954" y="629" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">i</text>
+    <text x="976" y="620" font-size="12.5" fill="#7A5B12">Sin señal válida no se ejecuta el clasificador de IA, por lo</text>
+    <text x="976" y="638" font-size="12.5" fill="#7A5B12">que no hay prediagnóstico que validar. El estudio queda</text>
+    <text x="976" y="656" font-size="12.5" fill="#7A5B12">registrado como “No procesado” en el expediente.</text>
+  </g>
+</svg>

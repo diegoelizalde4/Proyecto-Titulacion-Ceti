@@ -1,0 +1,57 @@
+<svg width="1440" height="1024" viewBox="0 0 1440 1024" fill="none" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Roboto, Arial, sans-serif">
+  <!-- fondo de receta atenuado -->
+  <rect width="1440" height="1024" fill="#F3F6FB"/>
+  <rect x="0" y="0" width="240" height="1024" fill="#FFFFFF"/>
+  <rect x="240" y="0" width="1200" height="72" fill="#FFFFFF"/>
+  <rect x="280" y="132" width="730" height="300" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+  <rect x="1030" y="132" width="370" height="200" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+  <rect width="1440" height="1024" fill="#14233A" fill-opacity="0.55"/>
+
+  <!-- ============ MODAL (firma con error) ============ -->
+  <g id="modal">
+    <rect x="470" y="200" width="500" height="624" rx="22" fill="#FFFFFF"/>
+
+    <!-- close -->
+    <line x1="928" y1="230" x2="942" y2="244" stroke="#9AA8BC" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="942" y1="230" x2="928" y2="244" stroke="#9AA8BC" stroke-width="1.8" stroke-linecap="round"/>
+
+    <!-- icon -->
+    <circle cx="720" cy="278" r="34" fill="#FDECEC"/>
+    <path d="M720 260 l16 6 v10 c0 11 -7 18 -16 22 c-9 -4 -16 -11 -16 -22 v-10 z" fill="none" stroke="#E5484D" stroke-width="2.2" stroke-linejoin="round"/>
+    <line x1="720" y1="272" x2="720" y2="282" stroke="#E5484D" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="720" cy="290" r="1.8" fill="#E5484D"/>
+
+    <text x="720" y="346" text-anchor="middle" font-size="24" font-weight="700" fill="#14233A">Firma electrónica</text>
+    <text x="720" y="374" text-anchor="middle" font-size="14" fill="#6A7A93">Para emitir la receta, confirma tu identidad con tu</text>
+    <text x="720" y="394" text-anchor="middle" font-size="14" fill="#6A7A93">contraseña de firma (distinta a la de acceso).</text>
+
+    <!-- error banner -->
+    <rect x="510" y="416" width="420" height="58" rx="12" fill="#FDECEC"/>
+    <circle cx="540" cy="445" r="13" fill="#E5484D"/><line x1="540" y1="439" x2="540" y2="446" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><circle cx="540" cy="451" r="1.4" fill="#FFFFFF"/>
+    <text x="564" y="440" font-size="13.5" font-weight="700" fill="#B3261E">Contraseña de firma incorrecta</text>
+    <text x="564" y="459" font-size="12.5" fill="#C2554E">Te quedan 2 intentos antes de bloquear la firma 15 min.</text>
+
+    <!-- receta summary -->
+    <rect x="510" y="490" width="420" height="60" rx="12" fill="#F3F6FB"/>
+    <rect x="528" y="506" width="28" height="28" rx="7" fill="#EAF1FE"/><rect x="537" y="512" width="10" height="16" rx="5" fill="#2F6BED"/>
+    <text x="572" y="516" font-size="13.5" font-weight="700" fill="#14233A">Receta para Roberto Gómez</text>
+    <text x="572" y="535" font-size="12" fill="#9AA8BC">2 medicamentos · Cuadro Básico</text>
+
+    <!-- password field (error) -->
+    <text x="510" y="584" font-size="13" font-weight="600" fill="#14233A">Contraseña de firma</text>
+    <rect x="510" y="596" width="420" height="54" rx="14" fill="#FFFFFF" stroke="#E5484D" stroke-width="1.6"/>
+    <text x="532" y="630" font-size="16" letter-spacing="3" fill="#14233A">••••••</text>
+    <circle cx="892" cy="623" r="11" fill="#FDECEC"/><line x1="892" y1="618" x2="892" y2="624" stroke="#E5484D" stroke-width="1.8" stroke-linecap="round"/><circle cx="892" cy="628" r="1.3" fill="#E5484D"/>
+    <text x="510" y="672" font-size="12" fill="#E5484D">Verifica tu contraseña de firma. Si la olvidaste, contacta al administrador.</text>
+
+    <!-- actions -->
+    <rect x="510" y="694" width="135" height="52" rx="14" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="577" y="726" text-anchor="middle" font-size="14" font-weight="600" fill="#6A7A93">Cancelar</text>
+    <rect x="657" y="694" width="273" height="52" rx="14" fill="#2F6BED"/>
+    <path d="M712 714 a8 8 0 1 0 6 14 M718 714 v8 h-8" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="800" y="726" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF">Firmar y emitir</text>
+
+    <!-- footer note -->
+    <text x="720" y="784" text-anchor="middle" font-size="11.5" fill="#9AA8BC">Cada intento de firma se registra en la bitácora de auditoría.</text>
+  </g>
+</svg>
