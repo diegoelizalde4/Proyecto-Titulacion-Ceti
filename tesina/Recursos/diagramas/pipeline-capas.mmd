@@ -1,0 +1,16 @@
+%% Pipeline por capas del módulo de IA: de la foto a la predicción
+flowchart LR
+    img["📷 Foto de ECG<br/>en papel (JPG/PNG)"]:::in
+    c1["1· Detección estructural<br/>cuadriculado + 12 derivaciones"]:::layer
+    c2["2· Calibración física<br/>píxeles → mV y s"]:::layer
+    c3["3· Representación 1D<br/>matriz 13 × 500 muestras"]:::layer
+    c4["4· Feature engineering<br/>~360 features (neurokit2)"]:::layer
+    c5["5· Clasificador<br/>XGBoost (+ CNN 1D opc.)"]:::layer
+    c6["6· Localizador de anomalías<br/>z-score vs. Normal (|z|≥2)"]:::layer
+    out["🩺 Prediagnóstico<br/>clase + confianza + anomalías"]:::out
+
+    img --> c1 --> c2 --> c3 --> c4 --> c5 --> c6 --> out
+
+    classDef in fill:#e3f2fd,stroke:#1976d2,color:#0d47a1;
+    classDef layer fill:#e8f5e9,stroke:#388e3c,color:#1b5e20;
+    classDef out fill:#fff3e0,stroke:#f57c00,color:#e65100;

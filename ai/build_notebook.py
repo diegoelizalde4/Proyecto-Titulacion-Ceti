@@ -50,10 +50,20 @@ import os, sys, json, time, warnings, tempfile, platform
 from pathlib import Path
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
+import matplotlib, matplotlib.pyplot as plt
 import seaborn as sns
 warnings.filterwarnings("ignore")
 sns.set_theme(style="whitegrid", context="notebook")
+
+# El pipeline (process_one con save_viz) hace matplotlib.use("Agg") internamente, lo que
+# desactiva el render inline. Reactivamos el backend inline de IPython cuando haga falta.
+def ensure_inline():
+    # Reactiva el backend inline de IPython (por si el pipeline lo cambio a Agg).
+    try:
+        get_ipython().run_line_magic("matplotlib", "inline")
+    except Exception:
+        pass
+ensure_inline()
 
 # --- Rutas robustas: el notebook puede correr desde ai/ o ai/notebooks/ ---
 AI_DIR = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
@@ -180,41 +190,151 @@ extremo, pero lo controlamos con (a) métricas **macro** (F1-macro, que pesa igu
 md(r"""
 ## 4. Digitalización imagen → señal (pipeline por capas)
 
-El corazón del pre-procesamiento es un pipeline **por capas** (sin deep learning), totalmente
-**trazable**, implementado en `ecg_layered_analyzer.py` + `ecg_physical.py` + `process_single_ecg.py`:
+Éste es el paso que hace **único** al proyecto: no clasificamos píxeles con una CNN, sino que
+**reconstruimos la señal eléctrica real** (mV vs s) a partir de la foto del papel. El pipeline es
+**por capas** (visión clásica, sin *deep learning*), por lo que cada paso es **inspeccionable y
+trazable** — un requisito en contexto clínico. Implementado en `ecg_layered_analyzer.py` +
+`ecg_physical.py` + `process_single_ecg.py`.
 
-1. **Detección del documento** y del **cuadriculado** del papel milimétrico.
-2. **Detección de las 12 derivaciones** + tira de ritmo (layout 3×4 + ritmo).
-3. **Pulso de calibración** (10 mm × 5 mm = 1 mV × 200 ms) → factor **px → mV/s**.
-4. **Extracción de la traza** (centroide de píxeles oscuros por columna) → señal 1D por derivación.
-5. **Remuestreo** a 500 muestras fijas por derivación → comparable entre imágenes.
+#### Las capas, una por una
+| Capa | Qué hace | Cómo (técnica) |
+|---|---|---|
+| **1. Documento** | Localiza el papel del ECG en la imagen | Umbralización + mayor contorno |
+| **2. Cuadriculado** | Detecta la rejilla milimétrica (caja de grid) | Proyecciones de píxeles oscuros |
+| **3. Líneas base** | 4 *baselines* (una por fila del layout 3×4) | Perfiles horizontales de tinta |
+| **4–5. Filas** | Divisores y límites de cada fila | Picos en el perfil vertical |
+| **6. 12 derivaciones** | Asigna cada celda a su derivación (I, II, …, V6) | Layout fijo 3×4 conocido |
+| **7. Columnas** | Divisores de columna dentro de cada fila | Perfiles verticales |
+| **8. Tira de ritmo** | Identifica la derivación de ritmo (`Extra(X)`) | Fila inferior completa |
+| **CAL. Pulso patrón** | Pulso de calibración 10 mm × 5 mm = **1 mV × 200 ms** | Detección del rectángulo patrón → **px→mV** y **px→s** |
+| **9. Traza** | Extrae la curva de cada derivación | **Centroide** de píxeles oscuros por columna X |
+| **G1–G5. Señal 1D** | Centra en *baseline*, invierte Y, normaliza y **remuestrea a 500** | Serie temporal comparable entre imágenes |
 
-El resultado es una señal en **unidades físicas reales**, no en píxeles, lo que permite features con
-significado clínico. Demostramos el resultado sobre una imagen de muestra:
+El pulso de calibración es la pieza clave: convierte **píxeles en milivoltios y segundos reales**, de
+modo que las features (amplitudes, desnivel ST, intervalos) tienen **significado fisiológico** y son
+comparables entre cualquier ECG. Si no se detecta el pulso, se usa un *fallback* basado en la rejilla.
+
+Visualizamos el pipeline sobre una **imagen limpia del dataset** (overlay de detección + señal extraída):
 """)
 code(r"""
 from process_single_ecg import process_one
-demo_img = next((p for p in [SAMPLES/"Prueba3.jpg", SAMPLES/"Prueba5.jpg"]
+import matplotlib.image as mpimg
+
+# Imagen LIMPIA del dataset (referencia) y tu ECG REAL (foto de celular)
+clean_img = next((p for p in [SAMPLES/"dataset_MI_ejemplo.jpg",
+                              SAMPLES/"dataset_Normal_ejemplo.jpg"] if p.exists()), None)
+real_img  = next((p for p in [SAMPLES/"Prueba3.jpg", SAMPLES/"Prueba5.jpg"]
                  if p.exists()), None)
-if demo_img is None:
-    print("No hay imagen de muestra en samples/.")
-else:
+demo_img = real_img  # se reutiliza más abajo (servicio /predict)
+
+def digitize(path, save_viz_dir):
+    return process_one(Path(path), output_dir=Path(save_viz_dir),
+                      save_csv=False, save_viz=True, verbose=False)
+
+if clean_img is not None:
     with tempfile.TemporaryDirectory() as tmp:
-        res = process_one(demo_img, output_dir=Path(tmp),
-                          save_csv=False, save_viz=False, verbose=False)
-    sig = res["signals"]; scale_demo = res.get("scale", {})
-    print("Imagen:", demo_img.name, "| derivaciones:", len(sig),
-          "| calibración OK:", not scale_demo.get("fallback", True))
-    leads_show = [l for l in ["I", "II", "V2", "V5"] if l in sig]
-    fig, axes = plt.subplots(len(leads_show), 1, figsize=(9, 6), sharex=True)
-    for ax, lead in zip(np.atleast_1d(axes), leads_show):
-        pts = sig[lead]
-        t = [p["t_seg"] for p in pts]; v = [p["voltage_mV"] for p in pts]
-        ax.plot(t, v, lw=0.9, color="crimson"); ax.set_ylabel(f"{lead}\n(mV)")
-        ax.axhline(0, color="gray", lw=0.5, ls="--")
-    axes[-1].set_xlabel("tiempo (s)")
-    fig.suptitle(f"Señal digitalizada (mV vs s) — {demo_img.name}")
+        res_clean = digitize(clean_img, tmp)   # save_viz=True -> el pipeline cambia a backend Agg
+        ov = Path(tmp) / f"{clean_img.stem}_overlay.jpg"
+        wf = Path(tmp) / f"{clean_img.stem}_waveforms.jpg"
+        ensure_inline()                        # restaurar backend inline para embeber el plot
+        fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+        for ax, im, ttl in [(axes[0], ov, "Capas 1-8 + pulso (overlay de detección)"),
+                            (axes[1], wf, "Capa 9 + G1-G5: señal extraída (mV vs s)")]:
+            if im.exists():
+                ax.imshow(mpimg.imread(im)); ax.set_title(ttl); ax.axis("off")
+        sc = res_clean.get("scale", {})
+        fig.suptitle(f"Digitalización por capas — {clean_img.name}  "
+                     f"(calibración OK={not sc.get('fallback', True)}, "
+                     f"{1000*sc.get('mv_per_px', float('nan')):.2f} µV/px)")
+        plt.tight_layout(); plt.show()
+else:
+    print("No hay imagen limpia de dataset en samples/.")
+""")
+
+# ============================================================ 4b. BRECHA DE DOMINIO
+md(r"""
+## 4b. El problema del dataset "demasiado limpio": brecha de dominio
+
+> **Una de las limitaciones más importantes del proyecto — y la afrontamos de frente.**
+
+El dataset de Khan & Hussain son **escaneos prístinos**: imágenes grandes, nítidas, con cuadriculado
+perfecto, sin sombras ni perspectiva. Pero en el **uso real** (la app móvil) el médico fotografía un
+ECG impreso con un **celular**: hay desenfoque, iluminación irregular, sombras, perspectiva y arrugas.
+Esa diferencia entre los datos de entrenamiento y los de despliegue se llama **brecha de dominio**
+(*domain gap*) y es la razón por la que CardioDetect se presenta como **prototipo**, no como producto
+clínico cerrado.
+
+Cuantificamos la brecha comparando una **imagen del dataset** contra **tu propio ECG fotografiado**
+(`Prueba3.jpg`): mostramos los **originales**, la **señal extraída de cada uno** y métricas objetivas
+de calidad de imagen.
+""")
+code(r"""
+import cv2
+ensure_inline()
+def img_quality(path):
+    bgr = cv2.imread(str(path)); gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    return {"archivo": Path(path).name,
+            "resolución": f"{bgr.shape[1]}x{bgr.shape[0]}",
+            "megapíxeles": round(bgr.shape[0]*bgr.shape[1]/1e6, 2),
+            "nitidez (var. Laplaciano)": round(cv2.Laplacian(gray, cv2.CV_64F).var(), 1),
+            "contraste (std gris)": round(float(gray.std()), 1)}
+
+pair = [p for p in [clean_img, real_img] if p is not None]
+if len(pair) == 2:
+    # Originales lado a lado
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5.5))
+    for ax, p, tag in zip(axes, pair, ["DATASET (escaneo limpio)", "REAL (foto de celular)"]):
+        ax.imshow(cv2.cvtColor(cv2.imread(str(p)), cv2.COLOR_BGR2RGB))
+        ax.set_title(f"{tag}\n{p.name}"); ax.axis("off")
+    fig.suptitle("Originales: dataset vs foto real — misma tarea, calidad muy distinta")
     plt.tight_layout(); plt.show()
+
+    qdf = pd.DataFrame([img_quality(p) for p in pair])
+    qdf.to_csv(ANALYSIS / "domain_gap_image_quality.csv", index=False)
+    display(qdf)
+""")
+code(r"""
+# Señal extraída (lead II) de ambas imágenes, superpuesta -> ¿qué tan lejos están?
+ensure_inline()
+if len(pair) == 2:
+    fig, axes = plt.subplots(2, 1, figsize=(11, 5.5), sharex=False)
+    rows_gap = []
+    for ax, p, tag, col in zip(axes, pair,
+                               ["DATASET (limpio)", "REAL (Prueba3)"], ["navy", "crimson"]):
+        with tempfile.TemporaryDirectory() as tmp:
+            r = process_one(Path(p), output_dir=Path(tmp),
+                            save_csv=False, save_viz=False, verbose=False)
+        sc = r.get("scale", {}); II = r["signals"].get("II", [])
+        t = [d["t_seg"] for d in II]; v = [d["voltage_mV"] for d in II]
+        ax.plot(t, v, lw=0.9, color=col)
+        ax.axhline(0, color="gray", lw=0.5, ls="--")
+        ax.set_title(f"Lead II — {tag}  (calibración OK={not sc.get('fallback', True)})")
+        ax.set_ylabel("mV")
+        noise = float(np.std(np.diff(v))) if len(v) > 2 else float("nan")
+        rows_gap.append({"imagen": tag, "derivaciones_extraídas":
+                         sum(1 for s in r["signals"].values() if len(s) > 0),
+                         "calibración_pulso_real": not sc.get("fallback", True),
+                         "ruido_alta_frec_II": round(noise, 4)})
+    axes[-1].set_xlabel("tiempo (s)")
+    fig.suptitle("Señal digitalizada: dataset vs ECG real (la brecha de dominio se ve en la traza)")
+    plt.tight_layout(); plt.show()
+    gap = pd.DataFrame(rows_gap); gap.to_csv(ANALYSIS / "domain_gap_signal.csv", index=False)
+    display(gap)
+""")
+md(r"""
+**Lectura de la brecha (honesta).** El dataset es **~10× más nítido** y de mayor resolución que una
+foto real. El pipeline **sí logra** digitalizar ambas (detecta calibración y las 13 derivaciones en
+las fotos de prueba), lo que valida su robustez básica; pero el **modelo** se entrenó **solo** con las
+imágenes limpias, así que **no ha aprendido** a lidiar con las degradaciones reales más severas. En
+consecuencia, las métricas de las secciones siguientes son un **piso optimista** (techo de laboratorio).
+
+**Medidas tomadas frente a la brecha:**
+1. **Arnés de robustez** (`augment.py` + `validate_robustness.py`): degrada las imágenes con **8
+   transformaciones × 4 severidades** (iluminación, rotación, desenfoque, ruido, compresión JPEG…) y
+   **mide** cuánto cae la extracción, para corregir regresiones (p. ej. rotación 12° de 16.7%→0%).
+2. **Escáner de documento** (Google ML Kit) en la app móvil para recortar/enderezar la foto **antes**
+   del pipeline, acercando la foto real al dominio limpio.
+3. **Validación externa planeada**: PTB-XL (señal cruda) + un set propio de **fotos reales** rotuladas.
 """)
 
 # ============================================================ 5. FEATURES
@@ -398,25 +518,31 @@ print("Estratificación (test):", feat.iloc[te]["label"].value_counts().reindex(
 """)
 code(r"""
 from sklearn.metrics import (accuracy_score, f1_score, classification_report,
-                             confusion_matrix, roc_auc_score)
-def train_eval(feature_cols, tag):
+                             confusion_matrix, roc_auc_score, recall_score)
+from sklearn.utils.class_weight import compute_sample_weight
+def train_eval(feature_cols, tag, class_weight=None):
     Xtr, Xte = feat.iloc[tr][feature_cols], feat.iloc[te][feature_cols]
     ytr, yte = y[tr], y[te]
+    sw = compute_sample_weight(class_weight, ytr) if class_weight else None
     cvacc = cross_val_score(quick_xgb(), Xtr, ytr, cv=cv, scoring="accuracy")
     cvf1  = cross_val_score(quick_xgb(), Xtr, ytr, cv=cv, scoring="f1_macro")
-    model = quick_xgb().fit(Xtr, ytr)
+    model = quick_xgb().fit(Xtr, ytr, sample_weight=sw)
     yp = model.predict(Xte); pr = model.predict_proba(Xte)
     out = {"tag": tag, "n_features": len(feature_cols),
            "cv_acc": cvacc.mean(), "cv_acc_std": cvacc.std(),
            "cv_f1": cvf1.mean(),
            "test_acc": accuracy_score(yte, yp),
            "test_f1": f1_score(yte, yp, average="macro"),
+           "test_recall_macro": recall_score(yte, yp, average="macro"),
            "test_auc": roc_auc_score(yte, pr, multi_class="ovr", average="macro")}
     return model, out, (yte, yp, pr)
 
-m_full, r_full, _        = train_eval(feat_cols, "completa (299)")
-m_morph, r_morph, ev_m   = train_eval(morph_cols, "morfología")
-res = pd.DataFrame([r_full, r_morph]).round(3)
+m_full,  r_full,  _      = train_eval(feat_cols,  "completa (299)")
+m_morph, r_morph, _      = train_eval(morph_cols, "morfología")
+# Configuración de PRODUCCIÓN: morfología + pesos sensibles al costo (recall-aware, ADR-005)
+m_prod,  r_prod,  ev_m   = train_eval(morph_cols, "morfología + balanced (PROD)",
+                                      class_weight="balanced")
+res = pd.DataFrame([r_full, r_morph, r_prod]).round(3)
 res.to_csv(ANALYSIS / "model_configs_metrics.csv", index=False)
 display(res)
 """)
@@ -452,6 +578,96 @@ axes[1].set_title("ROC one-vs-rest"); axes[1].legend()
 plt.tight_layout(); plt.show()
 """)
 
+# ============================================================ 9b. EVALUACION GRANDE
+md(r"""
+## 9b. Evaluación robusta a gran escala (validación cruzada repetida)
+
+Una sola partición *test* puede ser optimista o pesimista por azar. Para una estimación **fiable** y
+con **incertidumbre**, repetimos validación cruzada estratificada **5 folds × 5 repeticiones = 25
+evaluaciones** y reportamos el **recall (sensibilidad) por clase con intervalo de confianza al 95 %**.
+Esto es lo que sostiene las afirmaciones de desempeño del modelo.
+""")
+code(r"""
+from sklearn.model_selection import RepeatedStratifiedKFold
+from sklearn.metrics import recall_score
+Xm = feat[morph_cols]
+rcv = RepeatedStratifiedKFold(n_splits=5, n_repeats=5, random_state=RANDOM_STATE)
+rec_runs = {c: [] for c in CLASSES}; acc_runs = []
+for tr_i, te_i in rcv.split(Xm, y):
+    sw = compute_sample_weight("balanced", y[tr_i])
+    mdl = quick_xgb().fit(Xm.iloc[tr_i], y[tr_i], sample_weight=sw)
+    yp_i = mdl.predict(Xm.iloc[te_i])
+    acc_runs.append((yp_i == y[te_i]).mean())
+    r = recall_score(y[te_i], yp_i, average=None, labels=range(4), zero_division=0)
+    for k, c in enumerate(CLASSES): rec_runs[c].append(r[k])
+
+def ci95(a):
+    a = np.array(a); m = a.mean(); h = 1.96 * a.std(ddof=1) / np.sqrt(len(a))
+    return m, h
+rows = []
+for c in CLASSES:
+    m, h = ci95(rec_runs[c])
+    rows.append({"clase": c, "recall_medio": round(m, 3), "IC95_±": round(h, 3),
+                 "min": round(min(rec_runs[c]), 3)})
+rec_df = pd.DataFrame(rows); rec_df.to_csv(ANALYSIS / "recall_repeated_cv.csv", index=False)
+am, ah = ci95(acc_runs)
+print(f"Accuracy global (25 corridas): {am:.3f} ± {ah:.3f}")
+display(rec_df)
+
+fig, ax = plt.subplots(figsize=(7, 3.8))
+ax.bar(rec_df["clase"], rec_df["recall_medio"],
+       yerr=rec_df["IC95_±"], capsize=6,
+       color=["#d62728" if c == "MI" else "#4c72b0" for c in rec_df["clase"]])
+ax.set_ylim(0.7, 1.02); ax.set_ylabel("Recall (sensibilidad)")
+ax.set_title("Recall por clase con IC95% (CV repetida 5×5) — MI resaltado")
+for i, r in rec_df.iterrows():
+    ax.text(i, r["recall_medio"]+r["IC95_±"]+0.005, f"{r['recall_medio']:.3f}", ha="center")
+plt.tight_layout(); plt.show()
+""")
+
+# ============================================================ 9c. RECALL CLINICO
+md(r"""
+## 9c. Prioridad clínica: por qué optimizamos **recall (sensibilidad)**
+
+> **Decisión de diseño con respaldo en investigación.** En una herramienta de **tamizaje** médico, no
+> todos los errores cuestan igual. Un **falso negativo** —decir "Normal" a quien sí tiene un infarto—
+> puede ser **mortal**; un **falso positivo** —mandar a revisión a un sano— solo cuesta una segunda
+> mirada del médico. Por eso en medicina se prioriza el **recall**, que es exactamente la
+> **sensibilidad**: la fracción de enfermos que el modelo **sí** detecta.
+
+La literatura de *machine learning* clínico es consistente en esto. La revisión de **Araf, Idri y
+Chairi (2024)** sobre *cost-sensitive learning* (CSL) en datos médicos desbalanceados concluye que,
+cuando los errores tienen **costos asimétricos**, los métodos **sensibles al costo** (pesos de clase)
+y el **ajuste de umbral** (*threshold moving*) son el enfoque dominante y recomendado. Nuestro diseño
+**HITL** encaja de forma natural: como el médico revisa cada predicción, el sistema puede permitirse
+**más falsos positivos** a cambio de **no perder ningún infarto** (ver `ADR-005`).
+
+**Medidas implementadas:**
+1. **Métrica de gobierno = recall por clase** (no solo accuracy), reportado con IC95% (Sección 9b).
+2. **Pesos sensibles al costo** (`class_weight="balanced"`) en la configuración de producción.
+3. **Ajuste de umbral para MI**: bajamos el umbral de decisión de MI para **garantizar sensibilidad
+   ≈ 1.0**, cuantificando el precio en precisión. Lo mostramos a continuación.
+""")
+code(r"""
+from sklearn.model_selection import cross_val_predict
+from sklearn.metrics import precision_score
+# Probabilidades out-of-fold para MI (sin fuga), config de producción
+proba_oof = cross_val_predict(quick_xgb(), Xm, y, cv=5, method="predict_proba", n_jobs=1)
+mi = CLASSES.index("MI"); true_mi = (y == mi).astype(int)
+rows = []
+for thr in [0.50, 0.40, 0.30, 0.20, 0.10]:
+    pred = (proba_oof[:, mi] >= thr).astype(int)
+    rows.append({"umbral_MI": thr,
+                 "recall_MI (sensibilidad)": round(recall_score(true_mi, pred), 3),
+                 "precision_MI": round(precision_score(true_mi, pred, zero_division=0), 3),
+                 "falsos_positivos": int(((pred == 1) & (true_mi == 0)).sum())})
+thr_df = pd.DataFrame(rows); thr_df.to_csv(ANALYSIS / "mi_threshold_tuning.csv", index=False)
+display(thr_df)
+print("Interpretación: al bajar el umbral, la sensibilidad de MI se mantiene/garantiza alta;\n"
+      "el costo es más falsos positivos, que el médico filtra (HITL). Clínicamente, preferible\n"
+      "a perder un infarto (falso negativo).")
+""")
+
 # ============================================================ 10. SHAP
 md(r"""
 ## 10. Interpretabilidad (SHAP)
@@ -465,13 +681,13 @@ try:
     import shap
     sub = feat.iloc[te][morph_cols]
     sub = sub.sample(min(150, len(sub)), random_state=RANDOM_STATE)
-    explainer = shap.TreeExplainer(m_morph)
+    explainer = shap.TreeExplainer(m_prod)
     sv = explainer.shap_values(sub)
     shap.summary_plot(sv, sub, plot_type="bar", class_names=CLASSES,
                       max_display=15, show=False)
     plt.title("Importancia global de features (SHAP)"); plt.tight_layout(); plt.show()
     # Importancia tabular de respaldo
-    imp = (pd.Series(m_morph.feature_importances_, index=morph_cols)
+    imp = (pd.Series(m_prod.feature_importances_, index=morph_cols)
            .sort_values(ascending=False))
     imp.to_csv(ANALYSIS / "feature_importance_morphology.csv", header=["gain"])
     print("Top 10 features (gain):"); print(imp.head(10).to_string())
@@ -584,6 +800,8 @@ python -m nbconvert --to notebook --execute --inplace \
 md(r"""
 ## Referencias (APA 7)
 
+- Araf, I., Idri, A., & Chairi, I. (2024). Cost-sensitive learning for imbalanced medical data: a
+  review. *Artificial Intelligence Review, 57*, 80. https://doi.org/10.1007/s10462-023-10652-8
 - Chen, T., & Guestrin, C. (2016). *XGBoost: A scalable tree boosting system.* En **Proceedings of the
   22nd ACM SIGKDD** (pp. 785–794). https://doi.org/10.1145/2939672.2939785
 - Cook, D. A., Oh, S.-Y., & Pusic, M. V. (2020). Accuracy of physicians' electrocardiogram

@@ -74,6 +74,9 @@ def main() -> None:
                     help="Gate R-02: error si holdout accuracy < umbral.")
     ap.add_argument("--shap", action="store_true",
                     help="Calcular SHAP (mas lento).")
+    ap.add_argument("--class-weight", choices=["none", "balanced"], default="none",
+                    help="Pesos sensibles al costo (recall-aware). 'balanced' favorece "
+                         "las clases minoritarias para priorizar sensibilidad (ver ADR-005).")
     args = ap.parse_args()
 
     if not args.features.exists():
@@ -82,7 +85,8 @@ def main() -> None:
     from sklearn.preprocessing import LabelEncoder
     from sklearn.model_selection import train_test_split, StratifiedKFold, cross_val_score
     from sklearn.metrics import (accuracy_score, f1_score, classification_report,
-                                 confusion_matrix, roc_auc_score)
+                                 confusion_matrix, roc_auc_score, recall_score)
+    from sklearn.utils.class_weight import compute_sample_weight
     from xgboost import XGBClassifier
     import joblib
 
@@ -116,12 +120,22 @@ def main() -> None:
     print(f"      CV accuracy:  {cv_acc.mean():.3f} +/- {cv_acc.std():.3f}")
     print(f"      CV F1-macro:  {cv_f1.mean():.3f} +/- {cv_f1.std():.3f}")
 
+    # Pesos sensibles al costo (recall-aware, ADR-005)
+    cw = None if args.class_weight == "none" else "balanced"
+    sw = compute_sample_weight(cw, y_tr) if cw else None
+    if cw:
+        print(f"      Pesos de clase: {cw} (prioriza sensibilidad de minoritarias).")
+
     print("[3/5] Entrenando modelo final y evaluando en holdout...")
-    model = make_model().fit(X_tr, y_tr)
+    model = make_model().fit(X_tr, y_tr, sample_weight=sw)
     y_pred = model.predict(X_te)
     y_proba = model.predict_proba(X_te)
     acc = accuracy_score(y_te, y_pred)
     f1m = f1_score(y_te, y_pred, average="macro")
+    rec_macro = recall_score(y_te, y_pred, average="macro")
+    rec_per = recall_score(y_te, y_pred, average=None, labels=range(len(CLASSES)))
+    print("      Recall (sensibilidad) por clase: " +
+          ", ".join(f"{c}={r:.3f}" for c, r in zip(le.classes_, rec_per)))
     try:
         auc = roc_auc_score(y_te, y_proba, multi_class="ovr", average="macro")
     except Exception:
@@ -190,6 +204,7 @@ def main() -> None:
         "label_encoder_classes": list(le.classes_),
         "feature_columns": feat_cols,
         "model_version": MODEL_VERSION,
+        "class_weight": args.class_weight,
     }
     joblib.dump(bundle, args.output_dir / "model.pkl")
     metrics = {
@@ -197,12 +212,16 @@ def main() -> None:
         "n_samples": int(len(X)),
         "n_features": len(feat_cols),
         "classes": list(le.classes_),
+        "class_weight": args.class_weight,
         "cv": {"accuracy_mean": float(cv_acc.mean()),
                "accuracy_std": float(cv_acc.std()),
                "f1_macro_mean": float(cv_f1.mean()),
                "f1_macro_std": float(cv_f1.std()),
                "folds": args.folds},
         "holdout": {"accuracy": float(acc), "f1_macro": float(f1m),
+                    "recall_macro": float(rec_macro),
+                    "recall_per_class": {c: float(r) for c, r
+                                         in zip(le.classes_, rec_per)},
                     "roc_auc_ovr": float(auc) if np.isfinite(auc) else None,
                     "test_size": args.test_size,
                     "confusion_matrix": cm.tolist(),

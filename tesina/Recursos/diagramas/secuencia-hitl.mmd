@@ -1,0 +1,30 @@
+%% Secuencia del flujo crítico de punta a punta (subir -> inferir -> validar -> recetar)
+sequenceDiagram
+    autonumber
+    actor P as Paciente
+    participant M as App móvil
+    participant A as Backend (Laravel)
+    participant B as Blob Storage
+    participant IA as Microservicio IA
+    actor D as Médico
+    participant W as Web (React)
+
+    P->>M: Captura/sube foto de ECG (JPG/PNG)
+    M->>A: POST /studies (multipart, JWT)
+    A->>B: Almacena imagen
+    A->>IA: POST /predict (imagen)
+    IA->>IA: Pipeline por capas + clasificación
+    IA-->>A: clase + confianza + anomalías + calibración
+    A->>A: Persiste predicción (estado: pendiente)
+    A-->>M: 201 Created (estudio en proceso)
+
+    D->>W: Abre estudio
+    W->>A: GET /studies/{id} (JWT, RBAC)
+    A-->>W: imagen + predicción + anomalías
+    D->>W: Autoriza / deniega / corrige (HITL)
+    W->>A: POST /studies/{id}/validate
+    A->>A: Registra validación en bitácora (inmutable)
+    D->>W: Emite receta (NOM-024) + firma simple
+    W->>A: POST /prescriptions + /sign
+    A-->>M: Notifica receta disponible
+    P->>M: Consulta su receta firmada

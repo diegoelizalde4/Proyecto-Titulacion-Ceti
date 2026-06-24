@@ -108,6 +108,29 @@ Suite completa: **59 passed**.
   y `splits/{train,val,test}.csv` (estratificados, reproducibles).
 - Deps añadidas: `nbformat, nbconvert, shap, seaborn`. Kernel Jupyter `cardiodetect-venv` registrado.
 
+## 5c. Robustez del notebook + recall clínico — 2026-06-24 (2ª sesión)
+Ampliación del notebook (`build_notebook.py` → `CardioDetect_Modelo_IA.ipynb`, **43 celdas, 10
+gráficos embebidos, 2.2 MB**):
+- **Extracción capa-por-capa** detallada + visualización overlay/waveforms sobre imagen del dataset.
+- **Brecha de dominio** (dataset "demasiado limpio" vs ECG real): compara `samples/dataset_MI_ejemplo.jpg`
+  (2213×1572, nitidez ~11400) vs `samples/Prueba3.jpg` (1600×1200, ~1100, **10× menos nítida**);
+  muestra originales + señal lead II de ambos. CSVs: `domain_gap_image_quality.csv`, `domain_gap_signal.csv`.
+- **Evaluación grande:** CV repetida **5×5 (25 folds)**, recall por clase con **IC95%**
+  (`recall_repeated_cv.csv`): MI **1.000**, Normal 0.989, PMI 0.965, HB 0.921.
+- **Prioridad de recall (clínico):** investigación citada (Araf, Idri & Chairi, 2024) + pesos
+  `balanced` + ajuste de umbral MI (`mi_threshold_tuning.csv`). Modelo de producción ahora
+  `--class-weight balanced` (recall_macro 0.979, MI recall 1.0).
+- `train_model.py`: nueva opción `--class-weight {none,balanced}` + recall por clase en metrics.
+
+**Tesina:** nota `conceptos/limitaciones-validez.md` (disclaimer médico: prototipo, no revisado por
+especialistas), `decisiones/ADR-005-prioridad-recall.md`, ampliado `conceptos/dataset-khan-hussain.md`
+(dataset limpio→prototipo), enlazado en cap. 06-Desarrollo-IA, 07-Pruebas y el índice MOC.
+
+> **Gotcha (importante):** `process_single_ecg.render_waveforms` hace `matplotlib.use("Agg")`, que
+> rompe el render inline del notebook. Solución: helper `ensure_inline()` con
+> `get_ipython().run_line_magic("matplotlib","inline")` tras cada `process_one(save_viz=True)`.
+> Además: NO usar docstrings `"""..."""` dentro de los bloques `code(r"""...""")` del builder.
+
 ## 6. Bitácora de sesión (ir actualizando)
 - **2026-06-24:** Decisión: empezar por la **Parte 2 (modelo)**. Completado el pipeline del modelo
   **end-to-end**: P2.1 (features) + P2.2 (XGBoost, métricas fuertes) + P2.3 (predict.py + FastAPI

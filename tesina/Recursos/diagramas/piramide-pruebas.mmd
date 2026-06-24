@@ -1,0 +1,10 @@
+%% Pirámide de pruebas del proyecto (de mayor volumen/menor costo a menor volumen/mayor costo)
+flowchart TB
+    e2e["▲ E2E — flujos completos<br/>Playwright (web) · Espresso (móvil)<br/>pocas, lentas, alto valor de negocio"]:::e2e
+    integ["■ Integración / Contrato<br/>API ↔ BD ↔ IA ↔ Blob · OpenAPI<br/>PHPUnit feature · validación de contrato"]:::int
+    unit["█ Unitarias<br/>pytest · PHPUnit · Vitest · JUnit<br/>muchas, rápidas, baratas"]:::unit
+    e2e --- integ --- unit
+
+    classDef e2e fill:#fce4ec,stroke:#c2185b,color:#880e4f;
+    classDef int fill:#fff3e0,stroke:#f57c00,color:#e65100;
+    classDef unit fill:#e8f5e9,stroke:#388e3c,color:#1b5e20;
