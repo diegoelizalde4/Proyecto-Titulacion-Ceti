@@ -1,0 +1,623 @@
+"""
+Generador del notebook de memoria tecnica del modelo de IA (CardioDetect).
+
+Construye `notebooks/CardioDetect_Modelo_IA.ipynb` con nbformat: narrativa
+academica (markdown) + celdas de codigo ejecutables que reproducen TODO el
+pipeline y generan los CSV de analisis. Pensado para respaldar y defender el
+proyecto de titulacion.
+
+USO:
+    python build_notebook.py            # genera el .ipynb (sin ejecutar)
+    # luego, para embeber salidas:
+    python -m nbconvert --to notebook --execute --inplace \\
+        --ExecutePreprocessor.kernel_name=cardiodetect-venv \\
+        --ExecutePreprocessor.timeout=600 notebooks/CardioDetect_Modelo_IA.ipynb
+"""
+from __future__ import annotations
+from pathlib import Path
+import nbformat as nbf
+
+cells = []
+def md(text): cells.append(nbf.v4.new_markdown_cell(text.strip("\n")))
+def code(text): cells.append(nbf.v4.new_code_cell(text.strip("\n")))
+
+
+# ============================================================ PORTADA
+md(r"""
+# CardioDetect — Desarrollo del Modelo de IA
+### Memoria técnica del pipeline: de la imagen de ECG al pre-diagnóstico clasificado
+
+**Proyecto de titulación** · Ing. Desarrollo de Software · Autor del módulo de IA: **Diego Elizalde**
+
+> Este notebook documenta **con detalle** todo el proceso de desarrollo del modelo de
+> Inteligencia Artificial de CardioDetect: el problema clínico, los datos, la digitalización
+> imagen→señal, la ingeniería de características, el modelado, la **evaluación crítica de la
+> validez** (incluyendo un análisis de *shortcut learning* / sesgo de adquisición), la
+> interpretabilidad, el servicio de inferencia y las limitaciones. Está pensado como
+> documento **reproducible y defendible**.
+
+---
+**Cómo leer este notebook.** Cada sección combina (a) *narrativa* que explica el *por qué* de
+cada decisión y (b) *código ejecutable* que produce los resultados y los CSV de respaldo.
+Los artefactos pesados (dataset, modelos) están en `outputs/` (versionado ignorado); este
+notebook los **regenera** o los **carga** según corresponda.
+""")
+
+# ============================================================ SETUP
+md("## 0. Configuración del entorno y constantes")
+code(r"""
+import os, sys, json, time, warnings, tempfile, platform
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+warnings.filterwarnings("ignore")
+sns.set_theme(style="whitegrid", context="notebook")
+
+# --- Rutas robustas: el notebook puede correr desde ai/ o ai/notebooks/ ---
+AI_DIR = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
+if str(AI_DIR) not in sys.path:
+    sys.path.insert(0, str(AI_DIR))
+DATA_DIR   = AI_DIR / "outputs" / "dataset_v3"
+MODEL_DIR  = AI_DIR / "outputs" / "model"
+ANALYSIS   = MODEL_DIR / "analysis"
+SPLITS     = ANALYSIS / "splits"
+SAMPLES    = AI_DIR / "samples"
+for d in (ANALYSIS, SPLITS):
+    d.mkdir(parents=True, exist_ok=True)
+
+CLASSES = ["HB", "MI", "Normal", "PMI"]
+CLASS_NAMES = {"HB": "Latido anormal", "MI": "Infarto agudo (MI)",
+               "Normal": "Normal", "PMI": "Historial de infarto (PMI)"}
+
+# --- Grupos de features (clave para el analisis de validez) ---
+# Sufijo del nombre de columna tras el prefijo de derivacion (ej. "V3_mean" -> "mean")
+OFFSET_SUF = {"mean", "median", "min", "max"}          # nivel absoluto (offset de linea base / escaneo)
+MORPH_SUF  = {"ptp", "rms", "std", "iqr", "skew", "kurt", "energy", "mean_abs",
+              "zero_cross", "n_peaks", "hr", "n_beats", "rr_mean", "rr_std",
+              "r_amp", "s_amp", "t_amp", "qrs_amp", "st_level"}   # forma / amplitud relativa
+CAL_COLS   = ["n_pulses", "pulse_height_px", "pulse_width_px",
+              "px_per_mm_y", "px_per_mm_x", "sec_per_px", "mv_per_px"]  # metadatos de adquisicion
+RANDOM_STATE = 42
+
+def suffix(col): return col.split("_", 1)[1] if "_" in col else col
+print("AI_DIR:", AI_DIR)
+print("Clases:", CLASSES)
+""")
+
+# ============================================================ 1. PROBLEMA
+md(r"""
+## 1. Contexto clínico y planteamiento del problema
+
+Las enfermedades cardiovasculares son la **primera causa de muerte en el mundo** (WHO, 2021). El
+**electrocardiograma (ECG)** es la herramienta de tamizaje de primera línea, pero su interpretación
+requiere experiencia y es propensa a error y a variabilidad inter-observador (Cook et al., 2020). En
+muchos centros de primer nivel el ECG se imprime **en papel** y no existe la señal digital cruda.
+
+**CardioDetect** ataca ese escenario: a partir de una **fotografía de un ECG impreso**, un pipeline de
+IA digitaliza la señal y emite un **pre-diagnóstico** entre 4 clases clínicas, que el médico
+**autoriza, corrige o rechaza** (paradigma *Human-in-the-Loop*, HITL). La IA **no** sustituye al médico;
+**prioriza y asiste**.
+
+| Clase | Significado clínico |
+|---|---|
+| **Normal** | ECG sin alteraciones |
+| **MI** | Infarto agudo de miocardio (*Myocardial Infarction*) |
+| **PMI** | Historial / secuela de infarto (*Post-MI*) |
+| **HB** | Latido anormal / arritmia (*abnormal Heartbeat*) |
+
+**Tarea de ML:** clasificación supervisada **multiclase (4)** a partir de imágenes de ECG de 12
+derivaciones + tira de ritmo. **Restricción de producto (RNF-05):** inferencia **< 5 s en CPU**.
+""")
+
+# ============================================================ 2. RELACIONADOS
+md(r"""
+## 2. Trabajos relacionados y datasets de referencia
+
+**Digitalización de ECG en papel.** Convertir una imagen de ECG a señal 1D es un problema activo;
+el *PhysioNet Challenge 2024* (Reyna et al., 2024) se dedicó justamente a digitalizar y clasificar
+ECG a partir de imágenes, lo que confirma la relevancia y dificultad del enfoque.
+
+**Clasificación sobre el dataset usado.** El dataset *ECG Images of Cardiac Patients*
+(Khan, Hussain & Malik, 2021) es un *benchmark* público. Los trabajos sobre él reportan
+**CNN con exactitud > 90 %** en las clases cardíacas. Nuestro enfoque difiere: en lugar de clasificar
+*píxeles* con una CNN (caja negra), **digitalizamos la señal física (mV/s)** y clasificamos con
+**características clínicas interpretables** + **XGBoost** (Chen & Guestrin, 2016). Esto da
+**trazabilidad** (cada feature tiene sentido fisiológico) y se alinea con HITL.
+
+**Datasets considerados.**
+
+| Dataset | Modalidad | Tamaño | Rol en este proyecto |
+|---|---|---|---|
+| **Khan & Hussain (2021)** | Imágenes de ECG impreso (12 deriv.) | ~1.9k registros | **Entrenamiento** (modalidad correcta: foto de papel) |
+| **PTB-XL** (Wagner et al., 2020) | Señal cruda 12-deriv. (500/100 Hz) | 21,799 registros | **Validación externa futura** a nivel de señal |
+| **Fotos reales de celular** | Imágenes propias | por capturar | **Validación de despliegue** (riesgo R-05) |
+
+> **Decisión de datos (justificada).** Añadir *otro* dataset de imágenes del mismo origen **no**
+> mejora la validez; y PTB-XL es de **otra modalidad** (señal cruda, no foto de papel), por lo que no
+> es un *drop-in*. La acción científicamente sólida no es apilar datos, sino **(1)** medir
+> empíricamente si el modelo aprende atajos de adquisición (Sección 7) y **(2)** dejar trazada la
+> validación externa con PTB-XL y fotos reales (Sección 13). Esto se documenta y se defiende.
+""")
+
+# ============================================================ 3. DATASET
+md(r"""
+## 3. El dataset y su distribución
+
+Partimos de la señal **ya digitalizada** por el pipeline de visión (Sección 4) y consolidada en
+`outputs/dataset_v3/`:
+- `ecg_dataset_physical.csv` — señal en **unidades físicas** (mV, s), formato largo (1 punto/muestra).
+- `ecg_dataset_scale.csv` — **calibración por imagen** (px/mm, s/px, mV/px) obtenida del pulso patrón.
+
+Y la **matriz de features** (1 fila/imagen) en `outputs/model/features.csv` (Sección 5).
+""")
+code(r"""
+feat = pd.read_csv(MODEL_DIR / "features.csv")
+feat = feat[feat["label"].isin(CLASSES)].reset_index(drop=True)
+scale = pd.read_csv(DATA_DIR / "ecg_dataset_scale.csv")
+scale = scale[scale["label"].isin(CLASSES)].reset_index(drop=True)
+
+counts = feat["label"].value_counts().reindex(CLASSES)
+counts.to_csv(ANALYSIS / "class_counts.csv", header=["n"])
+print("Imágenes:", len(feat), "| Features:", feat.shape[1]-2)
+print(counts.to_string())
+
+fig, ax = plt.subplots(figsize=(6, 3.4))
+sns.barplot(x=counts.index, y=counts.values, ax=ax, palette="viridis")
+for i, v in enumerate(counts.values):
+    ax.text(i, v + 3, str(v), ha="center")
+ax.set_title("Distribución de clases (n=%d imágenes)" % len(feat))
+ax.set_ylabel("nº de imágenes"); plt.tight_layout(); plt.show()
+""")
+md(r"""
+**Observación.** Las clases están **moderadamente desbalanceadas** (Normal 284 ↔ PMI 172). No es
+extremo, pero lo controlamos con (a) métricas **macro** (F1-macro, que pesa igual a cada clase),
+(b) **estratificación** en *splits* y validación cruzada, y (c) matriz de confusión por clase.
+""")
+
+# ============================================================ 4. DIGITALIZACION
+md(r"""
+## 4. Digitalización imagen → señal (pipeline por capas)
+
+El corazón del pre-procesamiento es un pipeline **por capas** (sin deep learning), totalmente
+**trazable**, implementado en `ecg_layered_analyzer.py` + `ecg_physical.py` + `process_single_ecg.py`:
+
+1. **Detección del documento** y del **cuadriculado** del papel milimétrico.
+2. **Detección de las 12 derivaciones** + tira de ritmo (layout 3×4 + ritmo).
+3. **Pulso de calibración** (10 mm × 5 mm = 1 mV × 200 ms) → factor **px → mV/s**.
+4. **Extracción de la traza** (centroide de píxeles oscuros por columna) → señal 1D por derivación.
+5. **Remuestreo** a 500 muestras fijas por derivación → comparable entre imágenes.
+
+El resultado es una señal en **unidades físicas reales**, no en píxeles, lo que permite features con
+significado clínico. Demostramos el resultado sobre una imagen de muestra:
+""")
+code(r"""
+from process_single_ecg import process_one
+demo_img = next((p for p in [SAMPLES/"Prueba3.jpg", SAMPLES/"Prueba5.jpg"]
+                 if p.exists()), None)
+if demo_img is None:
+    print("No hay imagen de muestra en samples/.")
+else:
+    with tempfile.TemporaryDirectory() as tmp:
+        res = process_one(demo_img, output_dir=Path(tmp),
+                          save_csv=False, save_viz=False, verbose=False)
+    sig = res["signals"]; scale_demo = res.get("scale", {})
+    print("Imagen:", demo_img.name, "| derivaciones:", len(sig),
+          "| calibración OK:", not scale_demo.get("fallback", True))
+    leads_show = [l for l in ["I", "II", "V2", "V5"] if l in sig]
+    fig, axes = plt.subplots(len(leads_show), 1, figsize=(9, 6), sharex=True)
+    for ax, lead in zip(np.atleast_1d(axes), leads_show):
+        pts = sig[lead]
+        t = [p["t_seg"] for p in pts]; v = [p["voltage_mV"] for p in pts]
+        ax.plot(t, v, lw=0.9, color="crimson"); ax.set_ylabel(f"{lead}\n(mV)")
+        ax.axhline(0, color="gray", lw=0.5, ls="--")
+    axes[-1].set_xlabel("tiempo (s)")
+    fig.suptitle(f"Señal digitalizada (mV vs s) — {demo_img.name}")
+    plt.tight_layout(); plt.show()
+""")
+
+# ============================================================ 5. FEATURES
+md(r"""
+## 5. Ingeniería de características (299 features)
+
+De cada imagen extraemos **299 características** = **23 descriptores × 13 derivaciones** (12 estándar +
+tira de ritmo). Se calculan en `build_features.py` reutilizando la misma señal en mV (consistencia
+total entre *dataset*, entrenamiento e inferencia). Dos familias:
+
+- **Estadísticas de forma de onda** (siempre calculables): `mean, std, min, max, ptp, rms, median, iqr,
+  skew, kurt, energy, mean_abs, zero_cross, n_peaks`.
+- **Clínicas** (vía **NeuroKit2** + scipy; Makowski et al., 2021): `hr` (frec. cardíaca), `rr_mean/std`
+  (variabilidad), `r_amp, s_amp, t_amp` (amplitudes de ondas), `qrs_amp`, **`st_level`** (desnivel del
+  segmento ST, marcador de isquemia/MI), `n_beats`.
+
+Cada feature se calcula **por derivación** (p. ej. `V2_st_level`), lo que permite **localizar**
+anomalías (qué derivación es anómala) — esencial para el HITL y para el resaltado en la UI.
+""")
+code(r"""
+feat_cols = [c for c in feat.columns if c not in ("image", "label")]
+offset_cols = [c for c in feat_cols if suffix(c) in OFFSET_SUF]
+morph_cols  = [c for c in feat_cols if suffix(c) in MORPH_SUF]
+print(f"Total features: {len(feat_cols)}")
+print(f"  · morfología (forma/amplitud): {len(morph_cols)}")
+print(f"  · offset (nivel absoluto):     {len(offset_cols)}")
+print(f"  · NaN global: {feat[feat_cols].isna().mean().mean():.3%}")
+display(feat[["image", "label", "II_hr", "V2_st_level", "II_r_amp",
+              "rhythm_rr_std"]].head())
+""")
+
+# ============================================================ 6. EDA
+md(r"""
+## 6. Análisis exploratorio de las características
+
+Antes de modelar, exploramos si las features **clínicas** muestran diferencias coherentes con la
+fisiología esperada (p. ej. desnivel ST elevado en MI).
+""")
+code(r"""
+key_feats = ["V2_st_level", "II_hr", "II_r_amp", "V5_t_amp"]
+key_feats = [f for f in key_feats if f in feat.columns]
+fig, axes = plt.subplots(1, len(key_feats), figsize=(4*len(key_feats), 3.6))
+for ax, f in zip(np.atleast_1d(axes), key_feats):
+    sns.boxplot(data=feat, x="label", y=f, order=CLASSES, ax=ax, palette="Set2")
+    ax.set_title(f); ax.set_xlabel(""); ax.set_ylabel("")
+fig.suptitle("Distribución de features clínicas por clase")
+plt.tight_layout(); plt.show()
+
+# Resumen por clase (media) -> CSV de respaldo
+summary = feat.groupby("label")[feat_cols].mean().T
+summary.to_csv(ANALYSIS / "feature_summary_by_class.csv")
+print("Guardado:", (ANALYSIS / "feature_summary_by_class.csv").name,
+      "->", summary.shape)
+""")
+code(r"""
+# Proyección PCA 2D: ¿se separan las clases en el espacio de features?
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+Xs = StandardScaler().fit_transform(feat[feat_cols].fillna(feat[feat_cols].median()))
+pca = PCA(n_components=2, random_state=RANDOM_STATE)
+pc = pca.fit_transform(Xs)
+fig, ax = plt.subplots(figsize=(6.2, 5))
+for c in CLASSES:
+    m = feat["label"].values == c
+    ax.scatter(pc[m, 0], pc[m, 1], s=12, alpha=0.6, label=c)
+ax.set_xlabel(f"PC1 ({pca.explained_variance_ratio_[0]:.0%})")
+ax.set_ylabel(f"PC2 ({pca.explained_variance_ratio_[1]:.0%})")
+ax.set_title("PCA del espacio de features (coloreado por clase)")
+ax.legend(); plt.tight_layout(); plt.show()
+""")
+
+# ============================================================ 7. VALIDEZ / SHORTCUT
+md(r"""
+## 7. Validez científica: ¿aprende el modelo *atajos* en vez de fisiología?
+
+> **Esta es la sección más importante para defender el proyecto.** Un modelo con exactitud muy alta en
+> un dataset de imágenes médicas puede estar explotando **atajos de adquisición** (*shortcut learning*;
+> Geirhos et al., 2020) — por ejemplo, que cada clase se haya escaneado/fotografiado en condiciones
+> distintas — en lugar de aprender la **patología**. Esto provoca **fallos ocultos** al desplegar en
+> datos nuevos (*hidden stratification*; Oakden-Rayner et al., 2020). Lo **medimos**, no lo asumimos.
+
+Diseñamos tres *pruebas de control* progresivas:
+1. **Solo-calibración**: ¿los metadatos de adquisición (px/mm, s/px…) predicen la clase? No deberían.
+2. **Solo-offset**: ¿el nivel **absoluto** de voltaje (línea base) predice la clase? Es ambiguo
+   (parte fisiología ST, parte deriva de línea base por escaneo).
+3. **Solo-morfología**: ¿la **forma/amplitud** relativa de las ondas predice la clase? Esto **sí**
+   es fisiología genuina y es lo que querríamos que use el modelo.
+""")
+code(r"""
+from scipy.stats import kruskal
+# --- Reporte de sesgo de adquisición: calibración por clase + Kruskal-Wallis ---
+rows = []
+for m in CAL_COLS:
+    groups = [scale[scale.label == c][m].dropna() for c in CLASSES]
+    try:    H, p = kruskal(*groups)
+    except Exception: H, p = np.nan, np.nan
+    row = {"metadato": m, "kruskal_p": p}
+    for c in CLASSES:
+        row[f"mediana_{c}"] = round(scale[scale.label == c][m].median(), 5)
+    rows.append(row)
+bias = pd.DataFrame(rows)
+bias.to_csv(ANALYSIS / "acquisition_bias_report.csv", index=False)
+print(f"% imágenes con calibración por fallback (no pulso real): {100*scale['fallback'].mean():.1f}%")
+display(bias)
+""")
+code(r"""
+# --- Comparación de modelos por grupo de features (la prueba decisiva) ---
+from sklearn.model_selection import cross_val_score, StratifiedKFold
+from sklearn.preprocessing import LabelEncoder
+from xgboost import XGBClassifier
+
+y = LabelEncoder().fit(CLASSES).transform(feat["label"])
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
+def quick_xgb():
+    return XGBClassifier(n_estimators=300, max_depth=4, learning_rate=0.05,
+        subsample=0.8, colsample_bytree=0.8, objective="multi:softprob",
+        num_class=4, eval_metric="mlogloss", tree_method="hist",
+        random_state=RANDOM_STATE, n_jobs=-1)
+
+scale_cal = scale.set_index("image").reindex(feat["image"])[CAL_COLS].reset_index(drop=True)
+experiments = {
+    "Solo-calibración":  scale_cal.fillna(scale_cal.median()),
+    "Solo-offset":       feat[offset_cols],
+    "Solo-morfología":   feat[morph_cols],
+    "Todas (299)":       feat[feat_cols],
+}
+comp = []
+for name, X in experiments.items():
+    acc = cross_val_score(quick_xgb(), X, y, cv=cv, scoring="accuracy")
+    comp.append({"modelo": name, "n_features": X.shape[1],
+                 "cv_accuracy": round(acc.mean(), 3), "cv_std": round(acc.std(), 3)})
+comp = pd.DataFrame(comp)
+comp["vs_azar"] = (comp["cv_accuracy"] - 0.25).round(3)
+comp.to_csv(ANALYSIS / "model_comparison.csv", index=False)
+display(comp)
+
+fig, ax = plt.subplots(figsize=(7, 3.6))
+sns.barplot(data=comp, x="modelo", y="cv_accuracy", ax=ax, palette="rocket")
+ax.axhline(0.25, color="red", ls="--", label="azar (0.25)")
+for i, r in comp.iterrows():
+    ax.text(i, r["cv_accuracy"]+0.01, f"{r['cv_accuracy']:.3f}", ha="center")
+ax.set_ylim(0, 1.05); ax.set_ylabel("CV accuracy"); ax.set_xlabel("")
+ax.set_title("Prueba de control: ¿de dónde viene la exactitud?")
+ax.legend(); plt.tight_layout(); plt.show()
+""")
+md(r"""
+**Interpretación de los resultados (defensa).**
+
+- **Solo-calibración ≈ azar (~0.31 vs 0.25).** Los metadatos de adquisición (px/mm, s/px, pulso) son
+  casi **idénticos entre clases** (ver tabla de medianas) y **no** predicen la patología. → El atajo
+  **no** está en cómo se calibró/escaneó la imagen. Es un resultado **tranquilizador**.
+- **Solo-morfología ≈ modelo completo (~0.974 vs 0.975).** La **forma y amplitud** de las ondas
+  —fisiología genuina— **basta** para clasificar. → Existe **señal diagnóstica real**.
+- **Solo-offset alto (~0.919) pero prescindible.** El nivel absoluto de voltaje aporta, pero es
+  **ambiguo** (mezcla desnivel ST real con deriva de línea base). Como la morfología ya alcanza el
+  máximo, **no dependemos** de él.
+
+> **Decisión de modelado derivada:** preferimos el **modelo de morfología** como configuración de
+> producción (igual de exacto, más robusto frente a artefactos de adquisición). Esto convierte una
+> *amenaza a la validez* en una **decisión de ingeniería trazable y defendible**.
+""")
+
+# ============================================================ 8. MODELADO
+md(r"""
+## 8. Modelado: particiones reproducibles + XGBoost
+
+Generamos particiones **estratificadas y reproducibles** (semilla fija) `train / val / test` y las
+guardamos como CSV (`outputs/model/analysis/splits/`) para que cualquier evaluación sea **auditable**.
+Entrenamos **XGBoost** —robusto, maneja NaN de forma nativa, rápido en CPU (RNF-05) e
+**interpretable** vía importancia y SHAP— en dos configuraciones: **completa (299)** y **morfología**.
+""")
+code(r"""
+from sklearn.model_selection import train_test_split
+idx = np.arange(len(feat))
+tr, te = train_test_split(idx, test_size=0.20, stratify=y, random_state=RANDOM_STATE)
+tr, va = train_test_split(tr, test_size=0.20, stratify=y[tr], random_state=RANDOM_STATE)
+for name, ix in [("train", tr), ("val", va), ("test", te)]:
+    feat.iloc[ix][["image", "label"]].to_csv(SPLITS / f"{name}.csv", index=False)
+print(f"Particiones -> train={len(tr)}  val={len(va)}  test={len(te)}")
+print("Estratificación (test):", feat.iloc[te]["label"].value_counts().reindex(CLASSES).to_dict())
+""")
+code(r"""
+from sklearn.metrics import (accuracy_score, f1_score, classification_report,
+                             confusion_matrix, roc_auc_score)
+def train_eval(feature_cols, tag):
+    Xtr, Xte = feat.iloc[tr][feature_cols], feat.iloc[te][feature_cols]
+    ytr, yte = y[tr], y[te]
+    cvacc = cross_val_score(quick_xgb(), Xtr, ytr, cv=cv, scoring="accuracy")
+    cvf1  = cross_val_score(quick_xgb(), Xtr, ytr, cv=cv, scoring="f1_macro")
+    model = quick_xgb().fit(Xtr, ytr)
+    yp = model.predict(Xte); pr = model.predict_proba(Xte)
+    out = {"tag": tag, "n_features": len(feature_cols),
+           "cv_acc": cvacc.mean(), "cv_acc_std": cvacc.std(),
+           "cv_f1": cvf1.mean(),
+           "test_acc": accuracy_score(yte, yp),
+           "test_f1": f1_score(yte, yp, average="macro"),
+           "test_auc": roc_auc_score(yte, pr, multi_class="ovr", average="macro")}
+    return model, out, (yte, yp, pr)
+
+m_full, r_full, _        = train_eval(feat_cols, "completa (299)")
+m_morph, r_morph, ev_m   = train_eval(morph_cols, "morfología")
+res = pd.DataFrame([r_full, r_morph]).round(3)
+res.to_csv(ANALYSIS / "model_configs_metrics.csv", index=False)
+display(res)
+""")
+
+# ============================================================ 9. EVALUACION
+md(r"""
+## 9. Evaluación del modelo (configuración de morfología, sobre *test* retenido)
+
+Reportamos sobre la partición **test** que el modelo **no** vio. Métricas: matriz de confusión,
+*precision/recall/F1* por clase y ROC-AUC (one-vs-rest).
+""")
+code(r"""
+yte, yp, pr = ev_m
+le_names = CLASSES
+print(classification_report(yte, yp, target_names=le_names, zero_division=0))
+cm = confusion_matrix(yte, yp)
+
+fig, axes = plt.subplots(1, 2, figsize=(12, 4.4))
+# Matriz de confusión
+sns.heatmap(cm, annot=True, fmt="d", cmap="Blues", xticklabels=le_names,
+            yticklabels=le_names, ax=axes[0])
+axes[0].set_xlabel("Predicción"); axes[0].set_ylabel("Real")
+axes[0].set_title("Matriz de confusión (test, acc=%.3f)" % (yp == yte).mean())
+# Curvas ROC OvR
+from sklearn.preprocessing import label_binarize
+from sklearn.metrics import roc_curve, auc
+Yb = label_binarize(yte, classes=[0,1,2,3])
+for i, c in enumerate(le_names):
+    fpr, tpr, _ = roc_curve(Yb[:, i], pr[:, i]); axes[1].plot(fpr, tpr,
+        label=f"{c} (AUC={auc(fpr,tpr):.2f})")
+axes[1].plot([0,1],[0,1],"k--",lw=0.8); axes[1].set_xlabel("FPR"); axes[1].set_ylabel("TPR")
+axes[1].set_title("ROC one-vs-rest"); axes[1].legend()
+plt.tight_layout(); plt.show()
+""")
+
+# ============================================================ 10. SHAP
+md(r"""
+## 10. Interpretabilidad (SHAP)
+
+Para que el pre-diagnóstico sea **defendible y auditable** (clave en HITL y en cumplimiento), usamos
+**SHAP** (Lundberg & Lee, 2017): atribuye a cada feature su contribución a la predicción. Esperamos que
+las features más influyentes sean **clínicamente plausibles** (desnivel ST, amplitudes, ritmo).
+""")
+code(r"""
+try:
+    import shap
+    sub = feat.iloc[te][morph_cols]
+    sub = sub.sample(min(150, len(sub)), random_state=RANDOM_STATE)
+    explainer = shap.TreeExplainer(m_morph)
+    sv = explainer.shap_values(sub)
+    shap.summary_plot(sv, sub, plot_type="bar", class_names=CLASSES,
+                      max_display=15, show=False)
+    plt.title("Importancia global de features (SHAP)"); plt.tight_layout(); plt.show()
+    # Importancia tabular de respaldo
+    imp = (pd.Series(m_morph.feature_importances_, index=morph_cols)
+           .sort_values(ascending=False))
+    imp.to_csv(ANALYSIS / "feature_importance_morphology.csv", header=["gain"])
+    print("Top 10 features (gain):"); print(imp.head(10).to_string())
+except Exception as e:
+    print("SHAP no disponible:", e)
+""")
+
+# ============================================================ 11. LITERATURA
+md(r"""
+## 11. Comparación con la literatura
+""")
+code(r"""
+lit = pd.DataFrame([
+    {"trabajo": "Khan & Hussain (2021) — CNN", "enfoque": "CNN sobre píxeles",
+     "interpretable": "No", "accuracy_aprox": ">0.90", "fuente": "Data in Brief"},
+    {"trabajo": "CardioDetect — XGBoost (completa)", "enfoque": "Señal física + features clínicas",
+     "interpretable": "Sí", "accuracy_aprox": f"{r_full['cv_acc']:.3f}", "fuente": "este trabajo"},
+    {"trabajo": "CardioDetect — XGBoost (morfología)", "enfoque": "Señal física, features robustas",
+     "interpretable": "Sí", "accuracy_aprox": f"{r_morph['cv_acc']:.3f}", "fuente": "este trabajo"},
+])
+lit.to_csv(ANALYSIS / "literature_comparison.csv", index=False)
+display(lit)
+print("Nota: las cifras de CNN se reportan en su publicación; no se reentrenaron aquí.\n"
+      "La comparación es de contexto, no un benchmark pareado (distinta partición/protocolo).")
+""")
+
+# ============================================================ 12. SERVICIO
+md(r"""
+## 12. Servicio de inferencia y contrato `/predict`
+
+El modelo se sirve como microservicio **FastAPI** (`serve.py`) que el backend Laravel consume. El
+núcleo `predict.py::EcgPredictor` reutiliza **exactamente** la misma ruta señal→features que el
+entrenamiento, garantizando consistencia. Devuelve el **contrato** acordado (clase, confianza por
+clase, anomalías localizadas por z-score, calibración y latencia). Demostración end-to-end:
+""")
+code(r"""
+try:
+    from predict import EcgPredictor
+    if (MODEL_DIR / "model.pkl").exists() and demo_img is not None:
+        pred = EcgPredictor(model_path=MODEL_DIR / "model.pkl",
+                            baseline_path=MODEL_DIR / "baseline.json")
+        out = pred.predict(demo_img)
+        out["anomalies"] = out["anomalies"][:3]  # recortar para mostrar
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+    else:
+        print("Falta model.pkl o imagen de muestra; corre train_model.py primero.")
+except Exception as e:
+    print("Demo de inferencia no ejecutada:", e)
+""")
+
+# ============================================================ 13. LIMITACIONES
+md(r"""
+## 13. Limitaciones, amenazas a la validez y trabajo futuro
+
+**Limitaciones reconocidas (honestas).**
+- **Origen único del dataset.** Todo proviene de Khan & Hussain (un parque de equipos / un protocolo).
+  Aunque la Sección 7 muestra que el atajo **no** está en la calibración y que la **morfología** porta
+  la señal, **no podemos descartar** sesgos sutiles de origen sin **validación externa**.
+- **Tiras cortas (~3 s/derivación).** Limita métricas de variabilidad (HRV) de largo plazo.
+- **Digitalización dependiente de calidad de imagen.** Fotos reales de celular (perspectiva, sombras,
+  arrugas) son más difíciles que los escaneos del dataset → riesgo **R-05**.
+- **No es dispositivo médico certificado.** Uso académico y de asistencia bajo HITL.
+
+**Trabajo futuro (ruta de validación, ya trazada).**
+1. **Validación externa con PTB-XL** (Wagner et al., 2020): contrastar las features clínicas extraídas
+   contra señal cruda de referencia para confirmar su validez independientemente del origen.
+2. **Fotos reales de celular** + el **escáner de documento** (ML Kit) para cerrar el *gap* de
+   despliegue (R-05).
+3. **Calibración de probabilidades** (Platt/isotónica) para que la "confianza" sea fiable en HITL.
+4. **Modelo de producción = configuración de morfología** (más robusta), con monitoreo de *drift*.
+""")
+
+# ============================================================ 14. REPRODUCIBILIDAD
+md("## 14. Reproducibilidad y entorno")
+code(r"""
+import sklearn, xgboost, scipy
+try: import neurokit2 as _nk; nkv=_nk.__version__
+except Exception: nkv="n/d"
+print("Python      :", platform.python_version())
+print("numpy       :", np.__version__)
+print("pandas      :", pd.__version__)
+print("scikit-learn:", sklearn.__version__)
+print("xgboost     :", xgboost.__version__)
+print("scipy       :", scipy.__version__)
+print("neurokit2   :", nkv)
+print("\nArtefactos de análisis generados en:", ANALYSIS)
+for p in sorted(ANALYSIS.rglob("*.csv")):
+    print("  -", p.relative_to(MODEL_DIR))
+""")
+md(r"""
+### Cómo reproducir todo el pipeline (CLI)
+```bash
+# 1) Señal física desde imágenes (dataset Khan & Hussain)
+python build_ecg_dataset.py --dataset "ecg data new version" --output-dir dataset_v3
+# 2) Matriz de features (299) + baseline para z-score
+python build_features.py
+# 3) Entrenar y evaluar el modelo (gate de accuracy opcional)
+python train_model.py --min-accuracy 0.85 --shap
+# 4) Servir el contrato /predict
+uvicorn serve:app --host 0.0.0.0 --port 8000
+# 5) Regenerar este notebook con salidas embebidas
+python build_notebook.py
+python -m nbconvert --to notebook --execute --inplace \
+    --ExecutePreprocessor.kernel_name=cardiodetect-venv \
+    notebooks/CardioDetect_Modelo_IA.ipynb
+```
+""")
+
+# ============================================================ REFERENCIAS
+md(r"""
+## Referencias (APA 7)
+
+- Chen, T., & Guestrin, C. (2016). *XGBoost: A scalable tree boosting system.* En **Proceedings of the
+  22nd ACM SIGKDD** (pp. 785–794). https://doi.org/10.1145/2939672.2939785
+- Cook, D. A., Oh, S.-Y., & Pusic, M. V. (2020). Accuracy of physicians' electrocardiogram
+  interpretations: A systematic review and meta-analysis. *JAMA Internal Medicine, 180*(11), 1461–1471.
+- Geirhos, R., Jacobsen, J.-H., Michaelis, C., Zemel, R., Brendel, W., Bethge, M., & Wichmann, F. A.
+  (2020). Shortcut learning in deep neural networks. *Nature Machine Intelligence, 2*(11), 665–673.
+- Khan, A. H., Hussain, M., & Malik, M. K. (2021). ECG images dataset of cardiac and COVID-19 patients.
+  *Data in Brief, 34*, 106762. https://doi.org/10.1016/j.dib.2021.106762
+- Lundberg, S. M., & Lee, S.-I. (2017). A unified approach to interpreting model predictions. En
+  **Advances in Neural Information Processing Systems 30** (NeurIPS).
+- Makowski, D., Pham, T., Lau, Z. J., Brammer, J. C., Lespinasse, F., Pham, H., Schölzel, C., & Chen,
+  S. H. A. (2021). NeuroKit2: A Python toolbox for neurophysiological signal processing.
+  *Behavior Research Methods, 53*(4), 1689–1696.
+- Oakden-Rayner, L., Dunnmon, J., Carneiro, G., & Ré, C. (2020). Hidden stratification causes clinically
+  meaningful failures in medical imaging. En **Proceedings of the ACM CHIL** (pp. 151–159).
+- Reyna, M. A., et al. (2024). Digitization and classification of ECG images: The George B. Moody
+  PhysioNet Challenge 2024. *Computing in Cardiology.*
+- Wagner, P., Strodthoff, N., Bousseljot, R.-D., Kreiseler, D., Lunze, F. I., Samek, W., & Schaeffter,
+  T. (2020). PTB-XL, a large publicly available electrocardiography dataset. *Scientific Data, 7*, 154.
+- World Health Organization. (2021). *Cardiovascular diseases (CVDs).* WHO.
+
+> *Nota:* las listas completas de coautores de Reyna et al. (2024) deben completarse antes de la entrega
+> final de la memoria (pendiente ya registrado en la tesina).
+""")
+
+# ============================================================ ESCRIBIR
+nb = nbf.v4.new_notebook()
+nb["cells"] = cells
+nb["metadata"] = {
+    "kernelspec": {"display_name": "CardioDetect (.venv)",
+                   "language": "python", "name": "cardiodetect-venv"},
+    "language_info": {"name": "python"},
+}
+out = Path("notebooks"); out.mkdir(exist_ok=True)
+path = out / "CardioDetect_Modelo_IA.ipynb"
+nbf.write(nb, path)
+print(f"Notebook generado: {path}  ({len(cells)} celdas)")

@@ -11,13 +11,23 @@ matplotlib>=3.8
 # Pruebas y validacion
 pytest>=8.0
 
-# --- Fase de modelo (aun no usados por el pipeline; se activan en F3) ---
-# neurokit2>=0.2
-# scikit-learn>=1.4
-# xgboost>=2.0
+# --- Fase de modelo (P2.1 features / P2.2 entrenamiento) ---
+pandas>=2.2
+neurokit2>=0.2
+scikit-learn>=1.4
+xgboost>=2.0
+joblib>=1.3
+# shap>=0.45        # opcional, interpretabilidad (train_model.py --shap)
 
-# --- Fase de servicio (F1 servicio / F7) ---
-# fastapi>=0.110
-# uvicorn[standard]>=0.29
-# onnxruntime>=1.17
-# python-multipart>=0.0.9
+# --- Fase de servicio (P2.3 /predict) ---
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+# onnxruntime>=1.17    # opcional; export ONNX del clasificador (ver CONTEXTO-IA.md)
+
+# --- Notebook de memoria tecnica (notebooks/CardioDetect_Modelo_IA.ipynb) ---
+nbformat>=5.10
+nbconvert>=7.16
+ipykernel>=6.29
+seaborn>=0.13
+shap>=0.45

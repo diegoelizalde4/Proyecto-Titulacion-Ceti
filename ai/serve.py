@@ -1,0 +1,102 @@
+"""
+ECG Inference Service  (P2.3 - servicio FastAPI)
+================================================
+
+Expone el nucleo de inferencia (predict.EcgPredictor) como microservicio HTTP,
+segun el CONTRATO del microservicio de IA (plan §6.3). Lo consume el backend
+Laravel: recibe la imagen, la reenvia aqui, persiste la prediccion.
+
+ENDPOINTS:
+  GET  /health           -> {"status":"ok","model_version":"1.0.0"}
+  POST /predict          -> multipart (campo "file": imagen) -> JSON del contrato
+
+ARRANQUE LOCAL:
+    uvicorn serve:app --host 0.0.0.0 --port 8000
+    # docs interactivas en http://localhost:8000/docs
+
+VARIABLES DE ENTORNO (opcionales):
+    ECG_MODEL_PATH      (def outputs/model/model.pkl)
+    ECG_BASELINE_PATH   (def outputs/model/baseline.json)
+
+DEPENDENCIAS: fastapi, uvicorn[standard], python-multipart (+ las del modelo)
+"""
+
+from __future__ import annotations
+
+import os
+import tempfile
+from pathlib import Path
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import JSONResponse
+
+from predict import EcgPredictor
+
+ALLOWED_TYPES = {"image/jpeg", "image/png", "image/bmp", "image/tiff"}
+MAX_BYTES = 15 * 1024 * 1024  # 15 MB
+
+app = FastAPI(title="CardioDetect — Servicio de IA",
+              version="1.0.0",
+              description="Clasificacion de ECG (HB/MI/Normal/PMI) + anomalias.")
+
+_predictor: EcgPredictor | None = None
+
+
+def get_predictor() -> EcgPredictor:
+    """Carga perezosa del modelo (una sola vez por proceso)."""
+    global _predictor
+    if _predictor is None:
+        _predictor = EcgPredictor(
+            model_path=Path(os.getenv("ECG_MODEL_PATH",
+                                      "outputs/model/model.pkl")),
+            baseline_path=Path(os.getenv("ECG_BASELINE_PATH",
+                                         "outputs/model/baseline.json")),
+        )
+    return _predictor
+
+
+@app.on_event("startup")
+def _warmup() -> None:
+    # Falla rapido al arrancar si el modelo no esta disponible.
+    get_predictor()
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok", "model_version": get_predictor().model_version}
+
+
+@app.post("/predict")
+async def predict(file: UploadFile = File(...)) -> JSONResponse:
+    if file.content_type not in ALLOWED_TYPES:
+        raise HTTPException(
+            status_code=415,
+            detail=f"Tipo no soportado: {file.content_type}. "
+                   f"Usa JPG/PNG/BMP/TIFF.")
+    data = await file.read()
+    if len(data) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Imagen demasiado grande (>15MB).")
+
+    suffix = Path(file.filename or "ecg.jpg").suffix or ".jpg"
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            tmp.write(data)
+            tmp_path = Path(tmp.name)
+        result = get_predictor().predict(tmp_path)
+        return JSONResponse(result)
+    except Exception as e:  # pipeline no detecto senal / imagen invalida
+        # Mapea al diseno de error "12-estudio-ia-error" del frontend.
+        raise HTTPException(
+            status_code=422,
+            detail={"error": "no_signal_detected",
+                    "message": "No se pudo extraer la senal del ECG.",
+                    "reason": str(e)})
+    finally:
+        if tmp_path and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)

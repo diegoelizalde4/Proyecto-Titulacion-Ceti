@@ -1,0 +1,128 @@
+# Contexto de sesión — Módulo de IA (CardioDetect)
+
+> **Propósito:** handoff de trabajo del módulo de IA por si cortamos a media sesión.
+> Responsable: **Diego Elizalde**. Última actualización: **2026-06-24**.
+> Ver también: [`../docs/PLAN_DESARROLLO.md`](../docs/PLAN_DESARROLLO.md) (WS-2) y [`../docs/CardioDetect_Proyecto.md`](../docs/CardioDetect_Proyecto.md).
+
+---
+
+## 0. La IA se divide en DOS partes
+
+1. **Detección/escaneo del documento (ECG)** — recortar y enderezar la foto del ECG en papel,
+   estilo el escáner de Google Classroom (detectar bordes del documento). Se aplica sobre todo en
+   la **app móvil** al tomar la foto.
+   - **Decisión:** se hará principalmente **on-device con Android ML Kit Document Scanner**
+     (gratis, Google, es justo esa UI). Opción de respaldo en Python/OpenCV para el backend.
+   - **Prioridad:** DESPUÉS del modelo. Importa cuando metamos fotos reales de celular (riesgo R-05).
+   - **Estado:** 🔴 No iniciado.
+
+2. **Pipeline del modelo** — de la señal extraída → features → entrenar/evaluar XGBoost →
+   servicio `/predict` (FastAPI + ONNX). **Es la ruta crítica** (desbloquea backend y web vía el
+   contrato `/predict`).
+   - **Estado:** 🟡 En curso. **← TRABAJANDO EN ESTO AHORA.**
+
+---
+
+## 1. Qué YA existe (no rehacer)
+
+- Pipeline de extracción de señal **funcionando** (`ecg_layered_analyzer.py` + `ecg_physical.py` +
+  `process_single_ecg.py` + `build_ecg_dataset.py`).
+- Dataset Khan & Hussain en `data/ecg_data_new_version/ecg data new version/` (gitignored), 4 clases:
+  - Normal **285** · MI **239** · HB **233** · PMI **172** → ~**929** imágenes.
+- **Señal extraída ya consolidada:** `outputs/dataset_v3/ecg_dataset_physical.csv`
+  - Formato **largo**: `derivacion, sample_idx, t_seg, voltage_mV, x_px, y_px, label, image`.
+  - **929 imágenes** × **13 derivaciones** (I, II, III, aVR, aVL, aVF, V1–V6 + Extra ritmo) × **500 muestras** fijas.
+  - Unidades físicas reales (mV, s) gracias a la calibración por pulso.
+- `outputs/dataset_v3/ecg_dataset_scale.csv` — calibración por imagen (px/mm, sec/px, mv/px).
+- Arnés de pruebas: `tests/` (pytest) + `validate_robustness.py` + `augment.py` (8 degradaciones × 4 severidades).
+
+## 2. Pipeline del modelo (Parte 2) — ESTADO
+
+- [x] **P2.1 — Feature extraction** (`build_features.py`) ✅ — señal larga → **1 fila por imagen**,
+      features estadísticas + clínicas por derivación vía neurokit2/scipy (FC, RR, amplitudes R/S/T,
+      desnivel ST, etc.). Salida: `outputs/model/features.csv` = **928 × 299 features, 0% NaN** +
+      `outputs/model/baseline.json` (media/desv clase Normal, para z-score). Filtra basura
+      (`ecg_visualization.png`). ~88 s.
+- [x] **P2.2 — Entrenamiento/eval** (`train_model.py`) ✅ — XGBoost 4 clases, split estratificado +
+      CV 5-fold. **Resultados:** CV acc **0.949 ± 0.023**, F1-macro 0.944; holdout acc **0.978**,
+      F1 0.979, ROC-AUC 1.000. Genera `model.pkl`, `metrics.json`, `confusion.png`, `importance.csv`.
+      Gate de accuracy con `--min-accuracy`. SHAP opcional con `--shap`.
+- [x] **P2.3 — Servicio** (`predict.py` + `serve.py` + `Dockerfile`) ✅ — núcleo `EcgPredictor`
+      (imagen → contrato §6.3) reusando `process_one` (mV) + `image_features` para consistencia total
+      con el entrenamiento. FastAPI `/predict` + `/health` probados (200 OK, ~300-870 ms, **< 5 s
+      RNF-05**). Anomalías por z-score con bbox de la celda de la derivación.
+- [ ] **P2.3-extra — Export ONNX** (pendiente, BAJA prioridad). Nota: solo el clasificador XGBoost es
+      ONNX-able; la extracción de features es OpenCV/neurokit (no ONNX). El cuello de botella es la
+      visión, no el árbol → el ONNX aporta poco. La **unidad desplegable es el servicio Docker**.
+      Si se quiere, export con `onnxmltools`/`skl2onnx` en un `export_onnx.py` aparte.
+
+### ⚠️ Caveat científico (clave para tesina y R-05)
+Holdout acc 0.978 / ROC-AUC 1.000 son **sospechosamente altos**. No hay fuga a nivel de fila (el split
+separa imágenes; 1 imagen = 1 fila), pero features top como `III_mean`/`V3_mean` (offsets de línea
+base) sugieren posibles **atajos de adquisición** del dataset (cada clase pudo escanearse distinto).
+**Antes de creer estos números: validar con fotos reales de celular** (riesgo R-05 → Parte 1).
+
+### Pruebas
+`tests/test_features.py` (unitario sintético) y `tests/test_predict.py` (contrato, se salta sin modelo).
+Suite completa: **59 passed**.
+
+## 3. Contrato `/predict` objetivo (del plan §6.3)
+```json
+{
+  "model_version": "1.0.0",
+  "predicted_class": "MI",
+  "confidence": { "MI": 0.88, "HB": 0.07, "PMI": 0.04, "Normal": 0.01 },
+  "anomalies": [ { "lead": "V1", "label": "Elevación ST", "bbox": [x,y,w,h] } ],
+  "calibration": { "mm_per_s": 25, "mm_per_mV": 10, "ok": true },
+  "processing_ms": 1840
+}
+```
+
+## 4. Entorno / dependencias
+- venv en `ai/.venv` (Windows → `.venv/Scripts/python.exe`).
+- `requirements.txt` tiene comentadas las deps de modelo: **neurokit2, scikit-learn, xgboost**
+  (y de servicio: fastapi, uvicorn, onnxruntime, python-multipart). **Hay que descomentarlas/instalarlas**
+  al empezar P2.1/P2.2. También se usará `pandas` para manejar la matriz de features.
+
+## 5. Convenciones del repo
+- Scripts vigentes en raíz de `ai/`; los superados viven en `ai/legacy/`.
+- `data/` y `outputs/` están **gitignored** (no se versionan datasets ni salidas).
+- Rutas por CLI (`--dataset`, `--output-dir`, etc.). Cada script con docstring de uso.
+- Git: rama por feature → PR → CI. Commits descriptivos en español.
+
+## 5b. Notebook de memoria técnica (defensa) — 2026-06-24
+- **`notebooks/CardioDetect_Modelo_IA.ipynb`** (generado por `build_notebook.py`, ejecutado con
+  nbconvert + kernel `cardiodetect-venv`): documenta TODO el pipeline (14 secciones) con narrativa
+  académica + código ejecutable + citas APA verificadas.
+- **Análisis de validez / shortcut learning** (lo más valioso para defender): se probó empíricamente
+  el caveat de fuga con experimentos de control:
+  - Solo-calibración → CV **0.315** (≈ azar 0.25) ⇒ el atajo NO está en la adquisición/calibración.
+  - Solo-offset (nivel absoluto) → **0.919** (ambiguo, prescindible).
+  - **Solo-morfología → 0.974 ≈ modelo completo 0.975** ⇒ hay señal diagnóstica genuina.
+  - **Decisión:** modelo de producción = configuración **morfología** (igual de exacto, más robusto).
+- **Datasets:** se decidió NO apilar datos a ciegas. PTB-XL (señal cruda, otra modalidad) + fotos
+  reales = ruta de **validación externa** documentada (no descargado: ~3 GB, modalidad distinta).
+- **CSVs por caso** generados en `outputs/model/analysis/` (gitignored): `class_counts.csv`,
+  `feature_summary_by_class.csv`, `acquisition_bias_report.csv`, `model_comparison.csv`,
+  `model_configs_metrics.csv`, `literature_comparison.csv`, `feature_importance_morphology.csv`,
+  y `splits/{train,val,test}.csv` (estratificados, reproducibles).
+- Deps añadidas: `nbformat, nbconvert, shap, seaborn`. Kernel Jupyter `cardiodetect-venv` registrado.
+
+## 6. Bitácora de sesión (ir actualizando)
+- **2026-06-24:** Decisión: empezar por la **Parte 2 (modelo)**. Completado el pipeline del modelo
+  **end-to-end**: P2.1 (features) + P2.2 (XGBoost, métricas fuertes) + P2.3 (predict.py + FastAPI
+  `/predict` + Dockerfile), todo probado (59 tests verde). Instaladas deps (neurokit2, xgboost,
+  fastapi…) y actualizado `requirements.txt`. Archivos nuevos: `build_features.py`, `train_model.py`,
+  `predict.py`, `serve.py`, `Dockerfile`, `tests/test_features.py`, `tests/test_predict.py`.
+  Artefactos en `outputs/model/` (gitignored): `features.csv`, `model.pkl`, `metrics.json`,
+  `baseline.json`, `confusion.png`, `importance.csv`.
+
+---
+### ⏭️ SIGUIENTES PASOS (a elegir)
+1. **Validar con fotos reales de celular** (R-05) — la prueba de fuego de las métricas. Enlaza con la
+   **Parte 1** (escáner de documento) para preprocesar la foto antes del pipeline.
+2. **Parte 1 — detección/escaneo de documento** (Android ML Kit Document Scanner on-device; respaldo
+   OpenCV en Python). Recorta/endereza la foto del ECG.
+3. **Export ONNX** del clasificador (opcional, baja prioridad — ver §2).
+4. **Congelar el contrato `/predict`** en `docs/api/` para desbloquear a Baca (backend) y Roman (web).
+5. **Commitear** los scripts nuevos (los artefactos de `outputs/` van gitignored).
