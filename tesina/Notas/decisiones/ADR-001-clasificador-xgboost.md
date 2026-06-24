@@ -26,7 +26,10 @@ queda por debajo del umbral definido.
 ## Consecuencias
 - ✅ Buen desempeño con pocos datos + interpretabilidad (SHAP) apta para contexto clínico.
 - ✅ Export sencillo a [[onnx]] para servir en CPU < 5 s.
+- ✅ **Bajo consumo de procesamiento**: modelo de pocos MB, inferencia en CPU en ms, **sin GPU** →
+  menor costo/energía en la nube (Azure Container Apps *scale-to-zero*, mitiga R-03). Contraste con
+  *deep learning* en [[ml-vs-deep-learning]].
 - ⚠️ Depende de la calidad del [[feature-engineering-clinico]]; si las features fallan, el modelo no compensa.
 
 ## Enlaces
-- Componente: [[componente-ia]] · Concepto: [[xgboost]] · Requerimiento: RNF-05
+- Componente: [[componente-ia]] · Concepto: [[xgboost]] · [[ml-vs-deep-learning]] · Requerimiento: RNF-05

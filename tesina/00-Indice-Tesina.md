@@ -34,7 +34,7 @@ actualizado: 2026-06-22
 ### Conceptos
 - [[ecg]] · [[hitl]] · [[pipeline-por-capas]] · [[calibracion-fisica]]
 - [[feature-engineering-clinico]] · [[xgboost]] · [[onnx]] · [[dataset-khan-hussain]] · [[nom-024]]
-- [[limitaciones-validez]]
+- [[limitaciones-validez]] · [[ml-vs-deep-learning]]
 
 ### Decisiones de arquitectura (ADR)
 - [[ADR-001-clasificador-xgboost]] · [[ADR-002-nube-azure]]

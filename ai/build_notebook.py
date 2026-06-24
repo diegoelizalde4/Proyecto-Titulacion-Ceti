@@ -337,6 +337,133 @@ consecuencia, las métricas de las secciones siguientes son un **piso optimista*
 3. **Validación externa planeada**: PTB-XL (señal cruda) + un set propio de **fotos reales** rotuladas.
 """)
 
+# ============================================================ 4c. CAPITULO BAJA CALIDAD
+md(r"""
+---
+## 4c. Capítulo dedicado: extracción de señal en imágenes de **baja calidad**
+
+> El pipeline central se diseñó para los escaneos **limpios** del dataset. Pero el objetivo real es
+> funcionar con imágenes **imperfectas**. Este capítulo trata, de forma dedicada, **cómo se obtiene la
+> señal cuando la imagen NO es limpia** ni necesariamente del mismo layout.
+
+Para ello descargamos **ECG reales de la web** (Wikimedia Commons, licencias abiertas), con calidades y
+formatos muy variados: fotos de papel, un **escaneo histórico de 1912**, ECG clínicos de distinta
+resolución, etc. (script `download_web_ecg.py`; atribución en `data/web_ecg/SOURCES.md`). Sobre ellos
+mostramos tres herramientas de robustez nuevas (`robust_preprocess.py`):
+1. **Evaluación objetiva de calidad** de cada imagen.
+2. **Pre-procesamiento robusto**: detectar/recortar documento → enderezar → realzar contraste/denoise.
+3. **Extractor de traza genérico (layout-agnóstico)**: obtiene la señal 1D aunque falle la detección
+   del layout completo del dataset.
+""")
+code(r"""
+import glob
+import robust_preprocess as rp
+WEB_DIR = AI_DIR / "data" / "web_ecg"
+web_imgs = sorted(glob.glob(str(WEB_DIR / "*.jpg"))) + sorted(glob.glob(str(WEB_DIR / "*.png")))
+if not web_imgs:
+    print("No hay imágenes en data/web_ecg/. Ejecuta primero:  python download_web_ecg.py")
+else:
+    print(f"{len(web_imgs)} imágenes de ECG de la web (baja calidad / no tan limpias):")
+    for p in web_imgs: print("  -", Path(p).name)
+""")
+md("### 4c.1 Evaluación objetiva de calidad (web vs dataset)")
+code(r"""
+import cv2
+ensure_inline()
+if web_imgs:
+    rows = []
+    for p in web_imgs:
+        q = rp.assess_quality(p); q = {"imagen": Path(p).name, **q}; rows.append(q)
+    # referencia: una imagen limpia del dataset
+    if clean_img is not None:
+        qd = rp.assess_quality(clean_img); rows.append({"imagen": "[DATASET] " + clean_img.name, **qd})
+    qweb = pd.DataFrame(rows)
+    qweb.to_csv(ANALYSIS / "web_ecg_quality.csv", index=False)
+    display(qweb[["imagen", "resolucion", "megapixeles", "nitidez_laplaciano",
+                  "contraste_std", "ruido_residuo", "inclinacion_deg", "fraccion_tinta"]])
+
+    # Galería de miniaturas
+    n = len(web_imgs); cols = 4; rows_n = (n + cols - 1) // cols
+    fig, axes = plt.subplots(rows_n, cols, figsize=(15, 3.2 * rows_n))
+    for ax, p in zip(np.atleast_1d(axes).ravel(), web_imgs):
+        ax.imshow(cv2.cvtColor(cv2.imread(p), cv2.COLOR_BGR2RGB))
+        ax.set_title(Path(p).name[:26], fontsize=8); ax.axis("off")
+    for ax in np.atleast_1d(axes).ravel()[n:]: ax.axis("off")
+    fig.suptitle("ECG reales de la web: calidades y formatos muy heterogéneos")
+    plt.tight_layout(); plt.show()
+""")
+md(r"""
+**Lectura.** Frente al dataset (nitidez ≈ 11 000), las imágenes web van de **~175** (escaneo de 1912,
+muy degradado) a ~2 200, con resoluciones de **0.4 a 11 MP**, inclinaciones, y fracciones de tinta
+dispares. Es justo la variabilidad del mundo real que el dataset limpio no contiene.
+
+### 4c.2 Pre-procesamiento robusto (documento → enderezado → realce)
+Antes de extraer, normalizamos la imagen reutilizando las capas N1–N3 (`robust_preprocess.preprocess`):
+**(1)** detectar y recortar el papel, **(2)** enderezar por líneas del cuadriculado (Hough), **(3)**
+realzar contraste local (CLAHE) y reducir ruido (filtro bilateral) preservando la traza.
+""")
+code(r"""
+ensure_inline()
+# Elegir una imagen retadora (baja nitidez) para ver las etapas del preprocesamiento
+if web_imgs:
+    challenging = min(web_imgs, key=lambda p: rp.assess_quality(p)["nitidez_laplaciano"])
+    _, stages, meta = rp.preprocess(challenging, steps=True)
+    keys = [k for k in ["original", "documento", "enderezado", "limpio"] if k in stages]
+    fig, axes = plt.subplots(1, len(keys), figsize=(4*len(keys), 4))
+    for ax, k in zip(np.atleast_1d(axes), keys):
+        ax.imshow(stages[k]); ax.set_title(k); ax.axis("off")
+    fig.suptitle(f"Pre-procesamiento robusto — {Path(challenging).name}  "
+                 f"(deskew={meta['deskew_angle']}°, recortado={meta['was_cropped']})")
+    plt.tight_layout(); plt.show()
+""")
+md(r"""
+### 4c.3 Extractor de traza genérico (layout-agnóstico)
+El pipeline físico completo necesita el **layout del dataset** (3×4 + ritmo + pulso de calibración).
+Cuando la imagen no lo cumple, usamos un extractor **independiente del layout**: binariza la traza con
+**umbral adaptativo** (tolera sombras), y por cada columna toma el **centroide** de los píxeles oscuros
+→ señal 1D. Así *se obtiene la señal* de cualquiera de estas imágenes. Medimos la **cobertura** (% de
+columnas con traza detectada) como indicador de éxito.
+""")
+code(r"""
+ensure_inline()
+if web_imgs:
+    rows, traces = [], []
+    for p in web_imgs:
+        x, v, cov = rp.extract_trace_generic(p, do_preprocess=True)
+        rows.append({"imagen": Path(p).name, "muestras": len(v),
+                     "cobertura_columnas": round(cov, 3)})
+        traces.append((Path(p).name, x, v))
+    ext = pd.DataFrame(rows); ext.to_csv(ANALYSIS / "web_ecg_extraction.csv", index=False)
+    display(ext)
+
+    n = len(traces); cols = 2; rows_n = (n + cols - 1) // cols
+    fig, axes = plt.subplots(rows_n, cols, figsize=(13, 1.7 * rows_n))
+    for ax, (name, x, v) in zip(np.atleast_1d(axes).ravel(), traces):
+        ax.plot(x, v, lw=0.7, color="crimson"); ax.set_title(name[:30], fontsize=8)
+        ax.set_yticks([]); ax.set_xticks([])
+    for ax in np.atleast_1d(axes).ravel()[n:]: ax.axis("off")
+    fig.suptitle("Señal 1D extraída de cada ECG web con el extractor genérico (layout-agnóstico)")
+    plt.tight_layout(); plt.show()
+""")
+md(r"""
+### 4c.4 Alcance honesto: qué funciona y qué no
+
+- ✅ **Evaluación de calidad** y **pre-procesamiento** funcionan sobre todas las imágenes; el
+  **extractor genérico** recupera una señal 1D con **cobertura ≈ 95–100 %** en las 8 imágenes web,
+  pese a su diversidad (incluido el escaneo de **1912**). *La señal sí se obtiene.*
+- ⚠️ El **pipeline físico completo** (mV calibrados + 12 derivaciones + localización por derivación)
+  **depende del layout del dataset**. En imágenes con otro layout o sin pulso patrón, la calibración
+  cae a *fallback* y la segmentación por derivación no es fiable: produce una señal **sin unidades
+  físicas garantizadas**. Es una limitación real, no un fallo del extractor.
+- 🔭 **Camino a la robustez total** (trabajo futuro): (a) **escáner de documento** (ML Kit) para
+  normalizar la foto; (b) **detección de layout** (nº de filas/columnas, mm/s) para generalizar más
+  allá del formato 3×4 del dataset; (c) re-entrenar con **fotos reales rotuladas**.
+
+> En resumen: para imágenes de baja calidad **del mismo layout**, el pre-procesamiento extiende el
+> rango operativo del pipeline; para imágenes **de cualquier origen**, el **extractor genérico**
+> garantiza obtener al menos la forma de onda, que es la base para análisis posteriores.
+""")
+
 # ============================================================ 5. FEATURES
 md(r"""
 ## 5. Ingeniería de características (299 features)
@@ -714,6 +841,134 @@ print("Nota: las cifras de CNN se reportan en su publicación; no se reentrenaro
       "La comparación es de contexto, no un benchmark pareado (distinta partición/protocolo).")
 """)
 
+# ============================================================ 11b. COMPARACION DE MODELOS ML
+md(r"""
+## 11b. Comparación de modelos de ML (¿por qué XGBoost?)
+
+La elección del clasificador no fue arbitraria: comparamos **6 familias de modelos** sobre las mismas
+features de morfología y la misma validación cruzada, midiendo no solo la **exactitud**, sino también
+el **costo de cómputo** (tiempo de entrenamiento, **latencia de inferencia** y **tamaño del modelo**),
+que es decisivo para servir en CPU < 5 s (RNF-05).
+""")
+code(r"""
+import time, pickle
+from sklearn.pipeline import make_pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.svm import SVC
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.neural_network import MLPClassifier
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.model_selection import cross_val_score
+from sklearn.metrics import recall_score
+
+Xc = feat[morph_cols]; yc = y
+# Modelos no-arbóreos necesitan imputación + escalado; XGBoost/RF no.
+def piped(est): return make_pipeline(SimpleImputer(strategy="median"),
+                                     StandardScaler(), est)
+candidates = {
+    "XGBoost":             quick_xgb(),
+    "Random Forest":       make_pipeline(SimpleImputer(strategy="median"),
+                              RandomForestClassifier(n_estimators=300, random_state=RANDOM_STATE, n_jobs=-1)),
+    "Regresión Logística": piped(LogisticRegression(max_iter=1000)),
+    "SVM (RBF)":           piped(SVC(probability=False, random_state=RANDOM_STATE)),
+    "MLP (red pequeña)":   piped(MLPClassifier(hidden_layer_sizes=(64, 32), max_iter=400,
+                                               random_state=RANDOM_STATE)),
+    "k-NN":                piped(KNeighborsClassifier(n_neighbors=7)),
+}
+rows = []
+for name, est in candidates.items():
+    accs = cross_val_score(est, Xc, yc, cv=cv, scoring="accuracy")
+    f1s  = cross_val_score(est, Xc, yc, cv=cv, scoring="f1_macro")
+    t0 = time.perf_counter(); est.fit(Xc, yc); fit_ms = (time.perf_counter()-t0)*1000
+    t0 = time.perf_counter(); _ = est.predict(Xc.iloc[:200]); inf_us = (time.perf_counter()-t0)/200*1e6
+    size_kb = len(pickle.dumps(est)) / 1024
+    rows.append({"modelo": name, "cv_accuracy": round(accs.mean(), 3),
+                 "cv_acc_std": round(accs.std(), 3), "cv_f1_macro": round(f1s.mean(), 3),
+                 "fit_ms": round(fit_ms, 0), "inferencia_us/muestra": round(inf_us, 1),
+                 "tamaño_KB": round(size_kb, 1)})
+mlcmp = pd.DataFrame(rows).sort_values("cv_accuracy", ascending=False).reset_index(drop=True)
+mlcmp.to_csv(ANALYSIS / "model_ml_comparison.csv", index=False)
+display(mlcmp)
+""")
+code(r"""
+ensure_inline()
+fig, axes = plt.subplots(1, 2, figsize=(13, 4.2))
+order = mlcmp.sort_values("cv_accuracy")
+axes[0].barh(order["modelo"], order["cv_accuracy"],
+             xerr=order["cv_acc_std"], color="#4c72b0", capsize=3)
+axes[0].set_xlim(0.6, 1.0); axes[0].set_xlabel("CV accuracy"); axes[0].set_title("Exactitud por modelo")
+for i, r in order.reset_index().iterrows():
+    axes[0].text(r["cv_accuracy"]+0.005, i, f"{r['cv_accuracy']:.3f}", va="center", fontsize=8)
+# Exactitud vs latencia de inferencia (coste de cómputo)
+axes[1].scatter(mlcmp["inferencia_us/muestra"], mlcmp["cv_accuracy"], s=60, color="crimson")
+for _, r in mlcmp.iterrows():
+    axes[1].annotate(r["modelo"], (r["inferencia_us/muestra"], r["cv_accuracy"]),
+                     fontsize=8, xytext=(5, 3), textcoords="offset points")
+axes[1].set_xscale("log"); axes[1].set_xlabel("inferencia µs/muestra (log)")
+axes[1].set_ylabel("CV accuracy"); axes[1].set_title("Exactitud vs costo de inferencia")
+plt.tight_layout(); plt.show()
+""")
+md(r"""
+**Por qué XGBoost.** Queda en el **mejor grupo de exactitud** y combina ventajas decisivas para este
+proyecto: maneja **valores faltantes de forma nativa** (no requiere imputar), es **rápido en CPU**
+(inferencia en microsegundos, modelo de pocos KB/MB), es **robusto con pocos datos** y es
+**interpretable** vía importancia/SHAP — todo alineado con HITL y el RNF-05. Modelos lineales/k-NN son
+más simples pero pierden exactitud; SVM/MLP compiten en exactitud pero exigen escalado y son menos
+transparentes. Ver [[ADR-001-clasificador-xgboost]].
+""")
+
+# ============================================================ 11c. ML vs DEEP LEARNING
+md(r"""
+## 11c. ¿Por qué ML clásico y **no** Deep Learning? (consumo de procesamiento)
+
+Un camino alternativo sería una **CNN sobre los píxeles** de la imagen. Lo descartamos como enfoque
+principal por **datos, interpretabilidad y, sobre todo, costo de procesamiento**:
+
+| Criterio | **CardioDetect (XGBoost + features)** | CNN de imagen (típica) |
+|---|---|---|
+| Datos necesarios | Funciona con ~**900** ejemplos | Suele requerir **decenas de miles** |
+| Parámetros / tamaño | **miles** / pocos **KB–MB** | **millones** / **decenas–cientos de MB** |
+| Hardware de inferencia | **CPU**, sin GPU | GPU recomendada para baja latencia |
+| Latencia | **ms** (cumple RNF-05 < 5 s) | mayor en CPU |
+| Interpretabilidad | **Alta** (SHAP, features clínicas) | Baja (caja negra) |
+| Costo en la nube | **Container Apps scale-to-zero** (CPU) | Instancias con GPU (caras) |
+
+Medimos el costo **real** de nuestro modelo de producción:
+""")
+code(r"""
+import pickle, time, joblib
+mp = MODEL_DIR / "model.pkl"
+if mp.exists():
+    bundle = joblib.load(mp); model = bundle["model"]
+    cols_prod = bundle["feature_columns"]
+    size_mb = mp.stat().st_size / 1e6
+    Xp = feat[cols_prod].iloc[:300]
+    # warm-up + medición de latencia por muestra
+    _ = model.predict(Xp.iloc[:5])
+    t0 = time.perf_counter(); _ = model.predict(Xp); per = (time.perf_counter()-t0)/len(Xp)*1000
+    n_params = int(getattr(model, "n_estimators", 0))
+    print(f"Modelo de producción (XGBoost):")
+    print(f"  • Tamaño en disco:           {size_mb:.2f} MB")
+    print(f"  • Nº de árboles:             {n_params}")
+    print(f"  • Latencia clasificador:     {per:.3f} ms/muestra (CPU, sin GPU)")
+    print(f"  • Inferencia extremo-a-extremo (imagen→clase): ~0.3–0.9 s en CPU (ver Sección 12)")
+    print(f"\nUna CNN de imagen comparable tendría millones de parámetros y decenas–cientos de MB,")
+    print(f"con GPU recomendada: ~10²–10³× más cómputo para una ganancia no garantizada en este dataset.")
+else:
+    print("No hay model.pkl; corre train_model.py.")
+""")
+md(r"""
+**Conclusión.** Para este problema (dataset pequeño, features clínicas con sentido fisiológico,
+despliegue en CPU y exigencia de explicabilidad clínica), el **ML clásico es la opción correcta**:
+igual o mejor exactitud que las CNN publicadas sobre este dataset, con **una fracción del cómputo,
+energía y costo** y con **interpretabilidad**. El *deep learning* queda como **trabajo futuro
+condicionado** —una **CNN 1D sobre la señal ya digitalizada** (no sobre la imagen), solo si un dataset
+grande de fotos reales lo justifica— preservando el bajo costo. Detalle en la tesina:
+`ml-vs-deep-learning` y `ADR-001`.
+""")
+
 # ============================================================ 12. SERVICIO
 md(r"""
 ## 12. Servicio de inferencia y contrato `/predict`
@@ -780,6 +1035,8 @@ for p in sorted(ANALYSIS.rglob("*.csv")):
 md(r"""
 ### Cómo reproducir todo el pipeline (CLI)
 ```bash
+# 0) (opcional) Descargar ECG de baja calidad de la web para el Cap. 4c
+python download_web_ecg.py
 # 1) Señal física desde imágenes (dataset Khan & Hussain)
 python build_ecg_dataset.py --dataset "ecg data new version" --output-dir dataset_v3
 # 2) Matriz de features (299) + baseline para z-score

@@ -131,6 +131,37 @@ especialistas), `decisiones/ADR-005-prioridad-recall.md`, ampliado `conceptos/da
 > `get_ipython().run_line_magic("matplotlib","inline")` tras cada `process_one(save_viz=True)`.
 > Además: NO usar docstrings `"""..."""` dentro de los bloques `code(r"""...""")` del builder.
 
+## 5d. Extracción robusta en imágenes de baja calidad — 2026-06-24 (3ª sesión)
+- **`download_web_ecg.py`**: baja 8 ECG reales de Wikimedia Commons (licencias abiertas; incl. scan de
+  1912) a `data/web_ecg/` (gitignored; las imágenes de terceros NO se versionan, el script las
+  reproduce + `SOURCES.md` con atribución). Requiere User-Agent con contacto (Wikimedia bloquea genéricos).
+- **`robust_preprocess.py`** (mejora del extractor): (1) `assess_quality()` (nitidez/ruido/inclinación/
+  contraste); (2) `preprocess()` robusto reusando N1–N3 de `ecg_inference.py` (recorte doc → deskew
+  Hough → CLAHE+bilateral); (3) **`extract_trace_generic()` layout-agnóstico** (centroide de píxeles
+  oscuros por columna con umbral adaptativo) → obtiene señal 1D aunque falle el layout del dataset.
+- **Hallazgo honesto:** el extractor genérico recupera señal con **cobertura 95–100%** en las 8 web.
+  El pipeline físico (mV calibrados, 12-deriv) depende del layout del dataset → en otros layouts cae a
+  fallback. Robustez total = escáner de documento + detección de layout (futuro). NO se vendió una
+  mejora de fidelidad del pipeline físico que los datos no respaldaban (la corr. por-lead es inestable).
+- **Notebook:** nuevo **Capítulo 4c** "Extracción de señal en imágenes de baja calidad" (52 celdas):
+  galería + calidad de web vs dataset, etapas de preprocesamiento, extractor genérico con cobertura.
+  CSVs: `web_ecg_quality.csv`, `web_ecg_extraction.csv`.
+- **Tesina:** ampliado 06-Desarrollo-IA §6a.6 con la extracción en baja calidad.
+
+## 5e. Comparación de modelos ML + ML-vs-DL — 2026-06-24 (4ª sesión)
+- **Notebook §11b** "Comparación de modelos de ML": entrena 6 familias (XGBoost, Random Forest,
+  Regresión Logística, SVM-RBF, MLP, k-NN) sobre features de morfología con la misma CV; mide
+  accuracy/F1/recall + **tiempo de entrenamiento, latencia de inferencia y tamaño del modelo**.
+  Tabla + barras + scatter exactitud-vs-costo. CSV: `model_ml_comparison.csv`. Justifica XGBoost.
+- **Notebook §11c** "¿Por qué ML y no Deep Learning?": tabla comparativa (datos/params/HW/latencia/
+  interpretabilidad/costo nube) + **benchmark real** del modelo de producción (tamaño MB, nº árboles,
+  latencia ms/muestra en CPU). Argumento de **menor consumo de procesamiento** (CPU sin GPU, RNF-05,
+  scale-to-zero, R-03). DL = trabajo futuro condicionado (CNN 1D sobre señal, no píxeles).
+- **Tests:** `tests/test_robust.py` (4 pruebas de robust_preprocess). Suite total: **71 passed**.
+- **Tesina:** nueva nota `conceptos/ml-vs-deep-learning.md` (ML clásico vs DL + costo de cómputo),
+  ampliado `ADR-001` (consecuencia: bajo consumo/sin GPU), enlazado en índice MOC.
+- Cuidado sklearn 1.8: `LogisticRegression` ya NO acepta `multi_class` (se quitó).
+
 ## 6. Bitácora de sesión (ir actualizando)
 - **2026-06-24:** Decisión: empezar por la **Parte 2 (modelo)**. Completado el pipeline del modelo
   **end-to-end**: P2.1 (features) + P2.2 (XGBoost, métricas fuertes) + P2.3 (predict.py + FastAPI

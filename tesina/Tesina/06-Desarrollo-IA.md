@@ -54,6 +54,19 @@ que se mide con el arnés `ai/augment.py` + `ai/validate_robustness.py` (8 degra
 severidades). Esto enmarca al sistema como **prototipo**. Detalle y comparación dataset-vs-real en
 [[dataset-khan-hussain]] y en el notebook de memoria técnica.
 
+### Extracción en imágenes de baja calidad
+Para imágenes **imperfectas o de otro origen** se añadió `ai/robust_preprocess.py`, con tres
+herramientas: **(1)** evaluación objetiva de calidad (nitidez, ruido, inclinación, contraste);
+**(2)** pre-procesamiento robusto (recorte de documento → enderezado por Hough → realce CLAHE +
+denoise, reusando las capas N1–N3 de `ecg_inference.py`); y **(3)** un **extractor de traza
+genérico (layout-agnóstico)** que obtiene la señal 1D por centroide de píxeles oscuros aunque falle
+la detección del layout completo del dataset. Se validó descargando **ECG reales de la web**
+(`ai/download_web_ecg.py`, Wikimedia/licencias abiertas; incluido un escaneo histórico de 1912):
+el extractor genérico recupera la señal con **cobertura ≈ 95–100 %**. El pipeline físico completo
+(mV calibrados + 12 derivaciones) sigue dependiendo del layout del dataset → robustez total =
+escáner de documento + detección de layout (trabajo futuro). Capítulo 4c del notebook. Ver
+[[limitaciones-validez]].
+
 ## 6a.7 Limitaciones y validez
 ![[limitaciones-validez]]
 
