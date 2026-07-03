@@ -3,12 +3,12 @@ ECG Inference Service  (P2.3 - servicio FastAPI)
 ================================================
 
 Expone el nucleo de inferencia (predict.EcgPredictor) como microservicio HTTP,
-segun el CONTRATO del microservicio de IA (plan §6.3). Lo consume el backend
-Laravel: recibe la imagen, la reenvia aqui, persiste la prediccion.
+conforme al CONTRATO CONGELADO en `docs/api/ia-service.md` + `docs/api/ia-openapi.yaml`.
+Lo consume el backend Laravel: recibe la imagen, la reenvia aqui, persiste la prediccion.
 
 ENDPOINTS:
-  GET  /health           -> {"status":"ok","model_version":"1.0.0"}
-  POST /predict          -> multipart (campo "file": imagen) -> JSON del contrato
+  GET  /health    -> {"status":"ok","model_version":"1.0.0","model_loaded":true}
+  POST /predict   -> multipart (campo "image" + "study_id" opcional) -> JSON del contrato
 
 ARRANQUE LOCAL:
     uvicorn serve:app --host 0.0.0.0 --port 8000
@@ -17,6 +17,7 @@ ARRANQUE LOCAL:
 VARIABLES DE ENTORNO (opcionales):
     ECG_MODEL_PATH      (def outputs/model/model.pkl)
     ECG_BASELINE_PATH   (def outputs/model/baseline.json)
+    ECG_SERVICE_KEY     si se define, /predict exige el header X-Service-Key con ese valor.
 
 DEPENDENCIAS: fastapi, uvicorn[standard], python-multipart (+ las del modelo)
 """
@@ -27,7 +28,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, UploadFile
 from fastapi.responses import JSONResponse
 
 from predict import EcgPredictor
@@ -37,7 +38,8 @@ MAX_BYTES = 15 * 1024 * 1024  # 15 MB
 
 app = FastAPI(title="CardioDetect — Servicio de IA",
               version="1.0.0",
-              description="Clasificacion de ECG (HB/MI/Normal/PMI) + anomalias.")
+              description="Clasificacion de ECG (HB/MI/Normal/PMI) + anomalias. "
+                          "Contrato: docs/api/ia-service.md")
 
 _predictor: EcgPredictor | None = None
 
@@ -55,6 +57,14 @@ def get_predictor() -> EcgPredictor:
     return _predictor
 
 
+def _error(status: int, code: str, message: str, detail: str | None = None) -> JSONResponse:
+    """Cuerpo de error uniforme del contrato: {error, message, detail?}."""
+    body = {"error": code, "message": message}
+    if detail is not None:
+        body["detail"] = detail
+    return JSONResponse(status_code=status, content=body)
+
+
 @app.on_event("startup")
 def _warmup() -> None:
     # Falla rapido al arrancar si el modelo no esta disponible.
@@ -63,35 +73,57 @@ def _warmup() -> None:
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "model_version": get_predictor().model_version}
+    try:
+        version = get_predictor().model_version
+        loaded = True
+    except Exception:
+        version, loaded = None, False
+    return {"status": "ok" if loaded else "degraded",
+            "model_version": version, "model_loaded": loaded}
 
 
 @app.post("/predict")
-async def predict(file: UploadFile = File(...)) -> JSONResponse:
-    if file.content_type not in ALLOWED_TYPES:
-        raise HTTPException(
-            status_code=415,
-            detail=f"Tipo no soportado: {file.content_type}. "
-                   f"Usa JPG/PNG/BMP/TIFF.")
-    data = await file.read()
-    if len(data) > MAX_BYTES:
-        raise HTTPException(status_code=413, detail="Imagen demasiado grande (>15MB).")
+async def predict(image: UploadFile = File(...),
+                  study_id: str | None = Form(None),
+                  x_service_key: str | None = Header(default=None)):
+    # Autenticacion de servicio (opcional, gated por env)
+    expected = os.getenv("ECG_SERVICE_KEY")
+    if expected and x_service_key != expected:
+        return _error(401, "unauthorized", "X-Service-Key invalida o ausente.")
 
-    suffix = Path(file.filename or "ecg.jpg").suffix or ".jpg"
+    if image.content_type not in ALLOWED_TYPES:
+        return _error(415, "unsupported_media_type",
+                      f"Tipo no soportado: {image.content_type}. Usa JPG/PNG/BMP/TIFF.")
+    data = await image.read()
+    if not data:
+        return _error(400, "missing_image", "No se recibio ninguna imagen.")
+    if len(data) > MAX_BYTES:
+        return _error(413, "payload_too_large", "Imagen demasiado grande (>15MB).")
+
+    # Modelo cargado?
+    try:
+        predictor = get_predictor()
+    except Exception as e:
+        return _error(503, "model_not_loaded", "El modelo no esta disponible.", str(e))
+
+    suffix = Path(image.filename or "ecg.jpg").suffix or ".jpg"
     tmp_path = None
     try:
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
             tmp.write(data)
             tmp_path = Path(tmp.name)
-        result = get_predictor().predict(tmp_path)
+        result = predictor.predict(tmp_path)
+        # Compuerta de validez: si la senal no es un ECG plausible -> 422.
+        quality = result.get("quality", {})
+        if not quality.get("is_ecg", True):
+            reasons = ", ".join(quality.get("reasons", [])) or "senal no plausible"
+            return _error(422, "signal_not_detected",
+                          "La imagen no parece ser un ECG valido.", reasons)
         return JSONResponse(result)
-    except Exception as e:  # pipeline no detecto senal / imagen invalida
+    except Exception as e:  # el pipeline no pudo procesar la imagen
         # Mapea al diseno de error "12-estudio-ia-error" del frontend.
-        raise HTTPException(
-            status_code=422,
-            detail={"error": "no_signal_detected",
-                    "message": "No se pudo extraer la senal del ECG.",
-                    "reason": str(e)})
+        return _error(422, "signal_not_detected",
+                      "No se detecto la senal del ECG en la imagen.", str(e))
     finally:
         if tmp_path and tmp_path.exists():
             tmp_path.unlink(missing_ok=True)

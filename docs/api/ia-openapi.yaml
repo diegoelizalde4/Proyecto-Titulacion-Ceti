@@ -1,0 +1,250 @@
+openapi: 3.0.3
+info:
+  title: CardioDetect — Microservicio de IA
+  version: 1.0.0
+  description: >
+    Contrato HTTP del microservicio de IA (FastAPI) que clasifica una imagen de
+    ECG impreso en 4 clases (HB, MI, Normal, PMI) y localiza anomalías.
+    Lo consume el backend Laravel en la red interna; no se expone a clientes.
+    **Congelado en Sprint 0** — sincronizado con `serve.py`/`predict.py` y con
+    `ia-service.md`. Genera mocks con Prism/Stoplight a partir de este archivo.
+  contact:
+    name: Equipo CardioDetect — módulo IA (Diego Elizalde)
+
+servers:
+  - url: http://localhost:8000
+    description: Local (uvicorn serve:app)
+  - url: http://ia:8000
+    description: Red interna (Container Apps)
+
+tags:
+  - name: Salud
+  - name: Inferencia
+
+paths:
+  /health:
+    get:
+      tags: [Salud]
+      summary: Sonda de salud para orquestación
+      security: []
+      responses:
+        "200":
+          description: Servicio activo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+              example: { status: ok, model_version: "1.0.0", model_loaded: true }
+
+  /predict:
+    post:
+      tags: [Inferencia]
+      summary: Clasifica una imagen de ECG y devuelve el prediagnóstico
+      description: >
+        Recibe una imagen (multipart) y ejecuta el pipeline por capas
+        (detección de cuadriculado → calibración física → features clínicas →
+        XGBoost → localizador de anomalías por z-score). Stateless: no persiste nada.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: Foto del ECG impreso (JPG/PNG/BMP/TIFF, layout 3×4 + ritmo).
+                study_id:
+                  type: string
+                  description: Identificador para trazabilidad/log; el servicio NO lo persiste.
+      responses:
+        "200":
+          description: Predicción exitosa
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Prediction" }
+        "400":
+          description: Imagen ausente o vacía
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceError" }
+              example: { error: missing_image, message: "No se recibió ninguna imagen." }
+        "401":
+          description: X-Service-Key inválida o ausente (si la auth está habilitada)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceError" }
+        "413":
+          description: Imagen demasiado grande (> 15 MB)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceError" }
+        "415":
+          description: Tipo de archivo no soportado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceError" }
+        "422":
+          description: >
+            Imagen no procesable como ECG: (a) no decodificable, o (b) decodifica
+            pero la compuerta de calidad la marca como no-ECG (quality.is_ecg=false).
+            Mapea al diseño 12-estudio-ia-error.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceError" }
+              example:
+                error: signal_not_detected
+                message: "No se detectó la señal del ECG en la imagen."
+                detail: "no se pudo detectar el cuadriculado"
+        "503":
+          description: Modelo no cargado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceError" }
+
+components:
+  securitySchemes:
+    serviceKey:
+      type: apiKey
+      in: header
+      name: X-Service-Key
+      description: Clave de servicio (secreto en Key Vault). Opcional; activa si ECG_SERVICE_KEY está definida.
+
+  schemas:
+    Health:
+      type: object
+      required: [status, model_loaded]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        model_version: { type: string, nullable: true, example: "1.0.0" }
+        model_loaded: { type: boolean }
+
+    Prediction:
+      type: object
+      required: [model_version, predicted_class, confidence, anomalies, calibration, quality, processing_ms]
+      properties:
+        model_version:
+          type: string
+          example: "1.0.0"
+          description: SemVer del modelo; el backend lo persiste en la tabla predictions.
+        predicted_class:
+          type: string
+          enum: [HB, MI, Normal, PMI]
+          description: argmax de confidence.
+        confidence:
+          $ref: "#/components/schemas/Confidence"
+        anomalies:
+          type: array
+          items: { $ref: "#/components/schemas/Anomaly" }
+          description: Puede venir vacío (p. ej. Normal sin regiones marcadas).
+        calibration:
+          $ref: "#/components/schemas/Calibration"
+        quality:
+          $ref: "#/components/schemas/Quality"
+        processing_ms:
+          type: number
+          description: Latencia de procesamiento en milisegundos (RNF-05 < 5000).
+          example: 322.6
+      example:
+        model_version: "1.0.0"
+        predicted_class: MI
+        confidence: { MI: 0.594, HB: 0.313, Normal: 0.082, PMI: 0.011 }
+        anomalies:
+          - { lead: aVR, label: "Desnivel ST", z: -7.73, bbox: [400, 0, 400, 276] }
+          - { lead: V5, label: "Onda T anomala", z: 3.44, bbox: [1199, 276, 400, 462] }
+        calibration: { mm_per_s: 25, mm_per_mV: 10, sec_per_px: 0.00105, mv_per_px: 0.00265, ok: true }
+        quality: { is_ecg: true, score: 1.0, n_leads: 13, n_valid_leads: 13, median_ptp_mV: 1.16, calibration_ok: true, reasons: [] }
+        processing_ms: 322.6
+
+    Confidence:
+      type: object
+      description: Probabilidad por clase; las 4 claves presentes y suman ≈ 1.0.
+      required: [HB, MI, Normal, PMI]
+      properties:
+        HB: { type: number, minimum: 0, maximum: 1 }
+        MI: { type: number, minimum: 0, maximum: 1 }
+        Normal: { type: number, minimum: 0, maximum: 1 }
+        PMI: { type: number, minimum: 0, maximum: 1 }
+
+    Anomaly:
+      type: object
+      required: [lead, label, z]
+      properties:
+        lead:
+          type: string
+          description: Derivación afectada (I, II, III, aVR, aVL, aVF, V1–V6).
+          example: V1
+        label:
+          type: string
+          description: Descripción legible de la anomalía.
+          example: "Desnivel ST"
+        z:
+          type: number
+          description: z-score de la feature respecto a la población Normal (|z| ≥ umbral).
+          example: 3.44
+        bbox:
+          type: array
+          nullable: true
+          minItems: 4
+          maxItems: 4
+          items: { type: integer }
+          description: "[x, y, w, h] en píxeles sobre la imagen recibida; null si no hay celda."
+
+    Quality:
+      type: object
+      description: >
+        Compuerta de validez de la señal. Si `is_ecg=false`, el servicio devuelve
+        422 (signal_not_detected) en vez de una predicción; nunca aparece un bloque
+        con is_ecg=false dentro de un 200.
+      required: [is_ecg, score, n_valid_leads, reasons]
+      properties:
+        is_ecg:
+          type: boolean
+          description: true si la señal extraída es un ECG plausible.
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Puntaje continuo de calidad (1.0 = ECG limpio).
+        n_leads: { type: integer, description: Derivaciones con señal extraída. }
+        n_valid_leads: { type: integer, description: Derivaciones con amplitud fisiológica (PTP 0.15–8 mV). }
+        median_ptp_mV: { type: number, description: Mediana del rango pico-a-pico entre derivaciones. }
+        calibration_ok: { type: boolean, description: Informativo; true si se detectó el pulso patrón. }
+        reasons:
+          type: array
+          items:
+            type: string
+            enum: [no_leads_extracted, few_valid_leads, low_signal_amplitude]
+          description: Causas de rechazo (vacío si is_ecg=true).
+
+    Calibration:
+      type: object
+      required: [mm_per_s, mm_per_mV, ok]
+      properties:
+        mm_per_s: { type: number, example: 25 }
+        mm_per_mV: { type: number, example: 10 }
+        sec_per_px: { type: number, nullable: true }
+        mv_per_px: { type: number, nullable: true }
+        ok:
+          type: boolean
+          description: true si se detectó el pulso patrón; false si se usó fallback de rejilla.
+
+    ServiceError:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          description: Código estable del error.
+          enum: [missing_image, unauthorized, payload_too_large,
+                 unsupported_media_type, signal_not_detected, model_not_loaded]
+        message:
+          type: string
+          description: Mensaje legible.
+        detail:
+          type: string
+          description: Detalle técnico opcional (causa).
+
+security:
+  - serviceKey: []

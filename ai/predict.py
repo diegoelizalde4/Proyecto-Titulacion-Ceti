@@ -14,6 +14,7 @@ Salida (contrato):
     "confidence": {"MI":0.88, "HB":0.07, "PMI":0.04, "Normal":0.01},
     "anomalies": [{"lead":"V1","label":"Desnivel ST","z":3.4,"bbox":[x,y,w,h]}],
     "calibration": {"mm_per_s":25, "mm_per_mV":10, "ok": true},
+    "quality": {"is_ecg": true, "score": 1.0, "n_valid_leads": 13, "reasons": []},
     "processing_ms": 1840
   }
 
@@ -40,6 +41,7 @@ import numpy as np
 import pandas as pd
 
 import build_features as bf
+import signal_quality as sq
 from process_single_ecg import process_one
 
 # Features clinicas que vigila el localizador de anomalias y su etiqueta legible.
@@ -128,6 +130,10 @@ class EcgPredictor:
         scale = result.get("scale", {}) or {}
         cells = result.get("cells", {}) or {}
 
+        calibration_ok = not bool(scale.get("fallback", True))
+        # Compuerta de validez: ¿la señal extraída es un ECG plausible?
+        quality = sq.assess_quality(signals, calibration_ok=calibration_ok)
+
         feats = self._features_row(signals)
         X = pd.DataFrame([{c: feats.get(c, np.nan)
                            for c in self.feature_columns}])
@@ -146,8 +152,9 @@ class EcgPredictor:
                 "mm_per_mV": 10,
                 "sec_per_px": scale.get("sec_per_px"),
                 "mv_per_px": scale.get("mv_per_px"),
-                "ok": not bool(scale.get("fallback", True)),
+                "ok": calibration_ok,
             },
+            "quality": quality,
             "processing_ms": round((time.time() - t0) * 1000, 1),
         }
 

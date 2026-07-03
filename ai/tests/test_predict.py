@@ -33,8 +33,13 @@ def test_predict_cumple_contrato():
 
     # Estructura del contrato (plan §6.3)
     for key in ("model_version", "predicted_class", "confidence",
-                "anomalies", "calibration", "processing_ms"):
+                "anomalies", "calibration", "quality", "processing_ms"):
         assert key in result, f"falta '{key}' en la respuesta"
+
+    # Bloque de calidad/validez bien formado; una muestra real es un ECG
+    q = result["quality"]
+    assert {"is_ecg", "score", "n_valid_leads", "reasons"} <= set(q)
+    assert q["is_ecg"] is True
 
     # La clase predicha es una de las 4 validas
     assert result["predicted_class"] in {"HB", "MI", "Normal", "PMI"}
