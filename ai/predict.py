@@ -114,8 +114,15 @@ class EcgPredictor:
                     if cell is not None:
                         x0, y0, x1, y1 = cell
                         bbox = [int(x0), int(y0), int(x1 - x0), int(y1 - y0)]
-                    out.append({"lead": lead, "label": flabel,
-                                "z": round(float(z), 2), "bbox": bbox})
+                    out.append({
+                        "lead": lead, "label": flabel, "feature": fkey,
+                        "z": round(float(z), 2),
+                        "value": round(float(val), 4),
+                        "normal_mean": round(float(mean), 4),
+                        "normal_std": round(float(std), 4),
+                        "direction": "alta" if z > 0 else "baja",
+                        "bbox": bbox,
+                    })
         # mas anomalo primero
         out.sort(key=lambda a: abs(a["z"]), reverse=True)
         return out
@@ -142,11 +149,25 @@ class EcgPredictor:
         confidence = {self.classes[i]: round(float(proba[i]), 4)
                       for i in range(len(self.classes))}
 
+        anomalies = self._anomalies(feats, cells, z_thresh)
+        # Senal obtenida de las derivaciones anomalas + II de referencia (para graficar).
+        focus = list(dict.fromkeys([a["lead"] for a in anomalies] + ["II"]))
+        signals_out = {}
+        for lead in focus:
+            pts = signals.get(lead) or []
+            if not pts:
+                continue
+            signals_out[lead] = {
+                "t": [round(p["t_seg"], 3) for p in pts],
+                "v": [round(p["voltage_mV"], 4) for p in pts],
+            }
+
         return {
             "model_version": self.model_version,
             "predicted_class": self.classes[idx],
             "confidence": confidence,
-            "anomalies": self._anomalies(feats, cells, z_thresh),
+            "anomalies": anomalies,
+            "signals": signals_out,
             "calibration": {
                 "mm_per_s": 25,
                 "mm_per_mV": 10,

@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../api";
 import { ClassBadge } from "../components/ClassBadge";
+import { SignalChart } from "../components/SignalChart";
 
 const CLASSES = ["MI", "HB", "PMI", "Normal"];
+const LEAD_COLORS = ["#E5484D", "#F59E0B", "#2F6BED", "#7C3AED", "#0EA5E9"];
 
 export function Study() {
   const { id } = useParams();
@@ -11,16 +13,17 @@ export function Study() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [correctTo, setCorrectTo] = useState("Normal");
+  const [imgSize, setImgSize] = useState<{ w: number; h: number } | null>(null);
+  const [activeAnomaly, setActiveAnomaly] = useState(0);
+  const imgRef = useRef<HTMLImageElement>(null);
 
   function load() { api.study(id!).then(setStudy).catch(() => setError("No se pudo cargar el estudio.")); }
   useEffect(load, [id]);
 
   async function validate(action: string, corrected_class?: string) {
     setBusy(true); setError("");
-    try {
-      await api.validate(id!, { action, corrected_class });
-      load();
-    } catch (e: any) { setError(e.message); } finally { setBusy(false); }
+    try { await api.validate(id!, { action, corrected_class }); load(); }
+    catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
 
   if (error) return <div className="alert alert-error">{error}</div>;
@@ -28,27 +31,44 @@ export function Study() {
 
   const pred = study.prediction;
   const validated = study.status === "validado";
+  const anomalies: any[] = pred?.anomalies ?? [];
+  const hasFindings = anomalies.length > 0;
 
   return (
     <div>
       <h1>Estudio de ECG</h1>
       <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 16 }}>
-        {/* Imagen del ECG */}
+        {/* Imagen del ECG con overlay de anomalías */}
         <div className="card">
           <h3 style={{ marginTop: 0 }}>Trazado</h3>
-          <img src={study.image_url} alt="ECG"
-            style={{ width: "100%", borderRadius: 8, background: "#f0f0f0" }}
-            onError={(e) => ((e.target as HTMLImageElement).style.opacity = "0.3")} />
-          {pred?.anomalies?.length > 0 && (
-            <div style={{ marginTop: 12 }}>
-              <div className="label">Anomalías localizadas</div>
-              {pred.anomalies.map((a: any, i: number) => (
-                <div key={i} style={{ fontSize: 13, padding: "4px 0" }}>
-                  <b>{a.lead}</b> · {a.label} {a.z != null && <span className="muted">(z={a.z})</span>}
-                </div>
-              ))}
-            </div>
-          )}
+          <div style={{ position: "relative", lineHeight: 0 }}>
+            <img ref={imgRef} src={study.image_url} alt="ECG"
+              style={{ width: "100%", borderRadius: 8, background: "#f0f0f0" }}
+              onLoad={(e) => { const t = e.currentTarget; setImgSize({ w: t.naturalWidth, h: t.naturalHeight }); }}
+              onError={(e) => ((e.target as HTMLImageElement).style.opacity = "0.3")} />
+            {/* Cuadros que marcan DÓNDE está la anomalía */}
+            {imgSize && anomalies.map((a, i) => a.bbox && (
+              <div key={i}
+                onMouseEnter={() => setActiveAnomaly(i)}
+                title={`${a.lead} · ${a.label}`}
+                style={{
+                  position: "absolute",
+                  left: `${(a.bbox[0] / imgSize.w) * 100}%`,
+                  top: `${(a.bbox[1] / imgSize.h) * 100}%`,
+                  width: `${(a.bbox[2] / imgSize.w) * 100}%`,
+                  height: `${(a.bbox[3] / imgSize.h) * 100}%`,
+                  border: `2px solid ${i === activeAnomaly ? "var(--red)" : "rgba(229,72,77,0.6)"}`,
+                  borderRadius: 6, boxShadow: i === activeAnomaly ? "0 0 0 3px rgba(229,72,77,0.15)" : "none",
+                  cursor: "pointer",
+                }}>
+                <span style={{ position: "absolute", top: -18, left: -1, background: "var(--red)",
+                  color: "#fff", fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 4,
+                  whiteSpace: "nowrap", lineHeight: 1.4 }}>{a.lead} · {a.label}</span>
+              </div>
+            ))}
+          </div>
+          {hasFindings && <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+            Los recuadros señalan la derivación y la región donde la señal se aleja de lo normal.</p>}
         </div>
 
         {/* Prediagnóstico + HITL */}
@@ -63,17 +83,14 @@ export function Study() {
                   return (
                     <div key={c} style={{ marginBottom: 8 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                        <span>{c}</span><span className="muted">{v}%</span>
-                      </div>
+                        <span>{c}</span><span className="muted">{v}%</span></div>
                       <div style={{ height: 8, background: "#EEF2F8", borderRadius: 6 }}>
                         <div style={{ width: `${v}%`, height: 8, borderRadius: 6,
-                          background: c === pred.predicted_class ? "var(--blue)" : "#C7D2E5" }} />
-                      </div>
+                          background: c === pred.predicted_class ? "var(--blue)" : "#C7D2E5" }} /></div>
                     </div>
                   );
                 })}
-                <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
-                  Modelo v{pred.model_version}</div>
+                <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Modelo v{pred.model_version}</div>
               </>
             ) : <p className="muted">Sin predicción (estudio no procesado).</p>}
           </div>
@@ -103,6 +120,112 @@ export function Study() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* ===== Panel de análisis debajo de la imagen ===== */}
+      {pred && (
+        <AnalysisPanel pred={pred} anomalies={anomalies} active={activeAnomaly} setActive={setActiveAnomaly} />
+      )}
+    </div>
+  );
+}
+
+function AnalysisPanel({ pred, anomalies, active, setActive }:
+  { pred: any; anomalies: any[]; active: number; setActive: (i: number) => void }) {
+  const signals: Record<string, { t: number[]; v: number[] }> = pred.signals ?? {};
+  const q = pred.quality ?? {};
+  const anomalyLeads = Array.from(new Set(anomalies.map((a) => a.lead)));
+
+  if (anomalies.length === 0) {
+    return (
+      <div className="card" style={{ marginTop: 16, background: "var(--green-soft)" }}>
+        <b style={{ color: "var(--green)" }}>Sin hallazgos anómalos.</b>{" "}
+        <span className="muted">La señal se mantiene dentro del rango normal en todas las derivaciones.</span>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+      {/* 1) Dónde y qué es anómalo */}
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>¿Dónde y qué es anómalo?</h3>
+        {anomalies.map((a, i) => (
+          <div key={i} onMouseEnter={() => setActive(i)}
+            style={{ padding: 10, borderRadius: 10, marginBottom: 8, cursor: "pointer",
+              background: i === active ? "var(--red-soft)" : "#F7F9FC",
+              border: `1px solid ${i === active ? "var(--red)" : "#EAEFF7"}` }}>
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <b>{a.label} · derivación {a.lead}</b>
+              <span className="badge badge-MI">|z| = {Math.abs(a.z).toFixed(1)}</span>
+            </div>
+            {a.value != null && (
+              <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
+                Valor medido <b>{a.value} mV</b> (señal <b>{a.direction}</b>) vs. rango normal{" "}
+                {a.normal_mean} ± {a.normal_std} mV.
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* 4) Qué tan lejos de lo normal (estadísticas) */}
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>¿Qué tan lejos de lo normal?</h3>
+        <p className="muted" style={{ fontSize: 13, marginTop: -6 }}>
+          El <b>z-score</b> mide, en desviaciones estándar, cuánto se aleja cada rasgo de la población
+          <b> Normal</b>. |z| ≥ 3 se considera anómalo.</p>
+        {anomalies.map((a, i) => {
+          const z = Math.min(Math.abs(a.z), 8);
+          return (
+            <div key={i} style={{ marginBottom: 10 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
+                <span>{a.lead} · {a.feature ?? a.label}</span><span className="muted">|z| {Math.abs(a.z).toFixed(1)}</span>
+              </div>
+              <div style={{ position: "relative", height: 10, background: "#EEF2F8", borderRadius: 6 }}>
+                <div style={{ position: "absolute", left: `${(3 / 8) * 100}%`, top: -2, bottom: -2,
+                  width: 2, background: "var(--amber)" }} title="umbral |z|=3" />
+                <div style={{ width: `${(z / 8) * 100}%`, height: 10, borderRadius: 6, background: "var(--red)" }} />
+              </div>
+            </div>
+          );
+        })}
+        <div style={{ borderTop: "1px solid #EEF2F8", marginTop: 12, paddingTop: 10, fontSize: 13 }}>
+          <div className="muted">Calidad de la señal</div>
+          <div>Derivaciones válidas: <b>{q.n_valid_leads ?? "—"}{q.n_leads ? ` / ${q.n_leads}` : ""}</b></div>
+          {q.median_ptp_mV != null && <div>Amplitud pico-a-pico mediana: <b>{q.median_ptp_mV} mV</b></div>}
+          <div>Calibración por pulso patrón: <b>{q.calibration_ok ?? pred.calibration?.ok ? "sí" : "estimada"}</b></div>
+        </div>
+      </div>
+
+      {/* 2) Señales obtenidas */}
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>Señales obtenidas</h3>
+        <p className="muted" style={{ fontSize: 13, marginTop: -6 }}>
+          Señal digitalizada (mV vs s) de las derivaciones anómalas, con <b>II</b> como referencia.</p>
+        {anomalyLeads.map((lead, i) => signals[lead] && (
+          <div key={lead} style={{ marginBottom: 10 }}>
+            <SignalChart signal={signals[lead]} label={`Derivación ${lead} (anómala)`}
+              color={LEAD_COLORS[i % LEAD_COLORS.length]} />
+          </div>
+        ))}
+        {signals["II"] && <SignalChart signal={signals["II"]} label="Derivación II (referencia)" color="#16A34A" />}
+      </div>
+
+      {/* 3) Cómo se reconoce el patrón */}
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>¿Cómo se reconoce el patrón?</h3>
+        <ol style={{ paddingLeft: 18, fontSize: 13, lineHeight: 1.7 }}>
+          <li><b>Digitalización:</b> se detecta el cuadriculado y las 12 derivaciones, y con el pulso
+            de calibración se convierten los píxeles a <b>milivoltios y segundos reales</b>.</li>
+          <li><b>Extracción de rasgos:</b> por cada derivación se miden ~299 rasgos clínicos (amplitud R/S/T,
+            <b> desnivel ST</b>, frecuencia, variabilidad…).</li>
+          <li><b>Comparación con lo normal:</b> cada rasgo se compara con la población <b>Normal</b>
+            mediante su <b>z-score</b>; los que superan el umbral se marcan como anomalías (recuadros).</li>
+          <li><b>Clasificación:</b> el modelo <b>XGBoost</b> combina todos los rasgos y estima la
+            probabilidad de cada clase (MI, HB, PMI, Normal).</li>
+          <li><b>Decisión humana (HITL):</b> el médico revisa estos hallazgos y autoriza, corrige o deniega.</li>
+        </ol>
       </div>
     </div>
   );

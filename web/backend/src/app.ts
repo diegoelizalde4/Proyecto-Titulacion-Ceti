@@ -6,6 +6,7 @@ import { patientsRouter } from "./routes/patients.js";
 import { studiesRouter } from "./routes/studies.js";
 import { medicationsRouter } from "./routes/medications.js";
 import { prescriptionsRouter } from "./routes/prescriptions.js";
+import { meRouter } from "./routes/me.js";
 import { iaHealth } from "./services/iaClient.js";
 
 export function createApp() {
@@ -23,6 +24,7 @@ export function createApp() {
   app.use("/samples", express.static(samplesDir));
 
   app.use("/api", authRouter);
+  app.use("/api", meRouter);
   app.use("/api", patientsRouter);
   app.use("/api", studiesRouter);
   app.use("/api", medicationsRouter);

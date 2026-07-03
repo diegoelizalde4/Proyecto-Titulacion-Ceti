@@ -11,12 +11,19 @@ export const studiesRouter = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
 
 // POST /studies — sube imagen, orquesta la IA y persiste la predicción.
-studiesRouter.post("/studies", requireAuth, requireDoctor, upload.single("image"), async (req, res) => {
+// Médico: requiere patient_id. Paciente: usa su propio expediente vinculado.
+studiesRouter.post("/studies", requireAuth, upload.single("image"), async (req, res) => {
   if (!req.file) return res.status(422).json({ message: "Falta la imagen (campo 'image')." });
-  const patientId = req.body.patient_id;
-  const patient = store.patients.find((p) => p.id === patientId);
-  if (!patient || patient.doctor_id !== req.user!.id)
-    return res.status(422).json({ message: "patient_id inválido o sin acceso." });
+  let patient;
+  if (req.user!.role === "patient") {
+    patient = store.patientByUser(req.user!.id);
+    if (!patient) return res.status(422).json({ message: "Sin expediente vinculado." });
+  } else {
+    patient = store.patients.find((p) => p.id === req.body.patient_id);
+    if (!patient || patient.doctor_id !== req.user!.id)
+      return res.status(422).json({ message: "patient_id inválido o sin acceso." });
+  }
+  const patientId = patient.id;
 
   const study: Study = {
     id: randomUUID(), patient_id: patientId,
@@ -41,12 +48,14 @@ studiesRouter.post("/studies", requireAuth, requireDoctor, upload.single("image"
   res.status(201).json(study);
 });
 
-// GET /studies/:id — detalle con predicción y validación.
-studiesRouter.get("/studies/:id", requireAuth, requireDoctor, (req, res) => {
+// GET /studies/:id — detalle con predicción y validación (médico o paciente dueño).
+studiesRouter.get("/studies/:id", requireAuth, (req, res) => {
   const s = store.studies.find((x) => x.id === req.params.id);
   if (!s) return res.status(404).json({ message: "Estudio no encontrado." });
   const patient = store.patients.find((p) => p.id === s.patient_id);
-  if (patient?.doctor_id !== req.user!.id)
+  const isDoctor = req.user!.role === "doctor" && patient?.doctor_id === req.user!.id;
+  const isOwner = req.user!.role === "patient" && patient?.user_id === req.user!.id;
+  if (!isDoctor && !isOwner)
     return res.status(403).json({ message: "Sin acceso a este estudio." });
   res.json(s);
 });

@@ -48,6 +48,18 @@ Configurable con `SPECIAL_USER_*` (ver `backend/.env.example`).
 Ver [`README.md`](README.md). Local rápido: IA (`uvicorn serve:app --port 8000`) → backend
 (`IA_URL=http://localhost:8000 npm run dev` en `web/backend`) → frontend (`npm run dev` en `web/frontend`).
 
+## 4b. Explicabilidad en la pantalla de estudio (2026-07-03)
+La pantalla `Study.tsx` **localiza y explica** los hallazgos:
+- **Overlay sobre la imagen:** recuadros rojos con etiqueta (`lead · label`) posicionados con el
+  `bbox` de cada anomalía (px→% usando el tamaño natural de la imagen).
+- **Panel de análisis** debajo de la imagen (4 tarjetas): (1) *¿Dónde y qué es anómalo?* (valor medido
+  vs. rango normal `mean±std`, dirección); (2) *¿Qué tan lejos de lo normal?* (barras de **z-score** con
+  umbral |z|=3 + métricas de calidad); (3) *Señales obtenidas* (mini-gráficas SVG de las derivaciones
+  anómalas + II de referencia, componente `SignalChart.tsx`); (4) *¿Cómo se reconoce el patrón?* (5 pasos).
+- **IA:** `predict.py` ahora devuelve, además, `signals` (traza de las derivaciones anómalas + II) y
+  campos por anomalía (`feature, value, normal_mean, normal_std, direction`). Aditivo al contrato.
+  El backend (`iaClient.ts`, `types.ts`) los pasa; el estudio sembrado los trae sintéticos para la demo.
+
 ## 5. Pendientes / siguientes pasos
 1. **Desplegar en Azure** cuando lleguen credenciales (job `deploy` ya listo; completar `az containerapp up`).
 2. **PostgreSQL** en lugar del store en memoria (interfaz ya aislada en `store/memory.ts`).

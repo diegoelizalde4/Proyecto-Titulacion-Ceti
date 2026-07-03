@@ -17,6 +17,7 @@ export interface UserAuth extends User {
 export interface Patient {
   id: string;
   doctor_id: string;
+  user_id?: string; // usuario paciente vinculado (para la app móvil)
   full_name: string;
   record_number: string;
   age: number;
@@ -30,16 +31,24 @@ export interface Patient {
 export interface Anomaly {
   lead: string;
   label: string;
+  feature?: string;
   z?: number;
+  value?: number;
+  normal_mean?: number;
+  normal_std?: number;
+  direction?: "alta" | "baja";
   bbox: number[] | null;
 }
+
+export interface LeadSignal { t: number[]; v: number[]; }
 
 export interface Prediction {
   model_version: string;
   predicted_class: EcgClass;
   confidence: Record<string, number>;
   anomalies: Anomaly[];
-  quality?: { is_ecg: boolean; score: number; reasons: string[] };
+  signals?: Record<string, LeadSignal>;
+  quality?: { is_ecg: boolean; score: number; reasons: string[]; [k: string]: unknown };
 }
 
 export interface Validation {

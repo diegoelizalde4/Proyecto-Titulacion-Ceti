@@ -47,6 +47,7 @@ export async function predictEcg(
       predicted_class: b.predicted_class,
       confidence: b.confidence,
       anomalies: b.anomalies ?? [],
+      signals: b.signals ?? {},
       quality: b.quality,
     },
   };

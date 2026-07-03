@@ -14,4 +14,10 @@ export const config = {
     signaturePassword: process.env.SPECIAL_USER_SIGNATURE ?? "Firma2026!",
     fullName: process.env.SPECIAL_USER_NAME ?? "Dr. Diego Elizalde",
   },
+  // Usuario paciente (para la app móvil). Vinculado a un expediente sembrado.
+  patientUser: {
+    email: process.env.PATIENT_USER_EMAIL ?? "paciente@cardiodetect.local",
+    password: process.env.PATIENT_USER_PASSWORD ?? "Paciente2026!",
+    fullName: process.env.PATIENT_USER_NAME ?? "María López Hernández",
+  },
 };

@@ -40,7 +40,7 @@ actualizado: 2026-06-22
 ### Decisiones de arquitectura (ADR)
 - [[ADR-001-clasificador-xgboost]] · [[ADR-002-nube-azure]]
 - [[ADR-003-backend-laravel]] · [[ADR-004-contratos-primero]] · [[ADR-005-prioridad-recall]]
-- [[ADR-006-backend-node-referencia]]
+- [[ADR-006-backend-node-referencia]] · [[ADR-007-movil-expo-referencia]]
 
 ### Componentes
 - [[componente-ia]] · [[componente-backend]] · [[componente-web]] · [[componente-movil]]

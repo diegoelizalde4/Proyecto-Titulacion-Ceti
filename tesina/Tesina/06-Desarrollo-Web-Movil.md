@@ -33,18 +33,45 @@ El backend implementa receta estructurada (solo claves del Cuadro Básico, sin t
 electrónica simple** (segunda contraseña); la UI de receta/firma queda como ampliación a partir de los
 diseños `06-receta.svg` y `07-firma-modal.svg`.
 
+### Explicabilidad y localización del hallazgo
+Para que el médico **entienda** el prediagnóstico, la pantalla de estudio no solo dice la clase: sobre
+la imagen dibuja **recuadros** que marcan **en qué derivación y región** la señal se aleja de lo normal
+(usando el `bbox` de cada anomalía), y debajo abre un panel que explica **por qué**: el valor medido
+frente al **rango normal** (media ± desviación), el **z-score** (cuántas desviaciones se aleja de la
+población Normal, con umbral |z|=3), la **señal digitalizada** de las derivaciones anómalas (con II de
+referencia) y los **pasos del reconocimiento de patrones** (digitalización → rasgos → z-score →
+XGBoost → HITL). Es la materialización visual de la [[feature-engineering-clinico|ingeniería de rasgos]]
+y del localizador por z-score.
+
 ### Verificación visual
 Se capturaron con el preview: login (panel navy + tarjeta), panel con métricas y badges de clase,
-expediente, y la pantalla HITL con la predicción real y el estado "validado".
+expediente, y la pantalla HITL con la predicción real, el **overlay de anomalías** + panel explicativo,
+y el estado "validado".
 
-## 6c.2 Aplicación móvil para pacientes (Kotlin)
+## 6c.2 Aplicación móvil para pacientes (React Native / Expo)
 ![[componente-movil]]
 
+> **Nota de stack (ADR-007):** el plan definía **Kotlin/Android**, pero para poder **ejecutar y
+> verificar** la conexión con el backend en este entorno (sin JDK/Gradle/SDK) el prototipo se construyó
+> en **React Native + Expo (TypeScript)** — cross-platform y verificable. Ver [[ADR-007-movil-expo-referencia]].
+
 ### Arquitectura
-<!-- Jetpack Compose + tokens compartidos + reutilización del cliente de API de la web. -->
+App `mobile/expo-app/` (Expo SDK 57 + RN + TS). Navegación por estado con **tabs** inferiores
+(Inicio, Estudios, Recetas, Perfil), cliente de API (`src/api.ts`) contra el **mismo backend** que la
+web, y paleta de `mobile/diseno-figma` (consistente con la web). Consume el rol **paciente** del
+backend (`/me/profile`, `/me/studies`, `/me/prescriptions`).
 
 ### Captura y subida de ECG
-<!-- Cámara/galería, JPG/PNG. Lista de estudios y estados. Recetas y dietas. -->
+`expo-image-picker` selecciona la foto y la sube a `POST /studies` (sin `patient_id`: el backend usa
+el expediente vinculado al paciente). El paciente ve el prediagnóstico de la IA (clase + confianza +
+hallazgos) con la aclaración de que **debe confirmarlo su médico**, y sus recetas.
+
+### Verificación de la conexión con el backend
+Se ejecutó la app en web y se **verificó en vivo** la conexión: login del paciente
+(`POST /api/auth/login → 200`), carga de sus estudios (`GET /api/me/studies → 200`) y detalle del
+estudio con el prediagnóstico real. El flujo paciente tiene pruebas TDD en el backend
+(`tests/patient.test.ts`) y la app tiene pruebas Jest (cliente de API). CI job **mobile** en el
+pipeline. Ver [[tdd-bdd]] · [[cicd-despliegue]].
 
 ## 6c.3 Reutilización entre web y móvil
 <!-- Design tokens + cliente de API. Mitigación del cuello de botella (Roman, 2 frontends). -->
