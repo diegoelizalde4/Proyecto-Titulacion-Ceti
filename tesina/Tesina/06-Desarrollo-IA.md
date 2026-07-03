@@ -67,10 +67,13 @@ el extractor genérico recupera la señal con **cobertura ≈ 95–100 %**. El p
 escáner de documento + detección de layout (trabajo futuro). Capítulo 4c del notebook. Ver
 [[limitaciones-validez]].
 
-## 6a.7 Limitaciones y validez
+## 6a.7 Compuerta de validez de la señal
+![[compuerta-validez-senal]]
+
+## 6a.8 Limitaciones y validez
 ![[limitaciones-validez]]
 
-## 6a.8 Notebook de memoria técnica
+## 6a.9 Notebook de memoria técnica
 Todo el proceso (extracción capa-por-capa, brecha de dominio, EDA, validez/*shortcut learning*,
 evaluación a gran escala, prioridad de recall, interpretabilidad SHAP) está documentado y **ejecutado**
 en [`ai/notebooks/CardioDetect_Modelo_IA.ipynb`](../../ai/notebooks/CardioDetect_Modelo_IA.ipynb).

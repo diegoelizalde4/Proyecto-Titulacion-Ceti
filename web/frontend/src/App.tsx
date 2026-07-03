@@ -1,0 +1,29 @@
+import { Routes, Route, Navigate } from "react-router-dom";
+import { useAuth } from "./auth";
+import { Layout } from "./components/Layout";
+import { Login } from "./pages/Login";
+import { Dashboard } from "./pages/Dashboard";
+import { Patients } from "./pages/Patients";
+import { Record } from "./pages/Record";
+import { Study } from "./pages/Study";
+import type { ReactNode } from "react";
+
+function Protected({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div style={{ padding: 40 }}>Cargando…</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  return <Layout>{children}</Layout>;
+}
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/" element={<Protected><Dashboard /></Protected>} />
+      <Route path="/pacientes" element={<Protected><Patients /></Protected>} />
+      <Route path="/pacientes/:id" element={<Protected><Record /></Protected>} />
+      <Route path="/estudios/:id" element={<Protected><Study /></Protected>} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

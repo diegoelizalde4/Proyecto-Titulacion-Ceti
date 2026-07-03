@@ -1,0 +1,87 @@
+name: CI/CD — CardioDetect
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  # ---------- IA (Python) ----------
+  ia:
+    name: IA · pytest (TDD)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: ai } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+
+  # ---------- Backend (Node/Express) ----------
+  backend:
+    name: Backend · TDD (Vitest) + BDD (Cucumber)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web/backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20", cache: "npm", cache-dependency-path: web/backend/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test         # TDD
+      - run: npm run test:bdd     # BDD (Gherkin)
+
+  # ---------- Frontend (React) ----------
+  frontend:
+    name: Frontend · test + build
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web/frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20", cache: "npm", cache-dependency-path: web/frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+
+  # ---------- Build de imágenes Docker (verifica que compilan) ----------
+  docker-build:
+    name: Build imágenes Docker
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t cardiodetect-backend ./web/backend
+      - run: docker build -t cardiodetect-frontend ./web/frontend
+
+  # ---------- Despliegue a Azure (GATED — listo, no se ejecuta sin credenciales) ----------
+  deploy:
+    name: Deploy a Azure (manual / cuando haya credenciales)
+    runs-on: ubuntu-latest
+    needs: [ia, backend, frontend, docker-build]
+    # Solo corre en push a master Y si el secreto de Azure está configurado.
+    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar credenciales de Azure
+        id: creds
+        run: |
+          if [ -z "${{ secrets.AZURE_CREDENTIALS }}" ]; then
+            echo "have=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Sin AZURE_CREDENTIALS — se omite el despliegue (esperado hasta tener credenciales)."
+          else
+            echo "have=true" >> "$GITHUB_OUTPUT"
+          fi
+      # Los pasos reales de despliegue se activan cuando exista el secreto AZURE_CREDENTIALS.
+      - name: Azure login
+        if: steps.creds.outputs.have == 'true'
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - name: Desplegar (Container Apps)
+        if: steps.creds.outputs.have == 'true'
+        run: echo "TODO: az containerapp up para ia/backend/frontend (ver web/README.md §Azure)."

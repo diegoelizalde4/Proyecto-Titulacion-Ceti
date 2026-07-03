@@ -1,0 +1,98 @@
+// Tipos del dominio, alineados con docs/api/openapi.yaml
+export type EcgClass = "MI" | "HB" | "PMI" | "Normal";
+export type Role = "patient" | "doctor";
+
+export interface User {
+  id: string;
+  role: Role;
+  full_name: string;
+  email: string;
+}
+
+export interface UserAuth extends User {
+  passwordHash: string;
+  signatureHash: string; // segunda contraseña (firma NOM-024)
+}
+
+export interface Patient {
+  id: string;
+  doctor_id: string;
+  full_name: string;
+  record_number: string;
+  age: number;
+  sex: "M" | "F";
+  last_study_at: string | null;
+  last_result?: EcgClass;
+  background: string[];
+  allergies: string[];
+}
+
+export interface Anomaly {
+  lead: string;
+  label: string;
+  z?: number;
+  bbox: number[] | null;
+}
+
+export interface Prediction {
+  model_version: string;
+  predicted_class: EcgClass;
+  confidence: Record<string, number>;
+  anomalies: Anomaly[];
+  quality?: { is_ecg: boolean; score: number; reasons: string[] };
+}
+
+export interface Validation {
+  id: string;
+  doctor_id: string;
+  action: "authorize" | "deny" | "correct";
+  final_class: EcgClass;
+  note?: string;
+  validated_at: string;
+}
+
+export type StudyStatus = "procesando" | "prediagnosticado" | "validado" | "no_procesado";
+
+export interface Study {
+  id: string;
+  patient_id: string;
+  image_url: string;
+  status: StudyStatus;
+  created_at: string;
+  prediction?: Prediction | null;
+  validation?: Validation | null;
+}
+
+export interface Medication {
+  key: string;
+  name: string;
+  presentation: string;
+}
+
+export interface PrescriptionItem {
+  medication_key: string;
+  dose: string;
+  frequency: string;
+  route: string;
+  duration: string;
+}
+
+export interface Prescription {
+  id: string;
+  doctor_id: string;
+  patient_id: string;
+  study_id?: string | null;
+  general_instructions?: string;
+  diet_recommendations?: string;
+  items: PrescriptionItem[];
+  status: "draft" | "signed";
+  signed_at: string | null;
+  created_at: string;
+}
+
+export interface AuditEntry {
+  actor: string;
+  action: string;
+  entity: string;
+  at: string;
+}

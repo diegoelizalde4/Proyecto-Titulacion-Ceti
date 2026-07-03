@@ -1,0 +1,56 @@
+# Contexto de sesión — Plataforma Web (CardioDetect)
+
+> **Propósito:** handoff del componente web (backend + frontend) por si cortamos a media sesión.
+> Responsable: **Diego Elizalde** (construido como demo/referencia). Última actualización: **2026-07-02**.
+> Ver también: [`../ai/CONTEXTO-IA.md`](../ai/CONTEXTO-IA.md), [`README.md`](README.md),
+> [`../docs/api/openapi.yaml`](../docs/api/openapi.yaml).
+
+## 0. Qué se construyó y por qué
+Plataforma web completa **backend + frontend**, lista para desplegar en Azure (sin desplegar aún),
+con **entorno de pruebas local** que conecta la **IA real** (FastAPI) con la web, un **usuario especial**
+de acceso, **CI/CD** con pruebas **TDD y BDD**, y todo documentado.
+
+**Decisión de stack (clave):** el plan definía backend **Laravel (PHP)**, pero el entorno no tiene
+PHP/Composer. Con aprobación del usuario, el backend se construyó en **Node/Express/TypeScript
+implementando el MISMO contrato OpenAPI** (`docs/api/openapi.yaml`). Baca puede sustituirlo por
+Laravel detrás del mismo contrato sin tocar el frontend. Ver ADR-006 en la tesina.
+
+## 1. Estructura (`web/`)
+- **`backend/`** — Node/Express/TS. Store **en memoria** (demo; swap a PostgreSQL en prod). JWT + RBAC.
+  - `src/routes/` — auth, patients, studies, medications, prescriptions (todos los endpoints del contrato).
+  - `src/services/iaClient.ts` — **orquesta la IA**: reenvía la imagen a `POST {IA_URL}/predict`.
+  - `src/store/memory.ts` — **siembra el usuario especial** + pacientes + Cuadro Básico + 1 estudio.
+  - `tests/` — TDD (Vitest+supertest): `auth.test.ts`, `studies.test.ts` (IA mockeada). **9 pass**.
+  - `tests/bdd/` — BDD (Cucumber/Gherkin ES): `features/hitl.feature` + steps (importan `dist/`). **3 escenarios / 19 steps**.
+  - `Dockerfile` (multi-stage), `.env.example`, `cucumber.mjs`, `vitest.config.ts`.
+- **`frontend/`** — React + Vite + TS. Paleta extraída de `diseno-figma/*.svg` (`src/theme.css`).
+  - Páginas: `Login`, `Dashboard`, `Patients`, `Record` (expediente + subir ECG), `Study` (**HITL**).
+  - `src/api.ts` (cliente), `src/auth.tsx` (contexto JWT). TDD: `Login.test.tsx` (**3 pass**). Build OK (178 KB).
+  - `Dockerfile` (nginx) + `nginx.conf` (proxy `/api` y `/samples` → backend).
+- **`docker-compose.yml`** — IA + backend + frontend (el entorno local).
+- **`README.md`** — cómo levantar (Docker o 3 terminales), usuario especial, pruebas, notas Azure.
+- **`.github/workflows/ci.yml`** (en raíz) — jobs: IA pytest, backend TDD+BDD, frontend test+build,
+  docker-build, y **deploy a Azure GATED** (solo actúa con el secreto `AZURE_CREDENTIALS`).
+
+## 2. 🔐 Usuario especial (sembrado)
+`diego@cardiodetect.local` / `CardioDetect2026!` · contraseña de firma `Firma2026!` (rol doctor).
+Configurable con `SPECIAL_USER_*` (ver `backend/.env.example`).
+
+## 3. Verificado en esta sesión (funciona end-to-end)
+- Backend `/health` → `ia_connected: true` con la IA real levantada.
+- Login usuario especial → 200; panel con 3 pacientes + badges de clase.
+- **Subir ECG real por la web → backend → IA real → prediagnóstico MI 0.92** persistido.
+- Pantalla **HITL**: imagen, confianza por clase, anomalías (z-score), y Autorizar/Denegar/Corregir →
+  "Estudio validado" con clase final. **Verificado con capturas del preview.**
+- Pruebas: backend 9 TDD + 3 BDD; frontend 3 TDD. Frontend compila.
+
+## 4. Entorno / cómo correr
+Ver [`README.md`](README.md). Local rápido: IA (`uvicorn serve:app --port 8000`) → backend
+(`IA_URL=http://localhost:8000 npm run dev` en `web/backend`) → frontend (`npm run dev` en `web/frontend`).
+
+## 5. Pendientes / siguientes pasos
+1. **Desplegar en Azure** cuando lleguen credenciales (job `deploy` ya listo; completar `az containerapp up`).
+2. **PostgreSQL** en lugar del store en memoria (interfaz ya aislada en `store/memory.ts`).
+3. Completar pantallas faltantes de los diseños (receta/firma con más detalle, estados de error/carga/vacío).
+4. **Móvil (Kotlin)** — reutiliza el mismo contrato/cliente.
+5. Endurecer seguridad (rate limiting, Key Vault, refresh token store) antes de prod.

@@ -34,11 +34,13 @@ actualizado: 2026-06-22
 ### Conceptos
 - [[ecg]] · [[hitl]] · [[pipeline-por-capas]] · [[calibracion-fisica]]
 - [[feature-engineering-clinico]] · [[xgboost]] · [[onnx]] · [[dataset-khan-hussain]] · [[nom-024]]
-- [[limitaciones-validez]] · [[ml-vs-deep-learning]]
+- [[limitaciones-validez]] · [[ml-vs-deep-learning]] · [[compuerta-validez-senal]]
+- [[tdd-bdd]] · [[cicd-despliegue]]
 
 ### Decisiones de arquitectura (ADR)
 - [[ADR-001-clasificador-xgboost]] · [[ADR-002-nube-azure]]
 - [[ADR-003-backend-laravel]] · [[ADR-004-contratos-primero]] · [[ADR-005-prioridad-recall]]
+- [[ADR-006-backend-node-referencia]]
 
 ### Componentes
 - [[componente-ia]] · [[componente-backend]] · [[componente-web]] · [[componente-movil]]

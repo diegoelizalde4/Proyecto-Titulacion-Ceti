@@ -1,0 +1,55 @@
+/* Design tokens extraídos de los diseños (web/diseno-figma/*.svg). */
+:root {
+  --navy: #14233A;
+  --blue: #2F6BED;
+  --blue-soft: #EAF1FE;
+  --green: #16A34A;
+  --green-soft: #E7F7EE;
+  --red: #E5484D;
+  --red-soft: #FDECEC;
+  --amber: #F59E0B;
+  --amber-soft: #FFF6E6;
+  --bg: #F3F6FB;
+  --text: #14233A;
+  --text-2: #6A7A93;
+  --muted: #9AA8BC;
+  --white: #FFFFFF;
+  --radius: 12px;
+  --shadow: 0 2px 8px rgba(20, 35, 58, 0.06);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--text); }
+a { color: var(--blue); text-decoration: none; }
+
+.btn {
+  border: none; border-radius: 10px; padding: 11px 18px; font-size: 14px;
+  font-weight: 600; cursor: pointer; font-family: var(--font);
+}
+.btn-primary { background: var(--blue); color: var(--white); }
+.btn-primary:hover { background: #255fd6; }
+.btn-ghost { background: var(--white); color: var(--navy); border: 1px solid #E1E7F0; }
+.btn-green { background: var(--green); color: var(--white); }
+.btn-red { background: var(--red); color: var(--white); }
+.btn-amber { background: var(--amber); color: var(--white); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+.input {
+  width: 100%; padding: 11px 14px; border: 1px solid #DCE3EE; border-radius: 10px;
+  font-size: 14px; font-family: var(--font); background: var(--white);
+}
+.input:focus { outline: 2px solid var(--blue-soft); border-color: var(--blue); }
+.label { font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; display: block; }
+
+.badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.badge-MI { background: var(--red-soft); color: var(--red); }
+.badge-HB { background: var(--amber-soft); color: var(--b7791f, #B7791F); }
+.badge-PMI { background: var(--blue-soft); color: var(--blue); }
+.badge-Normal { background: var(--green-soft); color: var(--green); }
+
+.alert { padding: 12px 14px; border-radius: 10px; font-size: 14px; }
+.alert-error { background: var(--red-soft); color: var(--red); }
+.muted { color: var(--text-2); }
+h1, h2, h3 { color: var(--navy); }

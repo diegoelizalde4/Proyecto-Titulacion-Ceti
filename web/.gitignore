@@ -1,0 +1,7 @@
+# Dependencias y builds del backend/frontend (no se versionan)
+**/node_modules/
+**/dist/
+**/.env
+**/.env.local
+backend/dist/
+frontend/dist/

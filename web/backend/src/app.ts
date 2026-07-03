@@ -1,0 +1,33 @@
+import express from "express";
+import cors from "cors";
+import path from "node:path";
+import { authRouter } from "./routes/auth.js";
+import { patientsRouter } from "./routes/patients.js";
+import { studiesRouter } from "./routes/studies.js";
+import { medicationsRouter } from "./routes/medications.js";
+import { prescriptionsRouter } from "./routes/prescriptions.js";
+import { iaHealth } from "./services/iaClient.js";
+
+export function createApp() {
+  const app = express();
+  app.use(cors());
+  app.use(express.json({ limit: "2mb" }));
+
+  // Salud del backend + conectividad con la IA (para el entorno local).
+  app.get("/health", async (_req, res) => {
+    res.json({ status: "ok", ia_connected: await iaHealth() });
+  });
+
+  // Sirve imágenes de muestra (ECG del dataset) para la demo local.
+  const samplesDir = process.env.SAMPLES_DIR ?? path.resolve(process.cwd(), "../../ai/samples");
+  app.use("/samples", express.static(samplesDir));
+
+  app.use("/api", authRouter);
+  app.use("/api", patientsRouter);
+  app.use("/api", studiesRouter);
+  app.use("/api", medicationsRouter);
+  app.use("/api", prescriptionsRouter);
+
+  app.use((_req, res) => res.status(404).json({ message: "Ruta no encontrada." }));
+  return app;
+}

@@ -162,6 +162,44 @@ especialistas), `decisiones/ADR-005-prioridad-recall.md`, ampliado `conceptos/da
   ampliado `ADR-001` (consecuencia: bajo consumo/sin GPU), enlazado en índice MOC.
 - Cuidado sklearn 1.8: `LogisticRegression` ya NO acepta `multi_class` (se quitó).
 
+## 5f. Contrato `/predict` congelado — 2026-06-24 (5ª sesión)
+- **`docs/api/ia-openapi.yaml`** (NUEVO): spec OpenAPI 3.0.3 **machine-readable** del microservicio de
+  IA (mockable con Prism). Schemas: Health, Prediction, Confidence, Anomaly, Calibration, ServiceError.
+- **`docs/api/ia-service.md`** reconciliado con la implementación real (anomalías con `z`, error 422
+  `{error,message,detail}`, model.pkl en vez de ONNX, códigos 400/401/413/415/422/503).
+- **`serve.py` ahora CONFORMA al contrato**: campo `image` (antes `file`) + `study_id` opcional, auth
+  opcional `X-Service-Key` (env `ECG_SERVICE_KEY`), `/health` con `model_loaded`, cuerpos de error
+  uniformes (JSONResponse, sin el wrapper `detail` de FastAPI).
+- **`tests/test_serve.py`** (NUEVO, FastAPI TestClient): health, 200 contrato, 415, 422. Suite: **75 passed**.
+- **Hallazgo honesto:** el pipeline rara vez lanza 422 — una imagen válida sin ECG cae a calibración
+  fallback y devuelve 200 con baja confianza; el 422 se reserva a entradas no decodificables. Detección
+  fiable de "no es un ECG" = trabajo futuro (validez de entrada).
+
+## 5g. Compuerta de validez de señal (¿es un ECG?) — 2026-06-24 (6ª sesión)
+Mejora de IA + seguridad clínica: antes el servicio ante una imagen que NO es un ECG caía a fallback
+y devolvía 200 con predicción basura (gap de §5f). Ahora:
+- **`signal_quality.py`** (NUEVO): `assess_quality(signals, calibration_ok)` → bloque `quality`
+  `{is_ecg, score, n_leads, n_valid_leads, median_ptp_mV, calibration_ok, reasons}`.
+  Regla **calibrada con datos**: derivación válida si PTP ∈ [0.15, 8] mV; es ECG si n_valid ≥ 6 y
+  mediana PTP ≥ 0.30 mV. (Reales: n_valid 12-13, med_ptp 0.68-1.84; falsos: planos n_valid=0,
+  ruido med_ptp 0.19 → rechazados con >2× margen.) `calibration_ok` NO discrimina (queda informativo).
+- **`predict.py`**: añade bloque `quality` a la respuesta.
+- **`serve.py`**: si `quality.is_ecg=false` → **422 signal_not_detected** con las causas.
+- **Contrato actualizado**: `ia-openapi.yaml` (schema `Quality`, `quality` requerido en `Prediction`,
+  422 ampliado) + `ia-service.md`. YAML validado.
+- **Casos de prueba (reproducibles):** `tests/test_signal_quality.py` (6 unitarios) +
+  `tests/test_serve.py` (blanco→422, ruido→422, real→200 con quality) + `test_predict.py` (bloque quality).
+  Suite total: **84 passed**.
+- **Tesina:** nota `conceptos/compuerta-validez-senal.md` (con tabla de umbrales calibrados y casos de
+  prueba), enlazada en 06-Desarrollo-IA §6a.7 y el índice MOC.
+
+## 5h. Plataforma web + conexión IA↔web — 2026-07-02 (7ª sesión)
+Se construyó la **plataforma web** (`web/`): backend Node/Express/TS + frontend React, que **consume la
+IA** de este módulo vía `POST /predict`. Verificado end-to-end: subir un ECG desde la web → backend →
+IA real → *MI* 0.92 → validación HITL. La IA no cambió; se validó como microservicio consumible.
+Detalle y handoff en **[`../web/CONTEXTO-WEB.md`](../web/CONTEXTO-WEB.md)**. Para el entorno local, la IA
+se levanta con `uvicorn serve:app --port 8000` y el backend apunta con `IA_URL`.
+
 ## 6. Bitácora de sesión (ir actualizando)
 - **2026-06-24:** Decisión: empezar por la **Parte 2 (modelo)**. Completado el pipeline del modelo
   **end-to-end**: P2.1 (features) + P2.2 (XGBoost, métricas fuertes) + P2.3 (predict.py + FastAPI
@@ -178,5 +216,7 @@ especialistas), `decisiones/ADR-005-prioridad-recall.md`, ampliado `conceptos/da
 2. **Parte 1 — detección/escaneo de documento** (Android ML Kit Document Scanner on-device; respaldo
    OpenCV en Python). Recorta/endereza la foto del ECG.
 3. **Export ONNX** del clasificador (opcional, baja prioridad — ver §2).
-4. **Congelar el contrato `/predict`** en `docs/api/` para desbloquear a Baca (backend) y Roman (web).
-5. **Commitear** los scripts nuevos (los artefactos de `outputs/` van gitignored).
+4. ~~Congelar el contrato `/predict`~~ ✅ HECHO (§5f): `docs/api/ia-openapi.yaml` + `ia-service.md` +
+   `serve.py` conforme + tests. **Baca y Roman ya pueden mockear contra el OpenAPI.**
+5. ~~Detección de validez de entrada~~ ✅ HECHO (§5g): compuerta `signal_quality.py` → 422 para no-ECG.
+6. **Validar con fotos reales** (R-05) + **detección de layout** (para generalizar más allá del 3×4).
