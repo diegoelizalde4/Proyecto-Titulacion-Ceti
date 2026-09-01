@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="660" viewBox="0 0 1040 660" font-family="Inter, Arial, sans-serif">
+  <rect width="1040" height="660" fill="#F3F6FB"/>
+  <text x="520" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#14233A">Modelo de autenticación y firma — CardioDetect</text>
+  <defs>
+    <marker id="s" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#2F6BED"/></marker>
+    <marker id="sr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#E5484D"/></marker>
+  </defs>
+
+  <!-- ===== A. LOGIN ===== -->
+  <text x="30" y="72" font-size="15" font-weight="700" fill="#2F6BED">A · Inicio de sesión (médico y paciente)</text>
+
+  <rect x="30" y="88" width="180" height="96" rx="12" fill="#EAF1FE" stroke="#2F6BED"/>
+  <text x="120" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#14233A">Cliente</text>
+  <text x="120" y="142" text-anchor="middle" font-size="12" fill="#6A7A93">Web (médico) /</text>
+  <text x="120" y="158" text-anchor="middle" font-size="12" fill="#6A7A93">Móvil (paciente)</text>
+
+  <rect x="270" y="80" width="230" height="112" rx="12" fill="#2F6BED" stroke="#1D4FBF"/>
+  <text x="385" y="110" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">Azure Entra External ID</text>
+  <text x="385" y="132" text-anchor="middle" font-size="12" fill="#DCE7FF">1) Contraseña</text>
+  <text x="385" y="150" text-anchor="middle" font-size="12" fill="#DCE7FF">2) MFA obligatoria — TOTP</text>
+  <text x="385" y="168" text-anchor="middle" font-size="12" fill="#DCE7FF">(Google/MS Authenticator)</text>
+
+  <rect x="560" y="80" width="230" height="112" rx="12" fill="#0E7C86" stroke="#0B4F6C"/>
+  <text x="675" y="110" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">Backend / API</text>
+  <text x="675" y="132" text-anchor="middle" font-size="12" fill="#DFF3F5">Valida JWT de Entra (JWKS)</text>
+  <text x="675" y="150" text-anchor="middle" font-size="12" fill="#DFF3F5">RBAC: patient · doctor · admin</text>
+  <text x="675" y="168" text-anchor="middle" font-size="12" fill="#DFF3F5">Aislamiento por doctor_id</text>
+
+  <rect x="840" y="80" width="170" height="112" rx="12" fill="#FFFFFF" stroke="#E4EAF2"/>
+  <text x="925" y="112" text-anchor="middle" font-size="14" font-weight="700" fill="#14233A">Key Vault</text>
+  <text x="925" y="136" text-anchor="middle" font-size="11" fill="#6A7A93">Claves de cifrado,</text>
+  <text x="925" y="152" text-anchor="middle" font-size="11" fill="#6A7A93">secretos TOTP de firma,</text>
+  <text x="925" y="168" text-anchor="middle" font-size="11" fill="#6A7A93">X-Service-Key</text>
+
+  <g stroke="#2F6BED" stroke-width="2.5" fill="none">
+    <line x1="210" y1="130" x2="268" y2="130" marker-end="url(#s)"/>
+    <line x1="500" y1="136" x2="558" y2="136" marker-end="url(#s)"/>
+    <line x1="790" y1="136" x2="838" y2="136" marker-end="url(#s)"/>
+  </g>
+  <text x="239" y="120" text-anchor="middle" font-size="10" fill="#2F6BED">OIDC</text>
+  <text x="529" y="126" text-anchor="middle" font-size="10" fill="#2F6BED">token</text>
+
+  <line x1="10" y1="214" x2="1030" y2="214" stroke="#D8E0EA"/>
+
+  <!-- ===== B. FIRMA ===== -->
+  <text x="30" y="250" font-size="15" font-weight="700" fill="#E5484D">B · Firma de receta — autenticación reforzada (NOM-024)</text>
+
+  <rect x="30" y="266" width="200" height="110" rx="12" fill="#FDECEC" stroke="#E5484D"/>
+  <text x="130" y="296" text-anchor="middle" font-size="14" font-weight="700" fill="#14233A">Médico</text>
+  <text x="130" y="318" text-anchor="middle" font-size="12" fill="#6A7A93">Cédula profesional</text>
+  <text x="130" y="336" text-anchor="middle" font-size="12" fill="#16A34A" font-weight="700">verificada ✓</text>
+  <text x="130" y="358" text-anchor="middle" font-size="11" fill="#6A7A93">(requisito para firmar)</text>
+
+  <rect x="290" y="266" width="220" height="110" rx="12" fill="#FFF6E6" stroke="#F59E0B"/>
+  <text x="400" y="296" text-anchor="middle" font-size="14" font-weight="700" fill="#B7791F">TOTP de firma (dedicado)</text>
+  <text x="400" y="320" text-anchor="middle" font-size="12" fill="#B7791F">Re-ingresa el código del</text>
+  <text x="400" y="338" text-anchor="middle" font-size="12" fill="#B7791F">autenticador (step-up),</text>
+  <text x="400" y="356" text-anchor="middle" font-size="12" fill="#B7791F">independiente del de login</text>
+
+  <rect x="570" y="266" width="220" height="110" rx="12" fill="#0E7C86" stroke="#0B4F6C"/>
+  <text x="680" y="296" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">Backend valida</text>
+  <text x="680" y="320" text-anchor="middle" font-size="12" fill="#DFF3F5">secreto TOTP de firma</text>
+  <text x="680" y="338" text-anchor="middle" font-size="12" fill="#DFF3F5">+ gate cédula verificada</text>
+  <text x="680" y="356" text-anchor="middle" font-size="12" fill="#DFF3F5">+ bloqueo por intentos</text>
+
+  <rect x="850" y="266" width="160" height="110" rx="12" fill="#FFFFFF" stroke="#F59E0B"/>
+  <text x="930" y="296" text-anchor="middle" font-size="13" font-weight="700" fill="#14233A">audit_log</text>
+  <text x="930" y="318" text-anchor="middle" font-size="11" fill="#6A7A93">Firma = doctor +</text>
+  <text x="930" y="334" text-anchor="middle" font-size="11" fill="#6A7A93">cédula + hash receta</text>
+  <text x="930" y="350" text-anchor="middle" font-size="11" fill="#6A7A93">+ timestamp</text>
+  <text x="930" y="368" text-anchor="middle" font-size="11" font-weight="700" fill="#B7791F">No repudio</text>
+
+  <g stroke="#E5484D" stroke-width="2.5" fill="none">
+    <line x1="230" y1="321" x2="288" y2="321" marker-end="url(#sr)"/>
+    <line x1="510" y1="321" x2="568" y2="321" marker-end="url(#sr)"/>
+    <line x1="790" y1="321" x2="848" y2="321" marker-end="url(#sr)"/>
+  </g>
+
+  <!-- ===== C. ALTA / ADMIN ===== -->
+  <line x1="10" y1="404" x2="1030" y2="404" stroke="#D8E0EA"/>
+  <text x="30" y="440" font-size="15" font-weight="700" fill="#6A7A93">C · Alta del médico y verificación de cédula</text>
+
+  <rect x="30" y="456" width="200" height="84" rx="12" fill="#FFFFFF" stroke="#E4EAF2"/>
+  <text x="130" y="486" text-anchor="middle" font-size="13" font-weight="700" fill="#14233A">Médico captura cédula</text>
+  <text x="130" y="508" text-anchor="middle" font-size="12" fill="#6A7A93">estado: pendiente</text>
+
+  <rect x="310" y="456" width="220" height="84" rx="12" fill="#EAF1FE" stroke="#2F6BED"/>
+  <text x="420" y="486" text-anchor="middle" font-size="13" font-weight="700" fill="#14233A">Administrador verifica</text>
+  <text x="420" y="508" text-anchor="middle" font-size="12" fill="#6A7A93">(consulta RNP manual)</text>
+
+  <rect x="610" y="456" width="220" height="84" rx="12" fill="#E7F7EE" stroke="#16A34A"/>
+  <text x="720" y="486" text-anchor="middle" font-size="13" font-weight="700" fill="#14233A">Cédula verificada ✓</text>
+  <text x="720" y="508" text-anchor="middle" font-size="12" fill="#6A7A93">habilita firma de recetas</text>
+
+  <g stroke="#2F6BED" stroke-width="2.5" fill="none">
+    <line x1="230" y1="498" x2="308" y2="498" marker-end="url(#s)"/>
+    <line x1="530" y1="498" x2="608" y2="498" marker-end="url(#s)"/>
+  </g>
+
+  <rect x="30" y="576" width="980" height="64" rx="12" fill="#FFFFFF" stroke="#E4EAF2"/>
+  <text x="520" y="602" text-anchor="middle" font-size="13" font-weight="700" fill="#6A7A93">Controles transversales — grado Reforzado (NOM-024)</text>
+  <text x="520" y="624" text-anchor="middle" font-size="12" fill="#6A7A93">TLS 1.2+ · cifrado de datos sensibles ≥128 bits (Key Vault) · RBAC estricto · bitácora inmutable · rate limiting · OWASP Top 10 · IA en red interna</text>
+</svg>

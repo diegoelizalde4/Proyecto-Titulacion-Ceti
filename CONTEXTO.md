@@ -56,3 +56,27 @@ Layout fijo 3×4 + ritmo; estándar 25 mm/s y 10 mm/mV.
 - **No** es dispositivo médico certificado (COFEPRIS/FDA) — uso académico bajo HITL.
 - Recetas en cumplimiento **NOM-024-SSA3-2010** (firma electrónica simple, catálogos
   oficiales, cifrado ≥ 128 bits).
+
+## Seguridad (definida 2026-09-01)
+
+Grado objetivo: **Reforzado (orientado a NOM-024)**. Detalle y guía de configuración en
+[`docs/SEGURIDAD.md`](docs/SEGURIDAD.md).
+
+- **Login (médico y paciente):** modelo **híbrido** — identidad en **Azure Entra External ID**
+  con **MFA obligatoria por TOTP** (Google/MS Authenticator). El backend **valida** el JWT (no lo emite).
+- **Firma de recetas:** **TOTP de firma dedicado** e independiente del login; el médico
+  **re-ingresa el código** (step-up). Firma ligada a médico + cédula + hash de receta + timestamp
+  (no repudio) en bitácora inmutable.
+- **Cédula profesional:** **verificación manual por administrador** (nuevo rol `admin`); sin cédula
+  verificada no se puede firmar.
+- **Transversal:** TLS 1.2+, cifrado de datos sensibles ≥128 bits en **Key Vault**, RBAC estricto,
+  `audit_log` append-only, rate limiting, OWASP Top 10, IA en red interna.
+- **Nota:** *Google Authenticator no tiene API* — es TOTP (RFC 6238); solo se configura Azure Entra
+  (login) y una librería TOTP en el backend (firma). Cambios de contrato pendientes en `SEGURIDAD.md §6`.
+
+## Documentos entregables recientes
+
+- [`docs/prospectiva/`](docs/prospectiva/) — presentación (ODP) de análisis prospectivo de IA-ECG.
+- [`docs/proyecto-doc/`](docs/proyecto-doc/) — documento técnico (DOCX): enmaquetado, ingeniería,
+  arquitectura, tecnologías, base de datos, API y backend, con diagramas.
+- [`docs/SEGURIDAD.md`](docs/SEGURIDAD.md) — modelo de seguridad y guía de configuración del autenticador.

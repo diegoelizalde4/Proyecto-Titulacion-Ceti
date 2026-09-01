@@ -1,0 +1,131 @@
+<svg width="1440" height="1024" viewBox="0 0 1440 1024" fill="none" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Roboto, Arial, sans-serif">
+  <defs>
+    <pattern id="ecgGrid" width="14" height="14" patternUnits="userSpaceOnUse">
+      <rect width="14" height="14" fill="#FFFFFF"/>
+      <path d="M14 0 H0 V14" fill="none" stroke="#F7DCE0" stroke-width="1"/>
+    </pattern>
+    <pattern id="ecgGridBold" width="70" height="70" patternUnits="userSpaceOnUse">
+      <rect width="70" height="70" fill="url(#ecgGrid)"/>
+      <path d="M70 0 H0 V70" fill="none" stroke="#EEBAC2" stroke-width="1.4"/>
+    </pattern>
+  </defs>
+  <rect width="1440" height="1024" fill="#F3F6FB"/>
+
+  <!-- ============ SIDEBAR (Estudios activo) ============ -->
+  <g id="sidebar">
+    <rect x="0" y="0" width="240" height="1024" fill="#FFFFFF"/>
+    <line x1="240" y1="0" x2="240" y2="1024" stroke="#E4EAF2"/>
+    <g id="logo" transform="translate(28,30)">
+      <circle cx="18" cy="16" r="18" fill="#EAF1FE"/>
+      <path d="M18 26 C11 20 7 16 7 12 C7 9 9 7 12 7 C14 7 17 9 18 11 C19 9 22 7 24 7 C27 7 29 9 29 12 C29 16 25 20 18 26 Z" fill="#E5484D"/>
+      <text x="46" y="22" font-size="18" font-weight="700" fill="#14233A">CardioDetect</text>
+    </g>
+    <rect x="36" y="118" width="16" height="16" rx="3" fill="none" stroke="#6A7A93" stroke-width="1.8"/><line x1="44" y1="118" x2="44" y2="134" stroke="#6A7A93" stroke-width="1.8"/><line x1="36" y1="126" x2="52" y2="126" stroke="#6A7A93" stroke-width="1.8"/>
+    <text x="64" y="131" font-size="14.5" fill="#6A7A93">Panel</text>
+    <circle cx="40" cy="178" r="5" fill="none" stroke="#6A7A93" stroke-width="1.8"/><path d="M32 192 a8 6 0 0 1 16 0" fill="none" stroke="#6A7A93" stroke-width="1.8"/>
+    <text x="64" y="187" font-size="14.5" fill="#6A7A93">Pacientes</text>
+    <rect x="16" y="216" width="208" height="44" rx="12" fill="#EAF1FE"/>
+    <polyline points="33,232 41,232 45,224 50,240 54,232 49,232" fill="none" stroke="#2F6BED" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="64" y="237" font-size="14.5" font-weight="600" fill="#2F6BED">Estudios</text>
+    <rect x="34" y="272" width="16" height="20" rx="3" fill="none" stroke="#6A7A93" stroke-width="1.8"/><line x1="38" y1="278" x2="46" y2="278" stroke="#6A7A93" stroke-width="1.6"/><line x1="38" y1="283" x2="46" y2="283" stroke="#6A7A93" stroke-width="1.6"/>
+    <text x="64" y="288" font-size="14.5" fill="#6A7A93">Recetas</text>
+    <line x1="24" y1="930" x2="216" y2="930" stroke="#EEF2F7"/>
+    <circle cx="42" cy="968" r="16" fill="#EAF1FE"/><text x="42" y="973" text-anchor="middle" font-size="12" font-weight="700" fill="#2F6BED">JB</text>
+    <text x="68" y="964" font-size="13" font-weight="600" fill="#14233A">Dr. Jorge Baca</text><text x="68" y="981" font-size="11.5" fill="#9AA8BC">Cardiología</text>
+  </g>
+
+  <!-- ============ TOPBAR ============ -->
+  <g id="topbar">
+    <rect x="240" y="0" width="1200" height="72" fill="#FFFFFF"/>
+    <line x1="240" y1="72" x2="1440" y2="72" stroke="#E4EAF2"/>
+    <text x="280" y="46" font-size="13" fill="#9AA8BC">Pacientes  /  Roberto Gómez  /  <tspan font-weight="600" fill="#14233A">Estudio ECG · 02 jun 2026</tspan></text>
+    <circle cx="1356" cy="38" r="18" fill="#EAF1FE"/><text x="1356" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#2F6BED">JB</text>
+  </g>
+
+  <!-- ============ ECG VIEWER ============ -->
+  <g id="viewer">
+    <text x="280" y="104" font-size="18" font-weight="700" fill="#14233A">Electrocardiograma</text>
+    <rect x="700" y="86" width="38" height="26" rx="8" fill="#FFFFFF" stroke="#E4EAF2"/><text x="719" y="104" text-anchor="middle" font-size="15" fill="#6A7A93">−</text>
+    <rect x="744" y="86" width="38" height="26" rx="8" fill="#FFFFFF" stroke="#E4EAF2"/><text x="763" y="103" text-anchor="middle" font-size="15" fill="#6A7A93">+</text>
+    <rect x="800" y="86" width="100" height="26" rx="8" fill="#EAF1FE"/><text x="850" y="104" text-anchor="middle" font-size="12" font-weight="600" fill="#2F6BED">Anomalías ✓</text>
+
+    <rect x="280" y="124" width="620" height="700" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="296" y="140" width="588" height="600" rx="6" fill="url(#ecgGridBold)"/>
+
+    <!-- lead labels -->
+    <g font-size="12" font-weight="700" fill="#3A4A5A">
+      <text x="306" y="180">I</text><text x="452" y="180">aVR</text><text x="598" y="180">V1</text><text x="744" y="180">V4</text>
+      <text x="306" y="320">II</text><text x="452" y="320">aVL</text><text x="598" y="320">V2</text><text x="744" y="320">V5</text>
+      <text x="306" y="460">III</text><text x="452" y="460">aVF</text><text x="598" y="460">V3</text><text x="744" y="460">V6</text>
+      <text x="306" y="600">II (ritmo)</text>
+    </g>
+
+    <!-- traces -->
+    <g fill="none" stroke="#16324A" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+      <polyline points="300,230 320,230 326,222 332,230 350,230 356,234 360,206 366,250 372,230 392,230 398,222 404,230 444,230 460,230 466,222 472,230 490,230 496,234 500,206 506,250 512,230 532,230 538,222 544,230 590,230 606,230 612,222 618,230 636,230 642,234 646,206 652,250 658,230 678,230 684,222 690,230 736,230 752,230 758,222 764,230 782,230 788,234 792,206 798,250 804,230 824,230 830,222 836,230 878,230"/>
+      <polyline points="300,370 320,370 326,362 332,370 350,370 356,374 360,338 366,398 372,370 392,370 398,362 404,370 444,370 460,370 466,362 472,370 490,370 496,374 500,346 506,388 512,370 532,370 538,362 544,370 590,370 606,370 612,362 618,370 636,370 642,374 646,344 652,392 658,370 678,370 684,362 690,370 736,370 752,370 758,362 764,370 782,370 788,374 792,346 798,388 804,370 824,370 830,362 836,370 878,370"/>
+      <polyline points="300,510 320,510 326,502 332,510 350,510 356,514 360,484 366,540 372,510 392,510 398,502 404,510 444,510 460,510 466,502 472,510 490,510 496,514 500,486 506,532 512,510 532,510 538,502 544,510 590,510 606,510 612,502 618,510 636,510 642,514 646,486 652,532 658,510 678,510 684,502 690,510 736,510 752,510 758,502 764,510 782,510 788,514 792,486 798,532 804,510 824,510 830,502 836,510 878,510"/>
+      <polyline points="300,650 318,650 324,642 330,650 348,650 354,654 358,624 364,680 370,650 392,650 398,642 404,650 444,650 460,650 466,642 472,650 490,650 496,654 500,624 506,680 512,650 540,650 546,642 552,650 590,650 606,650 612,642 618,650 636,650 642,654 646,624 652,680 658,650 686,650 692,642 698,650 736,650 752,650 758,642 764,650 782,650 788,654 792,624 798,680 804,650 832,650 838,642 844,650 878,650"/>
+    </g>
+
+    <!-- anomaly highlights -->
+    <rect x="344" y="196" width="80" height="68" rx="6" fill="#E5484D" fill-opacity="0.10" stroke="#E5484D" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect x="344" y="180" width="118" height="16" rx="8" fill="#E5484D"/><text x="403" y="192" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">Elevación ST · V1</text>
+    <rect x="580" y="336" width="86" height="68" rx="6" fill="#E5484D" fill-opacity="0.10" stroke="#E5484D" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect x="580" y="320" width="104" height="16" rx="8" fill="#E5484D"/><text x="632" y="332" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">Onda Q patológica</text>
+
+    <!-- footer scale -->
+    <text x="306" y="772" font-size="11.5" fill="#9AA8BC">Escala: 25 mm/s · 10 mm/mV  ·  Calibración detectada: 1 mV = 200 ms</text>
+    <text x="884" y="772" text-anchor="end" font-size="11.5" fill="#9AA8BC">Ver imagen original</text>
+  </g>
+
+  <!-- ============ AI PANEL ============ -->
+  <g id="ai-panel">
+    <!-- prediction -->
+    <rect x="924" y="86" width="476" height="150" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="948" y="118" font-size="13" font-weight="700" fill="#9AA8BC">ANÁLISIS PRELIMINAR DE IA</text>
+    <rect x="1270" y="100" width="106" height="24" rx="12" fill="#FFF6E6"/><text x="1323" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#B7791F">Requiere revisión</text>
+    <circle cx="972" cy="170" r="26" fill="#FDECEC"/><polyline points="958,170 968,170 972,162 978,182 984,166 988,170 996,170" fill="none" stroke="#E5484D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1012" y="166" font-size="22" font-weight="700" fill="#14233A">Infarto de miocardio</text>
+    <text x="1012" y="190" font-size="13" fill="#6A7A93">Confianza del modelo: <tspan font-weight="700" fill="#E5484D">88%</tspan></text>
+    <text x="948" y="222" font-size="11.5" fill="#9AA8BC">Resultado generado por el modelo · No constituye diagnóstico definitivo.</text>
+
+    <!-- confidence -->
+    <rect x="924" y="248" width="476" height="200" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="948" y="282" font-size="14" font-weight="700" fill="#14233A">Confianza por clase</text>
+    <text x="948" y="316" font-size="13" fill="#14233A">Infarto de miocardio</text><text x="1376" y="316" text-anchor="end" font-size="13" font-weight="700" fill="#14233A">88%</text>
+    <rect x="948" y="324" width="428" height="8" rx="4" fill="#F3F6FB"/><rect x="948" y="324" width="377" height="8" rx="4" fill="#E5484D"/>
+    <text x="948" y="356" font-size="13" fill="#14233A">Latidos anormales</text><text x="1376" y="356" text-anchor="end" font-size="13" font-weight="700" fill="#14233A">7%</text>
+    <rect x="948" y="364" width="428" height="8" rx="4" fill="#F3F6FB"/><rect x="948" y="364" width="30" height="8" rx="4" fill="#F59E0B"/>
+    <text x="948" y="396" font-size="13" fill="#14233A">Historial de infarto</text><text x="1376" y="396" text-anchor="end" font-size="13" font-weight="700" fill="#14233A">4%</text>
+    <rect x="948" y="404" width="428" height="8" rx="4" fill="#F3F6FB"/><rect x="948" y="404" width="18" height="8" rx="4" fill="#9AA8BC"/>
+    <text x="948" y="436" font-size="13" fill="#14233A">Normal</text><text x="1376" y="436" text-anchor="end" font-size="13" font-weight="700" fill="#14233A">1%</text>
+    <rect x="948" y="424" width="0" height="0"/>
+
+    <!-- factores SHAP -->
+    <rect x="924" y="460" width="476" height="172" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="948" y="494" font-size="14" font-weight="700" fill="#14233A">Factores que más influyeron</text>
+    <text x="1376" y="494" text-anchor="end" font-size="11.5" fill="#9AA8BC">(SHAP)</text>
+    <text x="948" y="524" font-size="12.5" fill="#14233A">Elevación del segmento ST</text>
+    <rect x="1180" y="514" width="196" height="10" rx="5" fill="#F3F6FB"/><rect x="1180" y="514" width="180" height="10" rx="5" fill="#2F6BED"/>
+    <text x="948" y="556" font-size="12.5" fill="#14233A">Onda Q patológica</text>
+    <rect x="1180" y="546" width="196" height="10" rx="5" fill="#F3F6FB"/><rect x="1180" y="546" width="150" height="10" rx="5" fill="#2F6BED"/>
+    <text x="948" y="588" font-size="12.5" fill="#14233A">Amplitud R reducida (V2)</text>
+    <rect x="1180" y="578" width="196" height="10" rx="5" fill="#F3F6FB"/><rect x="1180" y="578" width="96" height="10" rx="5" fill="#2F6BED"/>
+    <text x="948" y="620" font-size="12.5" fill="#14233A">Intervalo QT</text>
+    <rect x="1180" y="610" width="196" height="10" rx="5" fill="#F3F6FB"/><rect x="1180" y="610" width="58" height="10" rx="5" fill="#9AABBE"/>
+
+    <!-- HITL actions -->
+    <rect x="924" y="644" width="476" height="180" rx="16" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <text x="948" y="678" font-size="14" font-weight="700" fill="#14233A">Validación del especialista</text>
+    <text x="948" y="700" font-size="12" fill="#6A7A93">Tú tienes la decisión final sobre este estudio.</text>
+    <rect x="948" y="714" width="428" height="48" rx="12" fill="#16A34A"/>
+    <path d="M972 738 l6 6 l11 -11" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1170" y="744" text-anchor="middle" font-size="14.5" font-weight="700" fill="#FFFFFF">Autorizar diagnóstico</text>
+    <rect x="948" y="772" width="208" height="44" rx="12" fill="#FFFFFF" stroke="#2F6BED" stroke-width="1.4"/><text x="1052" y="799" text-anchor="middle" font-size="13.5" font-weight="700" fill="#2F6BED">Corregir clasificación</text>
+    <rect x="1168" y="772" width="208" height="44" rx="12" fill="#FFFFFF" stroke="#E5484D" stroke-width="1.4"/><text x="1272" y="799" text-anchor="middle" font-size="13.5" font-weight="700" fill="#E5484D">Denegar</text>
+
+    <!-- audit footer -->
+    <text x="948" y="858" font-size="11.5" fill="#9AA8BC">La validación se registrará con tu usuario, fecha y hora en la bitácora de auditoría.</text>
+  </g>
+</svg>
