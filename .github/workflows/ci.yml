@@ -64,11 +64,26 @@ jobs:
   docker-build:
     name: Build imágenes Docker
     runs-on: ubuntu-latest
-    needs: [backend, frontend]
+    needs: [ia, backend, frontend]
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t cardiodetect-backend ./web/backend
       - run: docker build -t cardiodetect-frontend ./web/frontend
+      # La imagen de IA se construye aquí porque antes nadie la compilaba en CI:
+      # llevaba tiempo rota (le faltaba cv2) y sólo se descubrió al desplegar.
+      - run: docker build -t cardiodetect-ai ./ai
+      # Prueba de humo: el servicio debe arrancar y cargar el modelo. El arranque
+      # tarda ~20 s porque carga XGBoost y el baseline.
+      - name: Prueba de humo de la imagen de IA
+        run: |
+          docker run -d --name ia -p 8000:8000 cardiodetect-ai
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8000/health | grep -q '"model_loaded":true'; then
+              echo "IA lista"; docker rm -f ia; exit 0
+            fi
+            sleep 3
+          done
+          echo "La IA no respondió con el modelo cargado"; docker logs ia; exit 1
 
   # ---------- Despliegue a Azure (GATED — listo, no se ejecuta sin credenciales) ----------
   deploy:

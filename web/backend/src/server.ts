@@ -1,6 +1,10 @@
 import { createApp } from "./app.js";
 import { config } from "./config.js";
 import { initStore } from "./store/index.js";
+import { assertSafeConfig } from "./configCheck.js";
+
+// En producción, negarse a arrancar con secretos de desarrollo o CORS abierto.
+assertSafeConfig();
 
 // La persistencia se prepara ANTES de aceptar tráfico: si PostgreSQL no está
 // disponible o el esquema falla, es preferible no arrancar que servir a medias.

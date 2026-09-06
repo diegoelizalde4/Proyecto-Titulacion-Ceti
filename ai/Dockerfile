@@ -12,11 +12,17 @@ WORKDIR /app
 
 # Instalar dependencias primero (mejor cache de capas)
 COPY requirements.txt .
+# En el contenedor no hay entorno grafico, asi que se usa opencv-python-headless.
+# El orden importa: opencv-python y opencv-python-headless comparten el paquete
+# `cv2`, de modo que desinstalar el primero DESPUES de instalar el segundo borra
+# los archivos compartidos y deja la imagen sin cv2 (el servicio no arrancaba).
+# Por eso se desinstala antes, se reinstala headless y se comprueba el import.
 RUN pip install --no-cache-dir -r requirements.txt \
     && pip install --no-cache-dir "fastapi>=0.110" "uvicorn[standard]>=0.29" \
                                   "python-multipart>=0.0.9" \
-    && pip install --no-cache-dir opencv-python-headless \
-    && pip uninstall -y opencv-python || true
+    && pip uninstall -y opencv-python opencv-contrib-python \
+    && pip install --no-cache-dir --force-reinstall opencv-python-headless \
+    && python -c "import cv2; print('cv2 OK', cv2.__version__)"
 
 # Codigo del pipeline + servicio
 COPY *.py ./

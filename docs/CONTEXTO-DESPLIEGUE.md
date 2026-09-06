@@ -9,12 +9,18 @@
 ## 1. Resumen ejecutivo
 
 **¿Se puede desplegar en unos días?** Sí, pero **sólo como demo controlada con datos sintéticos**.
-Quedaban **6 bloqueantes** (§3); **2 ya están resueltos** y 4 siguen abiertos.
+Quedaban **6 bloqueantes** (§3); **4 ya están resueltos** y 2 siguen abiertos.
 
-**Avance (2026-09-06):** los dos bloqueantes que rompían el flujo clínico están **resueltos y
-verificados contra PostgreSQL real con la IA real**: P0-1 (la imagen del ECG no se guardaba) y P0-2
-(persistencia). El flujo completo —login → subir ECG → prediagnóstico → validar → recetar → firmar—
-funciona y **sobrevive al reinicio del proceso**. Quedan abiertos **P0-3, P0-4, P0-5 y P0-6**.
+**Avance (2026-09-06): 4 de 6 bloqueantes resueltos y verificados.** P0-1 (imagen del ECG), P0-2
+(persistencia PostgreSQL), P0-3 (artefacto del modelo) y P0-5 (secretos y CORS). El flujo completo
+—login → subir ECG → prediagnóstico → validar → recetar → firmar— funciona contra PostgreSQL real con
+la IA real y **sobrevive al reinicio del proceso**.
+
+Al construir la imagen de IA se descubrió que **nunca había funcionado** (le faltaba `cv2` por un
+orden incorrecto de instalación de OpenCV): un fallo que sólo habría aparecido al desplegar. Ya está
+corregido y el CI lo vigila.
+
+**Quedan abiertos: P0-4** (pasos de despliegue e IaC) y **P0-6** (UI de recetas y firma).
 
 **Recomendación:** usar **ECG reales sobre expedientes seudonimizados** (ver §7). El sistema no es un
 dispositivo médico certificado y hoy no implementa MFA, cifrado de datos sensibles ni auditoría
@@ -24,8 +30,8 @@ persistente, así que la identidad de pacientes reales no debe entrar al sistema
 
 | Componente | Estado | Listo para probar |
 |---|---|---|
-| IA (`ai/`) | Pipeline completo, 84 pruebas verdes | 🟡 sí, pero el artefacto del modelo no está en el repo |
-| Backend (`web/backend`) | Node/Express/TS (**decisión definitiva**), 19 pruebas + 3 BDD verdes | 🟢 imágenes y PostgreSQL verificados de punta a punta |
+| IA (`ai/`) | Pipeline completo, 84 pruebas verdes | 🟢 imagen Docker corregida y verificada; modelo versionado |
+| Backend (`web/backend`) | Node/Express/TS (**decisión definitiva**), 27 pruebas + 3 BDD verdes | 🟢 imágenes, PostgreSQL y configuración segura verificados |
 | Frontend (`web/frontend`) | Login, panel, pacientes, expediente, estudio/HITL | 🔴 falta UI de recetas y firma (en alcance de pruebas) |
 | Móvil | Prototipo Expo; scaffold Kotlin vacío | 🔴 en alcance; falta definir distribución |
 | Infraestructura | Dockerfiles listos; **sin IaC y sin pasos de deploy** | 🔴 |
@@ -94,14 +100,29 @@ PostgreSQL 16 con volumen y healthcheck.
 UUID propio con `user_id` opcional —un expediente puede existir antes de que el paciente tenga
 cuenta—, y el nombre vive en `users` en lugar de tablas `doctors`/`patients` separadas.
 
-### P0-3 · El modelo no está en el repositorio, pero el Dockerfile lo copia 🔴
+### P0-3 · El modelo no está en el repositorio, pero el Dockerfile lo copia — ✅ RESUELTO (2026-09-06)
 `ai/Dockerfile` hace `COPY outputs/model/model.pkl outputs/model/baseline.json`, y `ai/outputs/` está
 en `.gitignore`. **El build de la imagen de IA falla en un clon limpio o en CI.**
 
-- Artefactos locales: `model.pkl` (1.6 MB) y `baseline.json` (29 KB).
-- **Opciones:** (a) versionarlos —son pequeños—; (b) publicarlos como *release asset* y descargarlos
-  en el build; (c) montarlos como volumen. Hay que **elegir una y documentarla**.
-- Nota: el job `docker-build` del CI sólo construye backend y frontend, por eso no lo detecta.
+**Resuelto así:** se **versionan** `model.pkl` (1.6 MB) y `baseline.json` (29 KB) mediante excepciones
+en `.gitignore`. Frente a publicarlos como *release asset*, versionarlos hace el build reproducible en
+cualquier clon sin red ni credenciales y —lo que más importa para la defensa— fija el modelo exacto que
+produce las métricas documentadas. Ojo al orden de las reglas: la excepción debe ir **después** de
+`*.pkl`, porque en `.gitignore` gana la última que coincide.
+
+**Al construir la imagen apareció un fallo mayor:** la imagen de IA **nunca había funcionado**. El
+Dockerfile instalaba `opencv-python-headless` y **después** desinstalaba `opencv-python`; como ambos
+comparten el paquete `cv2`, esa desinstalación borraba los archivos compartidos y el servicio moría al
+arrancar con `ModuleNotFoundError: No module named 'cv2'`. Se corrigió el orden (desinstalar antes,
+reinstalar headless) y se añadió una comprobación `import cv2` en el propio build.
+
+**Verificado:** la imagen construye (`cv2 OK 5.0.0`), arranca con `model_loaded: true` y predice desde
+el contenedor (`MI` 0.9227 en 438 ms, 13 derivaciones válidas). La compuerta de validez devuelve 422
+tanto con una imagen en blanco como con bytes no decodificables, y el servicio sigue vivo.
+
+**Para que no se repita:** el job `docker-build` del CI ahora construye también la imagen de IA y hace
+una prueba de humo contra `/health` exigiendo `model_loaded: true`. Antes sólo construía backend y
+frontend, y por eso el fallo pasó desapercibido.
 
 ### P0-4 · No hay pasos de despliegue ni infraestructura como código 🔴
 El job `deploy` de `.github/workflows/ci.yml` termina en
@@ -111,15 +132,24 @@ El job `deploy` de `.github/workflows/ci.yml` termina en
 - **Arreglo mínimo:** desplegar a mano y **documentar los comandos exactos**. Ideal: completar el job
   o añadir IaC.
 
-### P0-5 · Secretos por defecto y CORS abierto 🔴
+### P0-5 · Secretos por defecto y CORS abierto — ✅ RESUELTO (2026-09-06)
 - `config.ts`: `JWT_SECRET` cae a `"dev-secret-cardiodetect-change-me"` si no se define.
 - `IA_SERVICE_KEY` por defecto es **cadena vacía** → el cliente **no envía** `X-Service-Key`, así que
   la IA queda sin autenticación si se expone.
 - `app.ts:14`: `app.use(cors())` → **cualquier origen** puede llamar a la API.
 - Las credenciales de demo (`diego@cardiodetect.local` / `CardioDetect2026!`, firma `Firma2026!`)
   están en el código y en la documentación.
-- **Arreglo:** definir todos los secretos por entorno, restringir CORS al dominio del frontend,
-  exigir `IA_SERVICE_KEY` y **cambiar las credenciales de demo** antes de exponer nada.
+**Resuelto así:** CORS se restringe a `CORS_ORIGINS` cuando está definido, y se añadió
+`src/configCheck.ts`, que en **producción impide arrancar** si el `JWT_SECRET` es el de desarrollo o
+mide menos de 32 caracteres, si falta `CORS_ORIGINS`, `IA_SERVICE_KEY` o `DATABASE_URL`, o si las
+credenciales siguen siendo las de demostración publicadas. Fuera de producción sólo avisa, para no
+estorbar el desarrollo local. Es preferible un despliegue que falla ruidosamente a uno que sirve datos
+clínicos con la puerta abierta.
+
+**Verificado:** con los valores por defecto y `NODE_ENV=production` el proceso aborta con código 1 y
+lista los 7 problemas; con la configuración completa arranca con normalidad. 8 pruebas nuevas
+(`tests/configCheck.test.ts`). También se reescribió `.env.example`, que describía Laravel, ONNX y
+puertos que ya no aplican (cierra además P1-7).
 
 ### P0-6 · La UI de recetas y firma no existe 🔴 *(era P1-4; sube por la decisión 3)*
 `web/frontend/src/api.ts` ya expone `medications`, `createPrescription` y `signPrescription`, pero
@@ -143,7 +173,7 @@ interfaz. Los diseños sí existen (`06-receta.svg`, `07-firma-modal.svg`, y sus
 | P1-11 | **Distribución de la app móvil** | Hay prototipo Expo y scaffold Kotlin vacío. Para que los evaluadores la usen hay que decidir vía: Expo Go (más rápido), *development build*, o APK. Además debe apuntar al backend desplegado, no a `localhost`. |
 | P1-12 | **Protocolo de pruebas** | Definir casos, resultado esperado y plantilla de registro, para que la evidencia sea presentable ante sinodales (ver §7). |
 | P1-6 | **Cobertura de frontend muy baja** | 3 pruebas, sólo `Login`. Las pantallas críticas (Estudio/HITL) no tienen pruebas. |
-| P1-7 | **`.env.example` de la raíz desactualizado** | Habla de Laravel (`APP_KEY`), `IA_SERVICE_URL`, puerto 8001 y `model.onnx`. El backend real usa `IA_URL`, puerto 8000 y `model.pkl`. Confunde a quien despliegue. |
+| ~~P1-7~~ | ~~`.env.example` desactualizado~~ — ✅ reescrito junto con P0-5. |
 | P1-8 | **R-05 sin cerrar** | El modelo **no se ha validado con fotos reales de celular**. Las métricas (CV 0.949 / holdout 0.978) provienen de un dataset "limpio". Si en las pruebas se suben fotos de móvil, el rendimiento puede caer y hay que interpretarlo con esa advertencia, no como un fallo del despliegue. |
 | P1-9 | **Sin observabilidad** | No hay Application Insights ni logging estructurado. Si algo falla en pruebas, no habrá trazas para diagnosticar. |
 | P1-10 | **Sin respaldos ni política de retención** | Nada definido para los datos de prueba. |
