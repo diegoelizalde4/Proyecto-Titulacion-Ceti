@@ -573,8 +573,8 @@ table(
          "Validación externa con fotos reales + escáner de documento (preprocesamiento)."],
         ["R-03", "Costo/latencia de la inferencia en la nube.",
          "IA sin estado + scale-to-zero; ML clásico en CPU (sin GPU)."],
-        ["R-06", "Ausencia de PHP en el entorno de desarrollo.",
-         "Backend de referencia en Node tras el MISMO contrato OpenAPI (ADR-006)."],
+        ["R-06", "Elegir una tecnología de backend ejecutable desde el día 1.",
+         "Node/Express/TS bajo el MISMO contrato OpenAPI; decisión reversible (ADR-006)."],
     ],
     widths=[1.5, 4.5, 5],
 )
@@ -729,7 +729,7 @@ table(
         ["**Plataforma web (médico)**", "Aloja el flujo HITL y la emisión de recetas; triaje y expediente.",
          "React · Vite · TypeScript", "HTTPS → API REST"],
         ["**Backend / API REST**", "Orquestador central: auth, estudios, validación, recetas, auditoría, cifrado.",
-         "Laravel (objetivo); demo en Node/Express/TS", "OpenAPI 3.0.3 (JWT)"],
+         "Node · Express · TypeScript", "OpenAPI 3.0.3 (JWT)"],
         ["**Microservicio de IA**", "Prediagnóstico a partir de la imagen; localización de anomalías.",
          "Python · FastAPI · XGBoost", "POST /predict (X-Service-Key)"],
         ["**Datos e infraestructura**", "Expedientes, imágenes y secretos.",
@@ -769,7 +769,7 @@ table(
         ["Entrega / borde", "Terminación TLS, balanceo, protección perimetral (WAF).",
          "Front Door / Application Gateway"],
         ["Orquestación (API)", "Autenticación, autorización, ruteo, coordinación del flujo.",
-         "API REST (Laravel)"],
+         "API REST (Node/Express)"],
         ["Dominio / servicios", "Reglas de negocio: estudios, HITL, recetas, auditoría, cifrado.",
          "Módulos del backend"],
         ["Inteligencia", "Inferencia y localización de anomalías.",
@@ -966,7 +966,7 @@ para("El mapeo de componentes a servicios administrados de Azure es el siguiente
 table(
     ["Servicio de Azure", "Componente", "Configuración / escala"],
     [
-        ["App Service", "Backend / API (Laravel)", "≥ 2 réplicas; autoescalado por CPU/cola"],
+        ["App Service", "Backend / API (Node/Express)", "≥ 2 réplicas; autoescalado por CPU/cola"],
         ["Container Apps", "Microservicio de IA (FastAPI)", "Scale-to-zero; escala por eventos (KEDA)"],
         ["Azure Functions", "IA por eventos (anomalías / errores)", "Event-driven; cobro por ejecución"],
         ["PostgreSQL Flexible Server", "Base de datos", "Tier ajustable; respaldos automáticos"],
@@ -1027,7 +1027,7 @@ table(
     ["Componente", "Lenguaje / Framework", "Pruebas", "Infraestructura"],
     [
         ["IA", "Python · FastAPI · XGBoost · neurokit2 · ONNX (futuro)", "pytest", "Docker → Container Apps"],
-        ["Backend", "Laravel (PHP) · objetivo; demo en Node/Express/TS", "PHPUnit / Vitest · Cucumber", "App Service"],
+        ["Backend", "Node · Express · TypeScript · zod", "Vitest · supertest · Cucumber", "App Service"],
         ["Web", "React · Vite · TypeScript", "Vitest · Playwright", "Nginx · Docker"],
         ["Móvil", "Kotlin · Jetpack Compose", "JUnit · Espresso", "Android"],
         ["Datos", "PostgreSQL · Blob · Key Vault", "—", "Azure"],
@@ -1057,13 +1057,35 @@ table(
     widths=[3.2, 7.8],
 )
 
-h2("4.3 Backend")
-para("El objetivo del proyecto es un backend en **Laravel (PHP) con PostgreSQL**. Como el entorno de "
-     "desarrollo no disponía de PHP/Composer, se construyó un **backend de referencia en "
-     "Node/Express/TypeScript** que implementa el **mismo contrato OpenAPI** y se verificó de extremo a "
-     "extremo con la IA real (ver ADR-006). Esta equivalencia por contrato permite sustituir un backend "
-     "por el otro sin afectar a los clientes. El backend de referencia usa dependencias mínimas y "
-     "auditables:")
+h2("4.3 Backend: elección de Node.js")
+para("El backend se implementa en **Node.js + Express + TypeScript**, sobre PostgreSQL. La decisión se "
+     "tomó en el Sprint 0 y quedó registrada como **ADR-006**. El plan inicial contemplaba Laravel (PHP); "
+     "se optó por Node por cinco razones concretas:")
+bullets([
+    "**Disponibilidad del entorno.** El equipo no disponía de una cadena PHP/Composer operativa, y sí de "
+    "Node. Elegir una tecnología que se puede ejecutar y verificar desde el primer día evitó construir a "
+    "ciegas contra un entorno inexistente.",
+    "**Un solo lenguaje en toda la superficie de aplicación.** El frontend web (React/TS), el prototipo "
+    "móvil (Expo/TS) y el backend comparten **TypeScript**. En un equipo de tres personas, esto reduce el "
+    "costo de cambio de contexto y permite **compartir los tipos del contrato** entre cliente y servidor.",
+    "**Tipado de extremo a extremo.** Las mismas interfaces describen la API en ambos lados, de modo que "
+    "un cambio de contrato rompe la compilación en lugar de fallar silenciosamente en ejecución.",
+    "**Superficie de dependencias mínima y auditable.** express, jsonwebtoken, multer y zod; el hash de "
+    "contraseñas usa la biblioteca estándar de Node (scrypt), sin dependencias criptográficas de "
+    "terceros. Menos dependencias significa menos vulnerabilidades que vigilar.",
+    "**Ajuste al patrón de despliegue.** Node 20 incorpora fetch, FormData y Blob nativos, lo que hace "
+    "trivial el reenvío multipart de la imagen al microservicio de IA sin añadir un cliente HTTP; y su "
+    "arranque rápido encaja con contenedores y autoescalado.",
+])
+para("**Contrapartida asumida.** Laravel habría aportado de serie ORM, migraciones, autenticación y "
+     "validación. Con Node esas piezas se construyen o se añaden explícitamente (zod para validación, una "
+     "capa de persistencia propia sobre PostgreSQL). Se acepta ese trabajo adicional a cambio de la "
+     "homogeneidad de lenguaje y de un entorno ejecutable desde el inicio.")
+para("**La decisión es reversible.** Como la integración es por contrato (OpenAPI), la elección no es una "
+     "vía sin retorno: cualquier implementación que respete el mismo contrato —incluida una en Laravel— "
+     "puede sustituir al backend sin tocar los clientes ni el microservicio de IA. El backend actual está "
+     "verificado de extremo a extremo con la IA real y cubierto por pruebas TDD y BDD.")
+para("Las dependencias del backend son deliberadamente pocas:")
 table(
     ["Dependencia", "Uso"],
     [
@@ -1105,10 +1127,10 @@ para("La automatización se apoya en **GitHub Actions** (CI/CD), **Docker** (emp
 
 h2("4.8 Decisiones clave")
 bullets([
-    "**Contrato único de API (ADR-006):** el plan define backend Laravel, pero el entorno de desarrollo "
-    "no tenía PHP/Composer; se construyó un backend demo en Node/Express/TypeScript que implementa el "
-    "MISMO contrato OpenAPI. Así puede sustituirse por Laravel detrás del mismo contrato sin tocar el "
-    "frontend.",
+    "**Backend en Node bajo contrato único (ADR-006):** se eligió Node/Express/TypeScript frente a "
+    "Laravel por disponibilidad del entorno, homogeneidad de lenguaje con web y móvil, y tipado de "
+    "extremo a extremo (§4.3). Al programar contra el contrato OpenAPI, la decisión es reversible sin "
+    "tocar a los clientes.",
     "**IA stateless + scale-to-zero:** el microservicio no persiste nada y escala a cero para ahorrar costo.",
     "**ML clásico en CPU en lugar de Deep Learning:** menor consumo de cómputo, sin GPU, latencia "
     "acotada (RNF-05) e interpretabilidad (ADR-001).",
@@ -1161,8 +1183,9 @@ para("Además, para probar la plataforma sin la cadena de herramientas completa,
 h2("4.11 Portabilidad e intercambiabilidad")
 para("Toda la selección tecnológica se apoya en dos ideas que dan libertad futura. La primera es la "
      "**contenerización**: cada componente es una imagen Docker que corre igual en local, en CI y en la "
-     "nube. La segunda es la **programación contra contratos**: el backend puede migrar de Node a Laravel, "
-     "la persistencia de memoria a PostgreSQL, y la IA exportarse a ONNX, sin que los clientes lo noten, "
+     "nube. La segunda es la **programación contra contratos**: el backend podría reimplementarse en "
+     "otra tecnología, la persistencia pasar de memoria a PostgreSQL, y la IA exportarse a ONNX, sin que "
+     "los clientes lo noten, "
      "porque las interfaces (OpenAPI, contrato /predict, esquema de datos) permanecen estables.")
 
 h2("4.12 Criterios de selección")
@@ -1225,8 +1248,8 @@ table(
 h2("4.16 Trabajo futuro tecnológico")
 para("El stack deja abiertas varias líneas de evolución sin comprometer la arquitectura actual: la "
      "exportación del clasificador a **ONNX** para inferencia portable; el **escáner de documento "
-     "on-device** en la app móvil para robustecer la captura de fotos reales; la migración del backend "
-     "de referencia a **Laravel** detrás del mismo contrato; y la incorporación de **Azure Functions** "
+     "on-device** en la app móvil para robustecer la captura de fotos reales; el endurecimiento del "
+     "backend (persistencia PostgreSQL, MFA, límites de tasa); y la incorporación de **Azure Functions** "
      "para las cargas de IA dirigidas por eventos. Todas son sustituciones o adiciones que respetan los "
      "contratos congelados, por lo que pueden abordarse de forma incremental.")
 
@@ -1485,7 +1508,7 @@ code('''// Respuesta de POST /auth/login
 }''')
 para("En el modelo objetivo de seguridad (ver capítulo de Backend), el login se delega a un proveedor de "
      "identidad (Azure Entra External ID) con MFA obligatoria, y el backend **valida** el token en lugar "
-     "de emitirlo; el backend de referencia emite su propio JWT para el entorno de demostración.")
+     "de emitirlo; el backend actual emite su propio JWT mientras no se integra el proveedor de identidad.")
 
 image("diag-api.png", 16.6, "Mapa de la API: endpoints agrupados por dominio y códigos de respuesta con significado.")
 
@@ -1686,10 +1709,10 @@ para("Este capítulo describe el backend en profundidad: sus responsabilidades, 
      "los contratos que implementa, la autenticación y el control de acceso, cada uno de sus dominios de "
      "endpoints, sus conexiones con la IA, la base de datos y el almacenamiento, su modelo de seguridad "
      "completo (alineado con la NOM-024), su manejo de errores y auditoría, y su estado de "
-     "implementación y ruta a producción. El objetivo del proyecto es un backend en **Laravel (PHP) con "
-     "PostgreSQL**; como referencia funcional se construyó un backend equivalente en "
-     "**Node/Express/TypeScript** que implementa el mismo contrato OpenAPI y que ilustra, con código "
-     "real, las decisiones que aquí se documentan.")
+     "implementación y ruta a producción. El backend está implementado en "
+     "**Node.js + Express + TypeScript** sobre PostgreSQL —decisión justificada en §4.3 y registrada en "
+     "ADR-006— e implementa el contrato OpenAPI congelado. Todo el código que se muestra en este "
+     "capítulo es el del sistema real.")
 
 h2("7.1 Responsabilidades del backend")
 bullets([
@@ -1820,7 +1843,7 @@ para("El backend está atado a dos contratos congelados: **hacia arriba** implem
      "tipos y su persistencia reflejan las mismas entidades, claves y reglas de integridad.")
 
 h2("7.6 Autenticación: JWT")
-para("En el backend de referencia, el login valida las credenciales y emite dos tokens: un **access "
+para("En la implementación actual, el login valida las credenciales y emite dos tokens: un **access "
      "token** de vida corta (15 min por defecto) y un **refresh token** de vida larga. Ambos son JWT "
      "firmados que incluyen el sujeto (id), el rol y el tipo de token, de modo que un refresh token no "
      "puede usarse como token de acceso:")
@@ -2007,7 +2030,7 @@ if (invalid.length)
 const rx = { id: randomUUID(), doctor_id: req.user!.id, patient_id: data.patient_id,
   items: data.items, status: "draft", signed_at: null, created_at: new Date().toISOString() };
 store.prescriptions.push(rx);''')
-para("POST /prescriptions/{id}/sign firma la receta: en el backend de referencia exige una **segunda "
+para("POST /prescriptions/{id}/sign firma la receta: hoy exige una **segunda "
      "credencial** (contraseña de firma, distinta de la de acceso) y cambia el estado a signed:")
 code('''prescriptionsRouter.post("/prescriptions/:id/sign", requireAuth, requireDoctor, (req, res) => {
   const rx = store.prescriptions.find((r) => r.id === req.params.id);
@@ -2067,8 +2090,8 @@ code('''export async function iaHealth(): Promise<boolean> {
 }''')
 
 h2("7.11 Conexión con la base de datos")
-para("La persistencia se abstrae tras una interfaz de almacenamiento (store). El backend de referencia "
-     "usa una implementación **en memoria** para la demostración local, que se siembra con un usuario "
+para("La persistencia se abstrae tras una interfaz de almacenamiento (store). Hoy existe una "
+     "implementación **en memoria** para el entorno local, que se siembra con un usuario "
      "médico especial, pacientes de ejemplo, un estudio ya prediagnosticado (para probar el HITL) y un "
      "subconjunto del Cuadro Básico. En producción esta interfaz se sustituye por **PostgreSQL** "
      "implementando el esquema de docs/db/schema.sql, sin cambiar la lógica de las rutas:")
@@ -2086,9 +2109,9 @@ code('''class Store {
   patientsOf(doctorId) { return this.patients.filter((p) => p.doctor_id === doctorId); }
   patientByUser(userId) { return this.patients.find((p) => p.user_id === userId); }
 }''')
-para("La separación entre la lógica de dominio y la persistencia es lo que permite que Laravel + "
-     "PostgreSQL sustituya al backend de referencia detrás del mismo contrato, sin afectar al frontend "
-     "ni a la IA.")
+para("La separación entre la lógica de dominio y la persistencia es lo que permite sustituir el "
+     "almacén en memoria por PostgreSQL sin tocar las rutas, y —si algún día hiciera falta— reimplementar "
+     "el backend completo detrás del mismo contrato, sin afectar al frontend ni a la IA.")
 
 para("Para la demostración, el almacén se **siembra** con un médico especial, pacientes de ejemplo, el "
      "Cuadro Básico y un estudio ya prediagnosticado que permite probar el HITL sin depender de la IA:")
@@ -2316,8 +2339,8 @@ code('''CREATE TABLE studies (
     created_at     TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_studies_patient ON studies(patient_id, created_at DESC);''')
-para("La equivalencia por contrato garantiza que este cambio de persistencia (de memoria a PostgreSQL, o "
-     "de Node a Laravel) sea transparente para los clientes: mismas rutas, mismas formas de respuesta, "
+para("La equivalencia por contrato garantiza que este cambio de persistencia (de memoria a PostgreSQL) "
+     "sea transparente para los clientes: mismas rutas, mismas formas de respuesta, "
      "mismas reglas.")
 
 h2("7.24 Ejemplo de flujo completo")
@@ -2336,19 +2359,20 @@ curl -s -X POST $API/api/studies/$SID/validate -H "Authorization: Bearer $TOKEN"
   -H "Content-Type: application/json" -d '{"action":"authorize"}' ''')
 
 h2("7.25 Estado de implementación")
-para("El objetivo es **Laravel (PHP) + PostgreSQL**. Como referencia funcional se construyó un backend "
-     "en **Node/Express/TypeScript** que implementa el mismo contrato OpenAPI y se verificó de extremo a "
-     "extremo con la IA real: subir un ECG desde la web → backend → IA → prediagnóstico (por ejemplo, MI "
-     "0.92) persistido → validación HITL. Cuenta con pruebas TDD (Vitest/supertest) y BDD "
-     "(Cucumber/Gherkin) y con un entorno local por docker-compose.")
+para("El backend está implementado en **Node/Express/TypeScript**, implementa el contrato OpenAPI y se "
+     "verificó de extremo a extremo con la IA real: subir un ECG desde la web → backend → IA → "
+     "prediagnóstico (por ejemplo, MI 0.92) → validación HITL. Cuenta con pruebas TDD (Vitest/supertest) "
+     "y BDD (Cucumber/Gherkin) y con un entorno local por docker-compose. **Pendiente para producción:** "
+     "sustituir el almacén en memoria por PostgreSQL y persistir la imagen del ECG en Blob Storage.")
 
 h2("7.26 Ruta a producción")
-para("Laravel podrá sustituir al backend de referencia detrás del mismo contrato, sin afectar al "
-     "frontend ni a la IA: implementará las migraciones del esquema de datos, el ruteo por dominio, la "
-     "validación del JWT de Entra, los módulos de enrolamiento/validación del TOTP de firma, el gate de "
-     "cédula y la verificación por administrador. Los cambios que esto implica sobre los contratos "
-     "congelados (por ejemplo, sustituir la contraseña de firma por signature_totp, o añadir el rol admin "
-     "y el 423) se gestionan por control de cambios antes de aplicarse.")
+para("El camino a producción del backend actual consiste en endurecerlo, no en reescribirlo: aplicar "
+     "las **migraciones del esquema** sobre PostgreSQL, **persistir las imágenes** en Blob Storage con "
+     "acceso firmado, sustituir el login propio por la **validación del JWT de Entra**, añadir los "
+     "módulos de enrolamiento y validación del **TOTP de firma**, el **gate de cédula** y la verificación "
+     "por administrador, e incorporar límites de tasa y cabeceras de seguridad. Los cambios que esto "
+     "implica sobre los contratos congelados (sustituir la contraseña de firma por signature_totp, añadir "
+     "el rol admin y el 423) se gestionan por control de cambios antes de aplicarse.")
 
 # =====================================================================
 # 8. MODELO DE IA
@@ -3150,7 +3174,7 @@ para("La integración evoluciona sin romper a los consumidores gracias al versio
      "versión de la API y la del modelo de IA (model_version, persistida en cada predicción) viajan en "
      "las respuestas. Los cambios sobre los contratos congelados se gestionan por control de cambios, de "
      "modo que un ajuste se comunica y versiona antes de afectar a quien integra. Así, el sistema puede "
-     "sustituir piezas —el backend de Node a Laravel, la persistencia de memoria a PostgreSQL— "
+     "sustituir piezas —la persistencia de memoria a PostgreSQL, o el backend por otra implementación— "
      "manteniendo intacta la integración.")
 
 # =====================================================================
@@ -3215,7 +3239,7 @@ para("La autorización distingue tres roles —**patient**, **doctor** y **admin
      "y autorización a nivel de recurso. El rol admin gobierna la verificación de cédulas.")
 
 h2("11.6 Implementación de referencia (login)")
-para("Para poder ejecutar y verificar el sistema sin el tenant de Entra, el backend de referencia "
+para("Para poder ejecutar y verificar el sistema sin el tenant de Entra, el backend "
      "implementa un login propio equivalente en estructura: valida credenciales y emite un **JWT de "
      "acceso** (corto) y uno de **refresco** (largo), ambos firmados y con el rol y el tipo de token. "
      "Esta implementación ilustra la mecánica que en producción realiza Entra:")
@@ -3370,7 +3394,7 @@ code('''it("muestra error si las credenciales son inválidas", async () => {
 });''')
 
 h2("11.17 Estado de implementación y ruta")
-para("El backend de referencia implementa hoy un login propio con JWT + scrypt, RBAC paciente/médico, "
+para("El backend implementa hoy un login propio con JWT + scrypt, RBAC paciente/médico, "
      "refresh y firma con segunda credencial, todo verificado con pruebas. La **ruta a producción** "
      "sustituye el login propio por el flujo OIDC de **Entra con MFA**, cambia la contraseña de firma por "
      "**signature_totp**, y añade el rol admin, el gate de cédula y el 423. Estos cambios sobre los "
