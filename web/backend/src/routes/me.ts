@@ -1,12 +1,13 @@
 import { Router } from "express";
-import { store } from "../store/memory.js";
+import { store } from "../store/index.js";
 import { requireAuth } from "../middleware/auth.js";
+import { serializeStudy } from "../services/studies.js";
 
 export const meRouter = Router();
 
 // Expediente resumido del paciente autenticado (para la app móvil).
-meRouter.get("/me/profile", requireAuth, (req, res) => {
-  const p = store.patientByUser(req.user!.id);
+meRouter.get("/me/profile", requireAuth, async (req, res) => {
+  const p = await store.patientByUser(req.user!.id);
   if (!p) return res.status(404).json({ message: "Sin expediente vinculado." });
   res.json({
     id: p.id, full_name: p.full_name, record_number: p.record_number,
@@ -16,17 +17,16 @@ meRouter.get("/me/profile", requireAuth, (req, res) => {
 });
 
 // Estudios del paciente autenticado (con predicción).
-meRouter.get("/me/studies", requireAuth, (req, res) => {
-  const p = store.patientByUser(req.user!.id);
+meRouter.get("/me/studies", requireAuth, async (req, res) => {
+  const p = await store.patientByUser(req.user!.id);
   if (!p) return res.status(404).json({ message: "Sin expediente vinculado." });
-  const list = store.studiesOf(p.id)
-    .sort((a, b) => b.created_at.localeCompare(a.created_at));
-  res.json(list);
+  const list = await store.studiesOf(p.id);
+  res.json(list.map(serializeStudy));
 });
 
 // Recetas del paciente autenticado.
-meRouter.get("/me/prescriptions", requireAuth, (req, res) => {
-  const p = store.patientByUser(req.user!.id);
+meRouter.get("/me/prescriptions", requireAuth, async (req, res) => {
+  const p = await store.patientByUser(req.user!.id);
   if (!p) return res.status(404).json({ message: "Sin expediente vinculado." });
-  res.json(store.prescriptions.filter((r) => r.patient_id === p.id));
+  res.json(await store.prescriptionsOf(p.id));
 });

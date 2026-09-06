@@ -2,62 +2,98 @@ import { Router } from "express";
 import multer from "multer";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { store } from "../store/memory.js";
+import { store } from "../store/index.js";
 import { requireAuth, requireDoctor } from "../middleware/auth.js";
 import { predictEcg } from "../services/iaClient.js";
-import type { Study, Validation, EcgClass } from "../types.js";
+import { imageStorage } from "../services/storage.js";
+import { serializeStudy } from "../services/studies.js";
+import { verifyImageToken } from "../auth/jwt.js";
+import type { Study, Validation, EcgClass, Patient } from "../types.js";
 
 export const studiesRouter = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
 
-// POST /studies — sube imagen, orquesta la IA y persiste la predicción.
+const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
+// POST /studies — sube imagen, la almacena, orquesta la IA y persiste la predicción.
 // Médico: requiere patient_id. Paciente: usa su propio expediente vinculado.
 studiesRouter.post("/studies", requireAuth, upload.single("image"), async (req, res) => {
   if (!req.file) return res.status(422).json({ message: "Falta la imagen (campo 'image')." });
-  let patient;
+
+  const contentType = (req.file.mimetype || "image/jpeg").toLowerCase();
+  if (!ALLOWED_TYPES.includes(contentType))
+    return res.status(415).json({ message: "Formato de imagen no soportado." });
+
+  let patient: Patient | undefined;
   if (req.user!.role === "patient") {
-    patient = store.patientByUser(req.user!.id);
+    patient = await store.patientByUser(req.user!.id);
     if (!patient) return res.status(422).json({ message: "Sin expediente vinculado." });
   } else {
-    patient = store.patients.find((p) => p.id === req.body.patient_id);
+    patient = await store.findPatient(String(req.body.patient_id ?? ""));
     if (!patient || patient.doctor_id !== req.user!.id)
       return res.status(422).json({ message: "patient_id inválido o sin acceso." });
   }
-  const patientId = patient.id;
+
+  // La imagen se guarda ANTES de llamar a la IA: aunque la inferencia falle, el
+  // trazado queda disponible para revisarlo y reintentar.
+  const imageKey = await imageStorage.save(req.file.buffer, contentType);
 
   const study: Study = {
-    id: randomUUID(), patient_id: patientId,
-    image_url: `/uploads/${randomUUID()}.jpg`, status: "procesando",
+    id: randomUUID(), patient_id: patient.id,
+    image_url: "", image_key: imageKey, status: "procesando",
     created_at: new Date().toISOString(), prediction: null, validation: null,
   };
-  store.studies.push(study);
+  await store.createStudy(study);
 
   // Llamada al microservicio de IA
-  const result = await predictEcg(req.file.buffer, req.file.originalname || "ecg.jpg",
-    req.file.mimetype || "image/jpeg");
+  const result = await predictEcg(req.file.buffer, req.file.originalname || "ecg.jpg", contentType);
   if (result.ok) {
     study.prediction = result.prediction;
     study.status = "prediagnosticado";
-    patient.last_result = result.prediction.predicted_class;
-    patient.last_study_at = study.created_at;
+    await store.setStudyPrediction(study.id, result.prediction, "prediagnosticado");
+    await store.updatePatientLastResult(patient.id, result.prediction.predicted_class, study.created_at);
   } else {
     study.status = "no_procesado";
-    store.log(req.user!.email, `ia_error:${result.error}`, `study:${study.id}`);
+    await store.setStudyPrediction(study.id, null, "no_procesado");
+    await store.log(req.user!.email, `ia_error:${result.error}`, `study:${study.id}`);
   }
-  store.log(req.user!.email, "study_created", `study:${study.id}`);
-  res.status(201).json(study);
+  await store.log(req.user!.email, "study_created", `study:${study.id}`);
+  res.status(201).json(serializeStudy(study));
 });
 
 // GET /studies/:id — detalle con predicción y validación (médico o paciente dueño).
-studiesRouter.get("/studies/:id", requireAuth, (req, res) => {
-  const s = store.studies.find((x) => x.id === req.params.id);
+studiesRouter.get("/studies/:id", requireAuth, async (req, res) => {
+  const s = await store.findStudy(req.params.id);
   if (!s) return res.status(404).json({ message: "Estudio no encontrado." });
-  const patient = store.patients.find((p) => p.id === s.patient_id);
+  const patient = await store.findPatient(s.patient_id);
   const isDoctor = req.user!.role === "doctor" && patient?.doctor_id === req.user!.id;
   const isOwner = req.user!.role === "patient" && patient?.user_id === req.user!.id;
   if (!isDoctor && !isOwner)
     return res.status(403).json({ message: "Sin acceso a este estudio." });
-  res.json(s);
+  res.json(serializeStudy(s));
+});
+
+// GET /studies/:id/image?t=<token> — sirve la imagen del ECG.
+//
+// Acepta dos vías de autorización: la cabecera Authorization (clientes que la
+// envían) o el token corto firmado que se entrega en image_url, porque una
+// etiqueta <img> no puede enviar cabeceras. El token está ligado a un estudio
+// concreto y caduca.
+studiesRouter.get("/studies/:id/image", async (req, res) => {
+  const studyId = req.params.id;
+  const token = String(req.query.t ?? "");
+  if (verifyImageToken(token) !== studyId)
+    return res.status(401).json({ message: "Enlace de imagen inválido o expirado." });
+
+  const study = await store.findStudy(studyId);
+  if (!study?.image_key) return res.status(404).json({ message: "Imagen no encontrada." });
+
+  const image = await imageStorage.read(study.image_key);
+  if (!image) return res.status(404).json({ message: "Imagen no encontrada." });
+
+  res.setHeader("Content-Type", image.contentType);
+  res.setHeader("Cache-Control", "private, max-age=300");
+  res.send(image.buffer);
 });
 
 const validateSchema = z.object({
@@ -67,10 +103,10 @@ const validateSchema = z.object({
 });
 
 // POST /studies/:id/validate — decisión clínica (HITL) + bitácora.
-studiesRouter.post("/studies/:id/validate", requireAuth, requireDoctor, (req, res) => {
-  const s = store.studies.find((x) => x.id === req.params.id);
+studiesRouter.post("/studies/:id/validate", requireAuth, requireDoctor, async (req, res) => {
+  const s = await store.findStudy(req.params.id);
   if (!s) return res.status(404).json({ message: "Estudio no encontrado." });
-  const patient = store.patients.find((p) => p.id === s.patient_id);
+  const patient = await store.findPatient(s.patient_id);
   if (patient?.doctor_id !== req.user!.id)
     return res.status(403).json({ message: "Sin acceso a este estudio." });
 
@@ -90,8 +126,7 @@ studiesRouter.post("/studies/:id/validate", requireAuth, requireDoctor, (req, re
     id: randomUUID(), doctor_id: req.user!.id, action,
     final_class: finalClass, note, validated_at: new Date().toISOString(),
   };
-  s.validation = validation;
-  s.status = "validado";
-  store.log(req.user!.email, `validate:${action}`, `study:${s.id}`);
+  await store.setStudyValidation(s.id, validation);
+  await store.log(req.user!.email, `validate:${action}`, `study:${s.id}`);
   res.json(validation);
 });

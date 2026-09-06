@@ -7,6 +7,14 @@ export const config = {
   // URL del microservicio de IA (FastAPI). En docker-compose: http://ia:8000
   iaUrl: process.env.IA_URL ?? "http://localhost:8000",
   iaServiceKey: process.env.IA_SERVICE_KEY ?? "",
+  // Persistencia: si hay DATABASE_URL se usa PostgreSQL; si no, almacén en memoria.
+  databaseUrl: process.env.DATABASE_URL ?? "",
+  // Directorio donde se guardan las imágenes de ECG (volumen en el contenedor).
+  imageDir: process.env.IMAGE_DIR ?? "./data/uploads",
+  // Vida del enlace firmado con el que el navegador descarga la imagen del ECG.
+  imageTokenTtlSec: Number(process.env.IMAGE_TOKEN_TTL_SEC ?? 600), // 10 min
+  // Orígenes permitidos (CORS). Vacío = permitir todos (sólo desarrollo).
+  corsOrigins: (process.env.CORS_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
   // Usuario especial de acceso (sembrado al iniciar). Cambiable por entorno.
   specialUser: {
     email: process.env.SPECIAL_USER_EMAIL ?? "diego@cardiodetect.local",

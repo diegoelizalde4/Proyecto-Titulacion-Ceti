@@ -12,10 +12,10 @@
 Hay **6 bloqueantes** (§3) que impiden que las pruebas sean representativas; dos de ellos rompen el
 flujo clínico principal.
 
-El hallazgo más importante: **la imagen del ECG que se sube nunca se guarda**. El backend inventa una
-URL y sólo reenvía el archivo a la IA. En cuanto un médico intente revisar un estudio recién subido,
-verá un hueco en lugar del trazado. El flujo Human-in-the-Loop **no es probable de punta a punta hoy**
-salvo con el estudio ya sembrado en la demo.
+**Avance (2026-09-06):** los dos bloqueantes que rompían el flujo clínico ya están atendidos.
+**P0-1 (la imagen del ECG no se guardaba) está resuelto y verificado** con pruebas; **P0-2
+(persistencia) está implementado con PostgreSQL pero aún no se ha ejecutado contra una base real**.
+Quedan abiertos P0-3, P0-4, P0-5 y P0-6.
 
 **Recomendación:** usar **ECG reales sobre expedientes seudonimizados** (ver §7). El sistema no es un
 dispositivo médico certificado y hoy no implementa MFA, cifrado de datos sensibles ni auditoría
@@ -26,7 +26,7 @@ persistente, así que la identidad de pacientes reales no debe entrar al sistema
 | Componente | Estado | Listo para probar |
 |---|---|---|
 | IA (`ai/`) | Pipeline completo, 84 pruebas verdes | 🟡 sí, pero el artefacto del modelo no está en el repo |
-| Backend (`web/backend`) | Node/Express/TS (**decisión definitiva**), 14 pruebas verdes | 🔴 sin persistencia real ni almacenamiento de imágenes |
+| Backend (`web/backend`) | Node/Express/TS (**decisión definitiva**), 19 pruebas + 3 BDD verdes | 🟡 imágenes OK; PostgreSQL implementado sin verificar |
 | Frontend (`web/frontend`) | Login, panel, pacientes, expediente, estudio/HITL | 🔴 falta UI de recetas y firma (en alcance de pruebas) |
 | Móvil | Prototipo Expo; scaffold Kotlin vacío | 🔴 en alcance; falta definir distribución |
 | Infraestructura | Dockerfiles listos; **sin IaC y sin pasos de deploy** | 🔴 |
@@ -44,28 +44,48 @@ persistente, así que la identidad de pacientes reales no debe entrar al sistema
 
 ## 3. P0 — Bloqueantes antes de desplegar
 
-### P0-1 · La imagen del ECG no se persiste 🔴
-`web/backend/src/routes/studies.ts:30` genera `image_url: /uploads/<uuid>.jpg`, pero **ese archivo
-nunca se escribe**: el buffer sólo se reenvía a la IA (`iaClient`) y se descarta. Tampoco existe una
-ruta que sirva `/uploads` (`app.ts` sólo sirve `/samples`).
+### P0-1 · La imagen del ECG no se persiste — ✅ RESUELTO (2026-09-06)
+**El problema era:** `routes/studies.ts` generaba `image_url: /uploads/<uuid>.jpg` pero **ese archivo
+nunca se escribía** —el buffer sólo se reenviaba a la IA y se descartaba— y no existía ruta que
+sirviera `/uploads`. Todo estudio nuevo quedaba sin trazado visible, así que el médico no podía
+validar lo que no veía y el flujo HITL no era probable. No se detectó antes porque el estudio sembrado
+apunta a `/samples/dataset_MI_ejemplo.jpg`, que sí se sirve.
 
-- **Consecuencia:** todo estudio nuevo queda sin trazado visible. El médico no puede validar lo que no
-  ve → el flujo HITL, que es el corazón del producto, no se puede probar.
-- **Por qué no se detectó:** el estudio sembrado en la demo apunta a `/samples/dataset_MI_ejemplo.jpg`,
-  que sí se sirve.
-- **Arreglo mínimo (para pruebas):** escribir el archivo en un volumen y servirlo con control de
-  acceso. **Arreglo objetivo:** subir a Blob Storage y servir por URL firmada (SAS) de corta duración,
-  como ya describe la documentación.
+**Resuelto así:** se añadió una abstracción de almacenamiento (`services/storage.ts`) con
+implementación en disco sobre un volumen (`IMAGE_DIR`), y la imagen se guarda **antes** de llamar a la
+IA, de modo que el trazado sobrevive aunque la inferencia falle. Como una etiqueta `<img>` no puede
+enviar la cabecera `Authorization`, la imagen se sirve por `GET /api/studies/:id/image?t=<token>` con
+un **token corto ligado a ese estudio** (equivalente a una SAS). La clave interna del almacén no se
+expone al cliente.
 
-### P0-2 · La persistencia es en memoria 🔴
-`web/backend/src/store/memory.ts` es la única implementación. **Todo se pierde al reiniciar** el
-proceso: pacientes, estudios, predicciones, validaciones, recetas y bitácora.
+Verificado con 5 pruebas nuevas (`tests/studyImage.test.ts`): se guarda y se recupera byte a byte, se
+rechaza sin token (401), un token de otro estudio no sirve (401), formato no soportado da 415, y la
+imagen sigue disponible si la IA falla. También se subió el límite de nginx a 20 MB
+(`client_max_body_size`), que por defecto era 1 MB y habría roto las subidas en contenedor.
 
-- **Consecuencia:** con reinicios de plataforma (o scale-to-zero) los evaluadores perderán su trabajo
-  sin aviso. La auditoría —requisito de cumplimiento— tampoco sobrevive.
-- **Arreglo:** implementar la capa PostgreSQL detrás de la misma interfaz (el esquema ya está
-  congelado en `docs/db/schema.sql`). Si no da tiempo, **decidirlo explícitamente** y avisar a los
-  evaluadores de que la sesión es efímera.
+**Pendiente para Azure:** implementar `BlobStorage` detrás de la misma interfaz (sólo cambia la
+factoría).
+
+### P0-2 · La persistencia es en memoria — 🟡 IMPLEMENTADO, SIN VERIFICAR
+**El problema era:** `store/memory.ts` era la única implementación, así que todo se perdía al
+reiniciar el proceso —pacientes, estudios, predicciones, validaciones, recetas y bitácora—. Con
+reinicios de plataforma los evaluadores habrían perdido su trabajo sin aviso, y la auditoría tampoco
+habría sobrevivido.
+
+**Implementado:** se extrajo una interfaz `Store` (`store/store.ts`) y ahora hay dos
+implementaciones: `MemoryStore` (desarrollo y pruebas) y `PostgresStore` (producción), que se elige
+sola según exista `DATABASE_URL`. El esquema (`store/schema.sql`) se aplica al arrancar de forma
+idempotente y siembra usuarios y catálogo si la base está vacía. `docker-compose.yml` ya levanta
+PostgreSQL 16 con volumen y healthcheck.
+
+> ⚠️ **Sin verificar contra una base real.** En el equipo no hay PostgreSQL instalado y el daemon de
+> Docker no estaba corriendo, así que `PostgresStore` **no se ha ejecutado nunca**. Antes de desplegar
+> hay que arrancar Docker Desktop y comprobar `docker compose up --build` con el flujo completo. Las
+> 19 pruebas actuales corren sobre `MemoryStore` y no cubren esta ruta.
+
+**Desviaciones del esquema de referencia** (documentadas en `store/schema.sql`): `patients.id` es un
+UUID propio con `user_id` opcional —un expediente puede existir antes de que el paciente tenga
+cuenta—, y el nombre vive en `users` en lugar de tablas `doctors`/`patients` separadas.
 
 ### P0-3 · El modelo no está en el repositorio, pero el Dockerfile lo copia 🔴
 `ai/Dockerfile` hace `COPY outputs/model/model.pkl outputs/model/baseline.json`, y `ai/outputs/` está

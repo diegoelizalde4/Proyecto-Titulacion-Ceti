@@ -8,10 +8,14 @@ import { medicationsRouter } from "./routes/medications.js";
 import { prescriptionsRouter } from "./routes/prescriptions.js";
 import { meRouter } from "./routes/me.js";
 import { iaHealth } from "./services/iaClient.js";
+import { config } from "./config.js";
 
 export function createApp() {
   const app = express();
-  app.use(cors());
+
+  // CORS restringido a los origenes declarados. Sin CORS_ORIGINS (desarrollo)
+  // se permite cualquier origen; en produccion debe definirse siempre.
+  app.use(config.corsOrigins.length > 0 ? cors({ origin: config.corsOrigins }) : cors());
   app.use(express.json({ limit: "2mb" }));
 
   // Salud del backend + conectividad con la IA (para el entorno local).

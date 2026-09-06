@@ -1,9 +1,22 @@
 import { createApp } from "./app.js";
 import { config } from "./config.js";
+import { initStore } from "./store/index.js";
+
+// La persistencia se prepara ANTES de aceptar tráfico: si PostgreSQL no está
+// disponible o el esquema falla, es preferible no arrancar que servir a medias.
+const store = await initStore();
 
 const app = createApp();
 app.listen(config.port, () => {
   console.log(`[backend] CardioDetect API en http://localhost:${config.port}`);
   console.log(`[backend] IA esperada en ${config.iaUrl}`);
+  console.log(`[backend] Imágenes de ECG en ${config.imageDir}`);
   console.log(`[backend] Usuario especial: ${config.specialUser.email}`);
 });
+
+for (const sig of ["SIGINT", "SIGTERM"] as const) {
+  process.on(sig, async () => {
+    await store.close();
+    process.exit(0);
+  });
+}

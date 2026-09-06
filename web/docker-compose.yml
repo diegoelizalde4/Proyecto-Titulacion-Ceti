@@ -1,4 +1,4 @@
-# Entorno de pruebas local de CardioDetect: IA (FastAPI) + backend (Node) + frontend (React).
+# Entorno de pruebas local de CardioDetect: PostgreSQL + IA (FastAPI) + backend (Node) + frontend (React).
 # Levanta todo con:  docker compose up --build
 # Web:      http://localhost:5173
 # Backend:  http://localhost:4000/health   (incluye "ia_connected")
@@ -8,6 +8,22 @@
 # (genéralos con build_features.py + train_model.py).
 
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=cardio
+      - POSTGRES_PASSWORD=cardio
+      - POSTGRES_DB=cardiodetect
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cardio -d cardiodetect"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   ia:
     build:
       context: ../ai
@@ -28,12 +44,21 @@ services:
       - IA_URL=http://ia:8000
       - JWT_SECRET=local-dev-secret
       - SAMPLES_DIR=/samples
+      # Persistencia real: sin DATABASE_URL el backend cae al almacén en memoria
+      # y los datos se pierden en cada reinicio.
+      - DATABASE_URL=postgres://cardio:cardio@db:5432/cardiodetect
+      # Las imágenes de ECG viven en un volumen, no en el sistema de archivos
+      # efímero del contenedor.
+      - IMAGE_DIR=/data/uploads
     volumes:
       - ../ai/samples:/samples:ro
+      - ecg-images:/data/uploads
     ports:
       - "4000:4000"
     depends_on:
       ia:
+        condition: service_healthy
+      db:
         condition: service_healthy
 
   frontend:
@@ -43,3 +68,7 @@ services:
       - "5173:80"
     depends_on:
       - backend
+
+volumes:
+  db-data:
+  ecg-images:

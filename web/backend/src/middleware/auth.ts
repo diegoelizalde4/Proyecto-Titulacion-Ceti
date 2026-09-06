@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { verify } from "../auth/jwt.js";
-import { store } from "../store/memory.js";
+import { store } from "../store/index.js";
 import type { UserAuth } from "../types.js";
 
 declare global {
@@ -10,14 +10,14 @@ declare global {
   }
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction) {
+export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const header = req.header("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
   if (!token) return res.status(401).json({ message: "No autenticado." });
   try {
     const payload = verify(token);
     if (payload.type !== "access") throw new Error("wrong token type");
-    const user = store.users.find((u) => u.id === payload.sub);
+    const user = await store.findUserById(payload.sub);
     if (!user) return res.status(401).json({ message: "Usuario no encontrado." });
     req.user = user;
     next();
