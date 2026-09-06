@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="620" viewBox="0 0 1240 620" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1240" height="620" fill="#F3F6FB"/>
+  <text x="40" y="46" font-size="25" font-weight="bold" fill="#0B4F6C">Stack tecnológico por capa</text>
+  <text x="40" y="72" font-size="14" fill="#6A7A93">Cada capa elige su herramienta; los contenedores y los contratos las mantienen intercambiables.</text>
+
+  <!-- CAPAS -->
+  <rect x="40" y="100" width="1160" height="76" rx="10" fill="#FFFFFF" stroke="#2F6BED" stroke-width="2"/>
+  <text x="62" y="130" font-size="16" font-weight="bold" fill="#0B4F6C">Presentación</text>
+  <text x="62" y="156" font-size="13.5" fill="#14233A">Web: React 18 · Vite · TypeScript · react-router-dom      |      Móvil: Kotlin · Jetpack Compose (prototipo: Expo/RN)</text>
+
+  <rect x="40" y="186" width="1160" height="76" rx="10" fill="#FFFFFF" stroke="#0B4F6C" stroke-width="2"/>
+  <text x="62" y="216" font-size="16" font-weight="bold" fill="#0B4F6C">Orquestación (API)</text>
+  <text x="62" y="242" font-size="13.5" fill="#14233A">Laravel (PHP) objetivo · Backend de referencia: Node · Express · TypeScript · zod · jsonwebtoken · multer</text>
+
+  <rect x="40" y="272" width="1160" height="76" rx="10" fill="#FFFFFF" stroke="#E5484D" stroke-width="2"/>
+  <text x="62" y="302" font-size="16" font-weight="bold" fill="#0B4F6C">Inteligencia</text>
+  <text x="62" y="328" font-size="13.5" fill="#14233A">Python · FastAPI · XGBoost · scikit-learn · neurokit2 · SciPy · OpenCV · NumPy   (ONNX a futuro)</text>
+
+  <rect x="40" y="358" width="1160" height="76" rx="10" fill="#FFFFFF" stroke="#16A34A" stroke-width="2"/>
+  <text x="62" y="388" font-size="16" font-weight="bold" fill="#0B4F6C">Datos</text>
+  <text x="62" y="414" font-size="13.5" fill="#14233A">PostgreSQL (Flexible Server) · Blob Storage (imágenes) · Key Vault (secretos y claves)</text>
+
+  <rect x="40" y="444" width="1160" height="76" rx="10" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2"/>
+  <text x="62" y="474" font-size="16" font-weight="bold" fill="#0B4F6C">Plataforma y DevOps</text>
+  <text x="62" y="500" font-size="13.5" fill="#14233A">Docker · docker-compose · GitHub Actions (CI/CD) · Azure: App Service · Container Apps · Functions</text>
+
+  <!-- PRUEBAS -->
+  <rect x="40" y="534" width="1160" height="56" rx="10" fill="#EAF1FE" stroke="#2F6BED" stroke-width="1"/>
+  <text x="62" y="558" font-size="15" font-weight="bold" fill="#0B4F6C">Pruebas transversales</text>
+  <text x="62" y="578" font-size="13" fill="#14233A">pytest (IA) · Vitest + supertest (backend) · Cucumber/Gherkin (BDD) · Vitest + Testing Library + Playwright (web) · JUnit/Jest (móvil)</text>
+</svg>

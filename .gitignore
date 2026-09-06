@@ -27,6 +27,13 @@ ai/**/visualizations/
 *.png
 # Excepción: conservar imágenes de muestra pequeñas para pruebas
 !ai/samples/**
+# Excepción: imágenes del pipeline usadas por el documento técnico. Su fuente
+# (tesina/Recursos/pipeline/) no está versionada, así que no son regenerables
+# con docs/proyecto-doc/make_assets.py. El resto de assets/png/ SÍ se regenera.
+!docs/proyecto-doc/assets/png/ia-capas.jpg
+!docs/proyecto-doc/assets/png/ia-calibracion.jpg
+!docs/proyecto-doc/assets/png/ia-waveforms.jpg
+!docs/proyecto-doc/assets/png/ia-mi-overlay.jpg
 
 # ── CSVs generados por el pipeline (regenerables) ──
 ai/outputs/**/*.csv

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="620" viewBox="0 0 1240 620" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1240" height="620" fill="#F3F6FB"/>
+  <text x="40" y="46" font-size="25" font-weight="bold" fill="#0B4F6C">Estrategia de pruebas y flujo de CI/CD</text>
+  <text x="40" y="72" font-size="14" fill="#6A7A93">Base amplia de pruebas rápidas; cada Pull Request debe pasar el pipeline completo.</text>
+
+  <!-- PIRAMIDE -->
+  <text x="40" y="112" font-size="17" font-weight="bold" fill="#2F6BED">Pirámide de pruebas</text>
+  <polygon points="285,140 355,215 215,215" fill="#E5484D"/>
+  <text x="380" y="185" font-size="14" font-weight="bold" fill="#14233A">E2E — Playwright</text>
+  <text x="380" y="205" font-size="12" fill="#6A7A93">flujos completos en la interfaz</text>
+
+  <polygon points="215,222 355,222 400,300 170,300" fill="#F59E0B"/>
+  <text x="420" y="258" font-size="14" font-weight="bold" fill="#14233A">BDD — Cucumber / Gherkin</text>
+  <text x="420" y="278" font-size="12" fill="#6A7A93">escenarios de negocio (login, HITL, receta)</text>
+
+  <polygon points="170,307 400,307 445,385 125,385" fill="#2F6BED"/>
+  <text x="465" y="343" font-size="14" font-weight="bold" fill="#14233A">Integración — supertest / TestClient</text>
+  <text x="465" y="363" font-size="12" fill="#6A7A93">rutas de la API y contrato /predict</text>
+
+  <polygon points="125,392 445,392 490,470 80,470" fill="#16A34A"/>
+  <text x="510" y="428" font-size="14" font-weight="bold" fill="#14233A">Unitario — Vitest / pytest</text>
+  <text x="510" y="448" font-size="12" fill="#6A7A93">lógica aislada · suite IA 80+ pruebas</text>
+
+  <text x="80" y="500" font-size="12" fill="#9AA8BC">más rápidas y numerosas  →  hacia la base</text>
+
+  <!-- PIPELINE CI -->
+  <text x="800" y="112" font-size="17" font-weight="bold" fill="#2F6BED">Pipeline de CI/CD (GitHub Actions)</text>
+
+  <rect x="800" y="132" width="390" height="52" rx="10" fill="#FFFFFF" stroke="#2F6BED" stroke-width="2"/>
+  <text x="820" y="164" font-size="15" font-weight="bold" fill="#14233A">Pull Request a master</text>
+
+  <rect x="800" y="200" width="390" height="52" rx="10" fill="#FFFFFF" stroke="#6A7A93" stroke-width="1.5"/>
+  <text x="820" y="232" font-size="14" fill="#14233A">Lint + typecheck por componente</text>
+
+  <rect x="800" y="268" width="390" height="74" rx="10" fill="#FFFFFF" stroke="#16A34A" stroke-width="2"/>
+  <text x="820" y="295" font-size="14" font-weight="bold" fill="#14233A">Pruebas — jobs paralelos</text>
+  <text x="820" y="318" font-size="12" fill="#6A7A93">ia (pytest) · backend (Vitest + Cucumber)</text>
+  <text x="820" y="335" font-size="12" fill="#6A7A93">frontend (Vitest + build) · mobile (Jest)</text>
+
+  <rect x="800" y="358" width="390" height="52" rx="10" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2"/>
+  <text x="820" y="390" font-size="14" fill="#14233A">Build de imágenes Docker</text>
+
+  <rect x="800" y="426" width="390" height="60" rx="10" fill="#0B4F6C"/>
+  <text x="820" y="452" font-size="14" font-weight="bold" fill="#FFFFFF">Deploy a Azure — GATED</text>
+  <text x="820" y="472" font-size="12" fill="#CFE0EA">sólo master + credenciales configuradas</text>
+
+  <line x1="995" y1="184" x2="995" y2="198" stroke="#6A7A93" stroke-width="2"/>
+  <line x1="995" y1="252" x2="995" y2="266" stroke="#6A7A93" stroke-width="2"/>
+  <line x1="995" y1="342" x2="995" y2="356" stroke="#6A7A93" stroke-width="2"/>
+  <line x1="995" y1="410" x2="995" y2="424" stroke="#6A7A93" stroke-width="2"/>
+
+  <rect x="800" y="506" width="390" height="46" rx="10" fill="#EAF1FE" stroke="#2F6BED" stroke-width="1"/>
+  <text x="820" y="534" font-size="13" fill="#0B4F6C">Regla: CI en verde + 1 revisión para integrar.</text>
+</svg>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="520" viewBox="0 0 1240 520" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1240" height="520" fill="#F3F6FB"/>
+  <text x="40" y="46" font-size="25" font-weight="bold" fill="#0B4F6C">Ciclo de vida: estados del estudio y de la receta</text>
+  <text x="40" y="72" font-size="14" fill="#6A7A93">Las actualizaciones son transiciones acotadas y auditadas, no escrituras libres.</text>
+
+  <!-- ESTUDIO -->
+  <text x="40" y="118" font-size="17" font-weight="bold" fill="#2F6BED">Estudio (study_status)</text>
+
+  <rect x="40" y="140" width="210" height="66" rx="12" fill="#FFFFFF" stroke="#6A7A93" stroke-width="2"/>
+  <text x="70" y="170" font-size="15" font-weight="bold" fill="#14233A">procesando</text>
+  <text x="70" y="192" font-size="12" fill="#6A7A93">imagen almacenada</text>
+
+  <rect x="330" y="140" width="230" height="66" rx="12" fill="#FFFFFF" stroke="#2F6BED" stroke-width="2"/>
+  <text x="360" y="170" font-size="15" font-weight="bold" fill="#14233A">prediagnosticado</text>
+  <text x="360" y="192" font-size="12" fill="#6A7A93">la IA devolvió predicción</text>
+
+  <rect x="640" y="140" width="210" height="66" rx="12" fill="#E7F7EE" stroke="#16A34A" stroke-width="2"/>
+  <text x="670" y="170" font-size="15" font-weight="bold" fill="#14233A">validado</text>
+  <text x="670" y="192" font-size="12" fill="#16A34A">estado final (HITL)</text>
+
+  <rect x="330" y="248" width="230" height="66" rx="12" fill="#FDECEC" stroke="#E5484D" stroke-width="2"/>
+  <text x="360" y="278" font-size="15" font-weight="bold" fill="#14233A">no_procesado</text>
+  <text x="360" y="300" font-size="12" fill="#E5484D">IA 422 / 503 — reintentable</text>
+
+  <line x1="250" y1="173" x2="326" y2="173" stroke="#2F6BED" stroke-width="2.5"/>
+  <text x="252" y="163" font-size="11.5" fill="#2F6BED">IA ok</text>
+  <line x1="560" y1="173" x2="636" y2="173" stroke="#16A34A" stroke-width="2.5"/>
+  <text x="562" y="163" font-size="11.5" fill="#16A34A">validación</text>
+  <line x1="145" y1="206" x2="330" y2="281" stroke="#E5484D" stroke-width="2"/>
+  <text x="150" y="245" font-size="11.5" fill="#E5484D">IA falla</text>
+  <line x1="330" y1="290" x2="145" y2="212" stroke="#6A7A93" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="205" y="305" font-size="11.5" fill="#6A7A93">reintento</text>
+
+  <!-- RECETA -->
+  <text x="40" y="372" font-size="17" font-weight="bold" fill="#2F6BED">Receta (prescription_status)</text>
+
+  <rect x="40" y="394" width="210" height="66" rx="12" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2"/>
+  <text x="70" y="424" font-size="15" font-weight="bold" fill="#14233A">draft</text>
+  <text x="70" y="446" font-size="12" fill="#6A7A93">borrador · claves del catálogo</text>
+
+  <rect x="400" y="394" width="230" height="66" rx="12" fill="#E7F7EE" stroke="#16A34A" stroke-width="2"/>
+  <text x="430" y="424" font-size="15" font-weight="bold" fill="#14233A">signed</text>
+  <text x="430" y="446" font-size="12" fill="#16A34A">firmada · signed_at</text>
+
+  <line x1="250" y1="427" x2="396" y2="427" stroke="#16A34A" stroke-width="2.5"/>
+  <text x="256" y="417" font-size="11.5" fill="#16A34A">firma TOTP + cédula verificada</text>
+
+  <rect x="680" y="380" width="520" height="94" rx="12" fill="#EAF1FE" stroke="#2F6BED" stroke-width="1"/>
+  <text x="702" y="408" font-size="15" font-weight="bold" fill="#0B4F6C">Sin borrado</text>
+  <text x="702" y="432" font-size="12.5" fill="#14233A">No hay Delete de usuario: la historia clínica no se destruye.</text>
+  <text x="702" y="454" font-size="12.5" fill="#14233A">Cada transición queda en audit_log (append-only).</text>
+</svg>
