@@ -363,11 +363,77 @@ Comprobado directamente sobre el repositorio el 2026-09-06:
 
 ---
 
-## 9. Referencias
+## 9. Registro de cambios antes del despliegue
+
+Todo lo que se modificó desde la auditoría inicial, en orden. Sirve para saber qué esperar del
+sistema al desplegarlo y qué habría que revisar si algo se comporta distinto.
+
+### Backend
+
+| Cambio | Efecto en el despliegue |
+|---|---|
+| **La imagen del ECG se persiste** (`services/storage.ts`) | Requiere un volumen montado en `IMAGE_DIR`. En Container Apps el disco es efímero: sin volumen, las imágenes se pierden al reiniciar. Pendiente sustituirlo por Blob Storage. |
+| **La imagen se sirve con enlace firmado** (`GET /api/studies/:id/image?t=…`) | `image_url` deja de ser una ruta a un archivo estático. Cualquier cliente que la consuma debe usarla tal cual; los clientes nativos tienen que anteponer el host. |
+| **Persistencia en PostgreSQL** (`store/postgres.ts` + `store/schema.sql`) | Con `DATABASE_URL` definida usa PostgreSQL; sin ella cae al almacén en memoria y **avisa por consola**. El esquema se aplica solo al arrancar. |
+| **El servidor prepara el almacén antes de escuchar** | Si la base no responde, el proceso no arranca. Es deliberado: mejor fallar visiblemente que servir a medias. |
+| **`configCheck.ts`** | Con `NODE_ENV=production` **aborta el arranque** si faltan `JWT_SECRET`, `CORS_ORIGINS`, `IA_SERVICE_KEY` o `DATABASE_URL`, o si siguen las credenciales de demostración. Hay que tener los secretos listos **antes** de desplegar. |
+| **CORS restringido** | `CORS_ORIGINS` debe incluir el dominio del frontend, o el navegador bloqueará las peticiones. |
+| Dependencia nueva: `pg` | — |
+
+### Microservicio de IA
+
+| Cambio | Efecto en el despliegue |
+|---|---|
+| **Corregido el orden de instalación de OpenCV** en `ai/Dockerfile` | La imagen **nunca había funcionado**: le faltaba `cv2`. Sin esta corrección el servicio no arranca en la nube. |
+| **`model.pkl` y `baseline.json` versionados** | El build funciona en un clon limpio, sin descargar nada. |
+| El CI construye la imagen de IA y hace prueba de humo | Un fallo como el anterior ahora se detecta en el Pull Request. |
+
+### Frontend web
+
+| Cambio | Efecto en el despliegue |
+|---|---|
+| **`client_max_body_size 20m` en nginx** | Sin esto, cualquier ECG de más de 1 MB fallaba con 413 **sólo dentro del contenedor**. |
+
+### App móvil
+
+| Cambio | Efecto en el despliegue |
+|---|---|
+| **Cámara y galería con recorte 4:3** | Antes subía la foto sin recortar. |
+| **Identidad de la aplicación** (`mx.ceti.cardiodetect`) y `eas.json` | Ya se puede generar el APK. Falta cuenta de Expo y poner la URL real del backend en el perfil `preview`. |
+| Guía en `mobile/DESPLIEGUE-MOVIL.md` | Pasos de APK y de aplicación web instalable. |
+
+### Entorno local
+
+`web/docker-compose.yml` levanta ahora **PostgreSQL 16** con volumen y comprobación de salud, monta un
+volumen para las imágenes y ordena el arranque con `depends_on`. El entorno completo se levanta con
+`docker compose up --build`.
+
+### Variables que hay que definir sí o sí
+
+```
+JWT_SECRET             # aleatorio, mínimo 32 caracteres
+CORS_ORIGINS           # dominio del frontend
+DATABASE_URL           # PostgreSQL
+IA_SERVICE_KEY         # debe coincidir con ECG_SERVICE_KEY del microservicio
+IMAGE_DIR              # ruta del volumen de imágenes
+SPECIAL_USER_PASSWORD  # cambiar la credencial de demostración
+SPECIAL_USER_SIGNATURE #   idem
+PATIENT_USER_PASSWORD  #   idem
+NODE_ENV=production
+```
+
+### Estado de las pruebas
+
+IA 84 · backend 27 + 3 escenarios BDD · frontend 3 · móvil 6. Todas en verde.
+
+---
+
+## 10. Referencias
 
 - `docs/SEGURIDAD.md` — modelo de seguridad aprobado (pendiente de implementar).
 - `docs/db/schema.sql` — esquema congelado para la persistencia.
 - `docs/api/openapi.yaml` · `docs/api/ia-service.md` — contratos.
 - `web/CONTEXTO-WEB.md` · `ai/CONTEXTO-IA.md` · `mobile/CONTEXTO-MOVIL.md` — handoffs por componente.
 - `docs/proyecto-doc/README.md` — cómo regenerar el documento técnico.
+- `mobile/DESPLIEGUE-MOVIL.md` — cómo generar el APK o la aplicación web instalable.
 - `Agregar.txt` — notas sueltas del equipo aún no incorporadas.
