@@ -266,59 +266,48 @@ page_break()
 # 1. ENMAQUETADO
 # =====================================================================
 h1(1, "Desarrollo del enmaquetado")
-para("El enmaquetado —el maquetado de la interfaz de usuario— fue la **primera línea de trabajo** del "
-     "proyecto. La decisión de comenzar por aquí no es cosmética: en un sistema de soporte clínico, la "
-     "interfaz es el lugar donde el conocimiento de la IA se convierte en una decisión médica, y por tanto "
-     "debe diseñarse con el mismo rigor que la base de datos o los contratos de integración. Antes de "
-     "escribir una sola línea de código de producción, el equipo diseñó **todas** las pantallas del "
-     "producto en formato vectorial (SVG, a partir de bocetos en Figma), estableciendo un **contrato "
-     "visual** que el equipo de frontend implementa después con fidelidad.")
-para("Este capítulo describe el alcance del enmaquetado, el enfoque metodológico de **diseño primero**, "
-     "el sistema de diseño que garantiza la consistencia entre plataformas, el inventario de pantallas y "
-     "sus estados, y la trazabilidad que conecta cada diseño con su implementación en código.")
+para("El maquetado de la interfaz fue la primera línea de trabajo del proyecto. En una plataforma de "
+     "soporte clínico la interfaz es el punto donde la salida del modelo se convierte en una decisión "
+     "médica, de modo que se le aplicó el mismo rigor que al esquema de base de datos y a los contratos "
+     "de integración. Antes de escribir código de producción se diseñaron las 47 pantallas del sistema en "
+     "formato vectorial, a partir de bocetos en Figma. Los archivos SVG quedaron versionados en el "
+     "repositorio y son la referencia que implementa el frontend.")
 
 h2("1.1 Objetivos y alcance")
-para("El enmaquetado persigue cuatro objetivos concretos, cada uno con impacto directo en la calidad del "
-     "producto final:")
-bullets([
-    "**Fijar la experiencia antes de programar.** Diseñar cada flujo por completo —incluidos los caminos "
-    "de error— evita improvisar la interfaz durante el desarrollo, donde los cambios son más caros.",
-    "**Servir de contrato entre diseño y frontend.** Los archivos SVG son la referencia exacta de "
-    "espaciados, colores y jerarquía visual que el código debe reproducir.",
-    "**Anticipar los estados difíciles.** Cada pantalla se diseña también en sus versiones de error, "
-    "carga y vacío, de modo que la aplicación nunca quede “sin diseño” ante una falla o ausencia de datos.",
-    "**Poner el flujo clínico en el centro.** El recorrido Human-in-the-Loop (HITL) —el médico revisa el "
-    "prediagnóstico de la IA y decide— es el eje del diseño de la plataforma web.",
-])
-para("El alcance cubre las **dos superficies** del sistema, cada una orientada a un rol distinto:")
-bullets([
-    "**Plataforma web (médico):** 22 pantallas. Es la herramienta de trabajo clínico: triaje, expediente, "
-    "estudio con IA, validación HITL y emisión de recetas.",
-    "**App móvil (paciente):** 25 pantallas. Es el punto de contacto del paciente: captura y subida del "
-    "ECG, seguimiento del estudio y consulta de recetas.",
-])
+para("El maquetado se planteó con cuatro objetivos. El primero fue fijar la experiencia antes de "
+     "programar: al diseñar cada flujo completo, incluidos los caminos de error, no hubo que improvisar "
+     "la interfaz durante el desarrollo, que es donde los cambios cuestan más. El segundo fue establecer "
+     "un contrato entre diseño y frontend, con los SVG como referencia exacta de espaciados, colores y "
+     "jerarquía visual.")
+para("El tercer objetivo fue anticipar los estados difíciles. Cada pantalla se diseñó también en sus "
+     "versiones de error, carga y vacío, de manera que la aplicación no quedara sin diseño ante una falla "
+     "o una ausencia de datos. El cuarto fue poner el flujo clínico en el centro: el recorrido "
+     "Human-in-the-Loop, en el que el médico revisa el prediagnóstico y decide, ordena el diseño completo "
+     "de la plataforma web.")
+para("El alcance cubrió las dos superficies del sistema. La **plataforma web del médico** reúne 22 "
+     "pantallas y es la herramienta de trabajo clínico: triaje, expediente, estudio con IA, validación y "
+     "emisión de recetas. La **aplicación móvil del paciente** reúne 25 pantallas y concentra la captura "
+     "y subida del ECG, el seguimiento del estudio y la consulta de recetas.")
 
 h2("1.2 Enfoque “diseño primero”")
-para("El principio de **diseño primero** (design-first) invierte el orden habitual en el que la interfaz "
-     "se improvisa mientras se programa. En CardioDetect, el diseño precede y guía a la implementación, y "
-     "el proceso siguió una secuencia clara: (1) definición de los flujos de usuario por rol; (2) boceto "
-     "de baja fidelidad para acordar estructura y navegación; (3) diseño de alta fidelidad en vectorial "
-     "con el sistema de diseño aplicado; (4) diseño explícito de los cuatro estados de cada pantalla; y "
-     "(5) exportación a SVG como artefacto versionado en el repositorio. Sólo entonces el frontend "
-     "comienza la implementación, tomando el SVG como fuente de verdad.")
-para("La ventaja de este enfoque es doble: reduce el retrabajo —las decisiones visuales se toman una vez, "
-     "en el medio más barato de modificar— y **habilita el trabajo en paralelo**, ya que el frontend "
-     "puede avanzar contra el diseño mientras el backend y la IA se construyen contra sus propios contratos.")
+para("En CardioDetect el diseño precedió a la implementación. El proceso siguió cinco pasos. Primero se "
+     "definieron los flujos de usuario por rol. Después se bocetaron en baja fidelidad para acordar "
+     "estructura y navegación. El tercer paso fue el diseño de alta fidelidad en vectorial, ya con el "
+     "sistema de diseño aplicado. El cuarto, dibujar de forma explícita los cuatro estados de cada "
+     "pantalla. El quinto, exportar a SVG y versionar el archivo en el repositorio. Sólo entonces "
+     "comenzó la implementación del frontend, que tomó el SVG como fuente de verdad.")
+para("Este orden redujo el retrabajo: las decisiones visuales se tomaron una sola vez, en el soporte más "
+     "barato de modificar. También abrió el trabajo en paralelo, porque el frontend avanzó contra los "
+     "diseños mientras el backend y el módulo de IA se construían contra sus propios contratos.")
 
 h2("1.3 Sistema de diseño (design tokens)")
-para("Para garantizar consistencia entre web y móvil, la paleta, la tipografía, los radios y los "
-     "espaciados se centralizaron en un archivo único de **design tokens** (shared/design-tokens/"
-     "tokens.json), del que se deriva el tema de la web (theme.css) y el del móvil. Un token es una "
-     "variable con significado semántico —por ejemplo, “color de urgencia” en lugar de un rojo "
-     "hexadecimal suelto—, lo que permite cambiar la identidad visual en un solo lugar y mantener el "
-     "mismo lenguaje en ambas plataformas. En un producto clínico el color no es decorativo: codifica "
-     "gravedad (rojo = infarto/urgente, verde = normal, ámbar = intermedio), y por eso se gestiona de "
-     "forma centralizada y disciplinada.")
+para("La paleta, la tipografía, los radios y los espaciados se centralizaron en un archivo único de "
+     "**design tokens** (shared/design-tokens/tokens.json), del que se derivan el tema de la web "
+     "(theme.css) y el del móvil. Un token es una variable con significado semántico: se declara «color "
+     "de urgencia» en lugar de un rojo hexadecimal suelto. Así la identidad visual se cambia en un solo "
+     "lugar y ambas plataformas hablan el mismo lenguaje. En este producto el color codifica gravedad "
+     "clínica (rojo para infarto o urgencia, verde para normal, ámbar para los casos intermedios), razón "
+     "por la que se administra de forma centralizada.")
 table(
     ["Token", "Valor", "Uso"],
     [
@@ -331,16 +320,14 @@ table(
     ],
     widths=[3, 2, 6],
 )
-para("Además del color y la tipografía, los tokens fijan una **escala de espaciado** consistente (que "
-     "evita márgenes arbitrarios), radios de esquina y sombras. El resultado es que dos pantallas "
-     "diseñadas por personas distintas, o una pantalla web y su equivalente móvil, comparten el mismo "
-     "ritmo visual sin necesidad de coordinación manual.")
+para("Los tokens fijan además una escala de espaciado que evita los márgenes arbitrarios, los radios de "
+     "esquina y las sombras. Dos pantallas dibujadas por personas distintas, o una pantalla web y su "
+     "equivalente móvil, comparten así el mismo ritmo visual sin coordinación manual.")
 
 h2("1.4 Los cuatro estados de cada pantalla")
-para("Una de las decisiones de mayor impacto en la robustez percibida del producto fue diseñar **cada "
-     "pantalla en sus cuatro estados**, no sólo en su estado ideal. La mayoría de los defectos de "
-     "experiencia aparecen precisamente cuando algo no va como se esperaba, y diseñarlos por adelantado "
-     "elimina la ambigüedad para quien programa.")
+para("Cada pantalla se dibujó en cuatro estados y no únicamente en el ideal. La mayoría de los defectos "
+     "de experiencia aparecen cuando algo sale distinto de lo previsto, y dibujar esos casos por "
+     "adelantado eliminó la ambigüedad para quien programa.")
 table(
     ["Estado", "Cuándo aparece", "Qué comunica"],
     [
@@ -351,22 +338,22 @@ table(
     ],
     widths=[2, 5, 5],
 )
-para("El estado de **carga** es especialmente relevante en la pantalla de estudio, donde la inferencia de "
-     "la IA puede tardar unos segundos; y el estado de **error** conecta directamente con la respuesta "
-     "422 del microservicio de IA (“la imagen no parece ser un ECG”), que tiene su propia pantalla "
-     "diseñada en lugar de un mensaje genérico.")
+para("El estado de carga pesa sobre todo en la pantalla de estudio, donde la inferencia tarda unos "
+     "segundos. El de error se corresponde con la respuesta 422 del microservicio de IA, la que indica "
+     "que la imagen no contiene un electrocardiograma legible; ese caso tiene pantalla propia en lugar de "
+     "un mensaje genérico.")
 
 h2("1.5 Arquitectura de información y navegación")
-para("La navegación se diseñó por rol, con recorridos cortos hacia las tareas frecuentes. El médico "
-     "entra al triaje (dashboard), profundiza en un paciente y su expediente, abre un estudio para "
-     "revisar el prediagnóstico y, si procede, emite una receta. El paciente sigue un recorrido lineal: "
-     "capturar el ECG, subirlo, seguir su estado y consultar resultados y recetas. El mapa completo se "
-     "resume en el siguiente diagrama:")
+para("La navegación se organizó por rol, con recorridos cortos hacia las tareas frecuentes. El médico "
+     "entra al triaje, profundiza en un paciente y su expediente, abre un estudio para revisar el "
+     "prediagnóstico y, si procede, emite una receta. El paciente sigue un recorrido lineal: captura el "
+     "ECG, lo sube, consulta su estado y revisa resultados y recetas. La figura 1 resume el mapa "
+     "completo.")
 image("diag-navegacion.png", 16.6, "Flujo de navegación del enmaquetado (web y móvil).")
 
 h2("1.6 Inventario de pantallas")
-para("El inventario agrupa las pantallas por dominio funcional. La siguiente tabla resume los grupos "
-     "principales de cada plataforma:")
+para("Las pantallas se agruparon por dominio funcional. La tabla siguiente resume los grupos principales "
+     "de cada plataforma.")
 table(
     ["Plataforma", "Grupo de pantallas", "Ejemplos"],
     [
@@ -382,97 +369,83 @@ table(
 )
 
 h2("1.7 Pantallas representativas")
-para("A continuación se muestran ejemplos reales del enmaquetado, exportados de los diseños SVG del "
-     "repositorio. Ilustran el estado normal de los flujos más importantes:")
+para("Las figuras siguientes proceden de los diseños SVG del repositorio y muestran el estado normal de "
+     "los flujos principales.")
 image("screen-web-dashboard.png", 15.5, "Web — Dashboard/triaje del médico (02-dashboard).")
 image("screen-web-estudio.png", 15.5, "Web — Estudio con IA y validación HITL: imagen del ECG, confianza por clase y anomalías (05-estudio-ia).")
 image("screen-mobile-subirecg.png", 6.6, "Móvil — Captura y subida de ECG por el paciente (04-subir-ecg).")
-para("El recorrido del paciente en el móvil es lineal y de baja carga cognitiva: una pantalla de inicio "
-     "que resume su estado, el listado de sus estudios, sus recetas, y los estados intermedios (por "
-     "ejemplo, mientras la IA analiza el ECG recién subido):")
+para("El recorrido del paciente en el móvil se mantuvo lineal y de baja carga: una pantalla de inicio "
+     "que resume su estado, el listado de sus estudios, sus recetas y los estados intermedios, como el "
+     "que aparece mientras la IA analiza el ECG recién subido.")
 image("mob-inicio.png", 5.6, "Móvil — Inicio del paciente (03-inicio).")
 image("mob-estudios.png", 5.6, "Móvil — Mis estudios (05-mis-estudios).")
 image("mob-recetas.png", 5.6, "Móvil — Recetas del paciente (06-recetas).")
 image("mob-analizando.png", 5.6, "Móvil — Estado de análisis en curso tras subir el ECG (22-subir-ecg-analizando).")
 
 h2("1.8 El flujo HITL en el diseño")
-para("La pantalla de estudio es el corazón del producto y concentra el mayor esfuerzo de diseño. En ella "
-     "conviven la imagen del ECG, el prediagnóstico de la IA con su **confianza por clase**, la "
-     "**explicabilidad** (recuadros de anomalías sobre la imagen y barras de z-score) y los controles de "
-     "decisión del médico: autorizar, denegar o corregir. El diseño deja explícito que la IA **sugiere** "
-     "y el médico **decide**, reforzando visualmente que ninguna predicción se convierte en diagnóstico "
-     "sin validación humana.")
+para("La pantalla de estudio concentró el mayor esfuerzo de diseño. En ella conviven la imagen del ECG, "
+     "el prediagnóstico con su confianza por clase, la explicabilidad —recuadros de anomalías sobre la "
+     "imagen y barras de z-score— y los tres controles de decisión del médico: autorizar, denegar o "
+     "corregir. La jerarquía visual deja claro que la IA sugiere y el médico decide, de modo que ninguna "
+     "predicción llega al expediente sin validación humana.")
 
 h2("1.9 Accesibilidad y usabilidad clínica")
-bullets([
-    "**Contraste y legibilidad:** los colores semánticos se eligieron buscando contraste suficiente para "
-    "lectura rápida en entornos clínicos.",
-    "**Color con respaldo textual:** la gravedad nunca se comunica sólo por color; siempre se acompaña de "
-    "una etiqueta (p. ej. “Infarto”, “Normal”), para no depender de la percepción cromática.",
-    "**Jerarquía clara:** la información crítica (clase predicha, confianza) domina la pantalla; los "
-    "detalles quedan en segundo plano hasta que se solicitan.",
-    "**Recorridos cortos:** las tareas frecuentes (revisar y decidir) se alcanzan en pocos pasos desde el "
-    "triaje.",
-])
+para("Los colores semánticos se eligieron buscando contraste suficiente para una lectura rápida en "
+     "entornos clínicos. La gravedad nunca se comunica sólo por color: cada indicador lleva su etiqueta "
+     "textual, «Infarto» o «Normal», para no depender de la percepción cromática. La información crítica "
+     "—clase predicha y confianza— domina la pantalla y los detalles quedan en segundo plano hasta que se "
+     "solicitan. Las dos tareas frecuentes del médico, revisar y decidir, se alcanzan en pocos pasos "
+     "desde el triaje.")
 
 h2("1.10 Del enmaquetado al código")
-bullets([
-    "El frontend web (React) implementa las pantallas diseñadas: Login, Dashboard, Pacientes, Expediente "
-    "y Estudio (HITL).",
-    "El tema visual (theme.css) se extrajo directamente de los tokens, manteniendo fidelidad con el diseño.",
-    "Los estados de error, carga y vacío ya estaban diseñados, por lo que el código los cubre sin ambigüedad.",
-    "En la pantalla de estudio, el enmaquetado se enriqueció con explicabilidad: recuadros de anomalías "
-    "sobre la imagen (bbox), barras de z-score y mini-gráficas de las derivaciones.",
-])
-
-h2("1.11 Trazabilidad diseño → implementación")
-para("Cada pantalla de código tiene un diseño de origen identificable (por ejemplo, la pantalla de error "
-     "de estudio mapea al diseño 12-estudio-ia-error.svg, referenciado incluso desde el contrato de la "
-     "IA). Esta trazabilidad permite verificar que la implementación respeta el diseño y facilita el "
-     "mantenimiento: un cambio de diseño se localiza en su SVG y se propaga al componente correspondiente. "
-     "Los design tokens cierran el círculo, ya que un ajuste de identidad visual se hace una sola vez en "
-     "el archivo de tokens y se refleja de forma coherente en ambas plataformas.")
+para("El frontend web implementó las pantallas diseñadas: Login, Dashboard, Pacientes, Expediente y "
+     "Estudio. El tema visual (theme.css) se extrajo de los tokens, con lo que la fidelidad respecto al "
+     "diseño quedó asegurada. Como los estados de error, carga y vacío ya estaban dibujados, el código "
+     "los cubrió sin ambigüedad. En la pantalla de estudio la implementación fue más allá del "
+     "enmaquetado y añadió explicabilidad: recuadros de anomalías sobre la imagen, barras de z-score y "
+     "mini-gráficas de las derivaciones.")
+para("Cada pantalla de código conserva un diseño de origen identificable. La pantalla de error de "
+     "estudio, por ejemplo, corresponde al diseño 12-estudio-ia-error.svg, que el propio contrato de la "
+     "IA referencia. Esa trazabilidad hace verificable que la implementación respeta el diseño y "
+     "concentra el mantenimiento: un cambio se localiza en su SVG y se propaga al componente "
+     "correspondiente. Los tokens cierran el círculo, porque un ajuste de identidad visual se hace una "
+     "sola vez y alcanza a las dos plataformas.")
 
 # =====================================================================
 # 2. INGENIERIA
 # =====================================================================
 page_break()
 h1(2, "Ingeniería")
-para("La ingeniería del proyecto describe **cómo trabaja el equipo** para construir CardioDetect: la "
-     "metodología, los principios que gobiernan las decisiones técnicas, la organización por líneas de "
-     "trabajo, la estrategia de pruebas y calidad, el flujo de integración continua y la gestión de "
-     "riesgos. El hilo conductor es uno solo: **congelar los contratos de integración antes de programar** "
-     "para que tres personas puedan avanzar en paralelo sin bloquearse entre sí.")
+para("Un solo criterio ordenó la ingeniería del proyecto: congelar los contratos de integración antes de "
+     "programar, para que tres personas pudieran avanzar en paralelo sin bloquearse. De ahí se derivan la "
+     "metodología, la organización del trabajo, la estrategia de pruebas y el flujo de integración "
+     "continua que se describen a continuación.")
 
 h2("2.1 Metodología")
-para("El proyecto se organiza con **Scrum**, en sprints de dos semanas. Cada sprint parte de un objetivo "
-     "de incremento (una porción de valor demostrable), se planifica en tareas, se ejecuta con reuniones "
-     "breves de sincronización y termina con una revisión del incremento y una retrospectiva. El equipo "
-     "es pequeño (tres integrantes), por lo que la ceremonia se mantiene ligera y el énfasis está en el "
-     "producto funcionando y en la integración temprana.")
-para("El **Sprint 0** tuvo un papel especial: en lugar de producir funcionalidad, produjo los "
-     "**contratos**. Congelar el esquema de base de datos, el contrato OpenAPI de la API y el contrato "
-     "del microservicio de IA antes de programar es la decisión metodológica que hace viable el trabajo "
-     "en paralelo del resto de los sprints.")
+para("El proyecto se organizó con Scrum en sprints de dos semanas. Cada sprint partía de un objetivo de "
+     "incremento, se planificaba en tareas, se ejecutaba con reuniones breves de sincronización y "
+     "terminaba con una revisión y una retrospectiva. Al ser un equipo de tres personas, la ceremonia se "
+     "mantuvo ligera y el peso recayó sobre el producto funcionando y la integración temprana.")
+para("El Sprint 0 no produjo funcionalidad, sino contratos. Congelar el esquema de base de datos, la "
+     "especificación OpenAPI de la API y el contrato del microservicio de IA antes de programar fue lo "
+     "que hizo viable el trabajo en paralelo de los sprints posteriores.")
 
 h2("2.2 Principios de ingeniería")
-bullets([
-    "**Contratos primero.** Se congelan el esquema de BD, el contrato de la API (OpenAPI) y el contrato "
-    "del microservicio de IA (/predict). Mientras un componente no está listo, los demás trabajan contra "
-    "**mocks** que respetan el mismo contrato.",
-    "**Vertical slices sobre capas.** Se prioriza un flujo completo de punta a punta (subir ECG → inferir "
-    "→ validar → recetar) antes que “terminar” cada capa por separado; así el valor se demuestra pronto y "
-    "los riesgos de integración aparecen temprano.",
-    "**HITL es el corazón.** La validación médica y su trazabilidad (auditoría) son un requisito de "
-    "primera clase, no un añadido posterior.",
-    "**Cumplimiento desde el día 1.** NOM-024, RBAC, cifrado ≥128 bits y HTTPS se diseñan al inicio, no "
-    "se “parchean” al final.",
-    "**Cada PR prueba lo suyo.** Nada se integra a master sin pruebas ni CI en verde.",
-])
+para("Los contratos se congelaron primero: el esquema de base de datos, la especificación de la API y el "
+     "contrato del microservicio de IA. Mientras un componente no estuvo listo, los demás trabajaron "
+     "contra simulaciones que respetaban ese mismo contrato. El trabajo se cortó además en rebanadas "
+     "verticales antes que por capas: se completó el flujo de punta a punta —subir el ECG, inferir, "
+     "validar y recetar— antes de dar por terminada ninguna capa por separado, con lo que los riesgos de "
+     "integración aparecieron pronto.")
+para("La validación médica y su trazabilidad se trataron como requisito de primera clase desde el inicio, "
+     "igual que el cumplimiento normativo: la NOM-024, el control de acceso por rol, el cifrado de al "
+     "menos 128 bits y el uso obligatorio de HTTPS se diseñaron al comienzo del proyecto. Por último, "
+     "ningún cambio se integró a la rama principal sin sus pruebas y sin la integración continua en "
+     "verde.")
 
 h2("2.3 Equipo y líneas de trabajo")
-para("El trabajo se reparte en tres líneas (workstreams) con responsables claros, cada una alineada con "
-     "un componente del sistema y con su propio contrato de integración:")
+para("El trabajo se repartió en tres líneas con responsables definidos, cada una alineada con un "
+     "componente del sistema y con su propio contrato de integración.")
 table(
     ["Integrante", "Workstream primario", "Componente"],
     [
@@ -482,13 +455,13 @@ table(
     ],
     widths=[3, 6, 2.5],
 )
-para("Esta separación funciona porque las interfaces entre líneas están fijadas por contrato: el frontend "
-     "consume la API por OpenAPI, el backend consume la IA por el contrato /predict, y todos comparten el "
-     "esquema de datos. Un cambio en una línea que afecte a un contrato se gestiona por control de cambios "
-     "y se comunica al resto.")
+para("La separación se sostiene porque las interfaces entre líneas están fijadas por contrato: el "
+     "frontend consume la API por OpenAPI, el backend consume la IA por el contrato de predicción y todos "
+     "comparten el esquema de datos. Cuando un cambio en una línea afecta a un contrato, pasa por control "
+     "de cambios y se comunica al resto del equipo.")
 
 h2("2.4 Gestión por contratos (Sprint 0)")
-para("Los contratos congelados son tres, y constituyen la columna vertebral de la integración:")
+para("Los contratos congelados son tres y forman la columna vertebral de la integración.")
 table(
     ["Contrato", "Artefacto", "Congela"],
     [
@@ -498,13 +471,13 @@ table(
     ],
     widths=[2.6, 4.4, 5],
 )
-para("Al ser **machine-readable**, los contratos OpenAPI pueden servirse como **mocks** (por ejemplo con "
-     "Prism), de modo que el frontend prueba contra respuestas realistas antes de que el backend exista, "
-     "y el backend valida su cliente de IA contra el contrato antes de que la IA esté desplegada.")
+para("Como las especificaciones OpenAPI son legibles por máquina, se sirvieron como simulaciones con "
+     "Prism. El frontend pudo así probar contra respuestas realistas antes de que existiera el backend, y "
+     "el backend validó su cliente de IA contra el contrato antes de que la IA estuviera desplegada.")
 
 h2("2.5 Requerimientos no funcionales clave")
-para("Los requerimientos no funcionales (RNF) expresan las cualidades del sistema —seguridad, "
-     "rendimiento, cumplimiento— y condicionan la arquitectura desde el inicio:")
+para("Los requerimientos no funcionales expresan las cualidades exigidas al sistema en seguridad, "
+     "rendimiento y cumplimiento normativo, y condicionaron la arquitectura desde el inicio.")
 table(
     ["ID", "Requerimiento"],
     [
@@ -517,11 +490,11 @@ table(
 )
 
 h2("2.6 Estrategia de pruebas")
-para("La calidad se sostiene con una **pirámide de pruebas**: una base amplia de pruebas unitarias "
-     "rápidas, una capa intermedia de pruebas de integración y de comportamiento (BDD), y una cima "
-     "reducida de pruebas de extremo a extremo. El proyecto combina **TDD** (desarrollo guiado por "
-     "pruebas, escribiendo la prueba antes que el código) con **BDD** (especificación por comportamiento "
-     "en lenguaje Gherkin, legible por todo el equipo).")
+para("La calidad se sostiene sobre una pirámide de pruebas: una base amplia de pruebas unitarias "
+     "rápidas, una capa intermedia de integración y de comportamiento, y una cima reducida de pruebas de "
+     "extremo a extremo. El proyecto combinó desarrollo guiado por pruebas, escribiendo la prueba antes "
+     "que el código, con especificación por comportamiento en lenguaje Gherkin, legible por todo el "
+     "equipo.")
 table(
     ["Nivel", "Herramientas", "Qué verifica"],
     [
@@ -532,26 +505,25 @@ table(
     ],
     widths=[2.8, 3.2, 5],
 )
-para("El módulo de IA, por ejemplo, mantiene una suite de más de 80 pruebas (pytest) que cubren la "
-     "extracción de señal, las features, el contrato /predict y la compuerta de validez; el backend de "
-     "referencia cubre sus rutas con Vitest/supertest y escenarios Cucumber.")
+para("El módulo de IA mantiene una suite de 84 pruebas que cubren la extracción de señal, las "
+     "características, el contrato de predicción y la compuerta de validez. El backend cubre sus rutas "
+     "con pruebas de integración y escenarios de comportamiento.")
 image("diag-pruebas-ci.png", 16.6, "Pirámide de pruebas y pipeline de CI/CD: de las pruebas unitarias al despliegue gated.")
 
 h2("2.7 Flujo de trabajo y calidad")
-bullets([
-    "**Git flow:** rama por tarea desde master (feat/, fix/, docs/); nunca push directo; todo entra por "
-    "Pull Request.",
-    "**Regla de PR:** CI en verde + una revisión de otro integrante.",
-    "**Definition of Done:** cumple criterios de aceptación, pruebas en verde, respeta contratos y "
-    "diseños, sin secretos en el código, documentación actualizada.",
-    "**Commits descriptivos** en español y trazables a la tarea; el historial cuenta la evolución del "
-    "proyecto.",
-])
+para("Cada tarea se desarrolla en una rama corta creada desde la principal, con prefijo según su "
+     "naturaleza, y se integra por Pull Request; no se hace push directo. Para integrar hacen falta dos "
+     "cosas: la integración continua en verde y la revisión de otro integrante.")
+para("Una tarea se da por terminada cuando cumple sus criterios de aceptación, tiene las pruebas en "
+     "verde, respeta los contratos y los diseños, no introduce secretos en el código y deja la "
+     "documentación actualizada. Los mensajes de commit se escriben en español y se enlazan con la tarea, "
+     "de modo que el historial refleja la evolución del proyecto.")
 
-h2("2.8 Integración y despliegue continuos (CI/CD)")
-para("La automatización vive en **GitHub Actions**. Cada Pull Request dispara un pipeline por componente "
-     "que corre lint y pruebas; sólo si todo está en verde puede integrarse. El despliegue a Azure está "
-     "**condicionado (gated)**: se construye la imagen Docker y se promueve de forma controlada.")
+h2("2.8 Integración y despliegue continuos")
+para("La automatización se apoya en GitHub Actions. Cada Pull Request dispara un pipeline por componente "
+     "que ejecuta el análisis estático y las pruebas, y sólo con todo en verde puede integrarse. El "
+     "despliegue a Azure está condicionado: la imagen de contenedor se construye siempre, pero se "
+     "promueve de forma controlada.")
 table(
     ["Etapa", "Acción", "Condición"],
     [
@@ -565,7 +537,7 @@ table(
 
 h2("2.9 Gestión de riesgos")
 para("El equipo mantiene un registro de riesgos con su mitigación. Los más relevantes para la ingeniería "
-     "del sistema son:")
+     "del sistema son los tres siguientes.")
 table(
     ["Riesgo", "Descripción", "Mitigación"],
     [
@@ -580,18 +552,18 @@ table(
 )
 
 h2("2.10 Decisiones de arquitectura (ADR)")
-para("Las decisiones técnicas relevantes se documentan como **ADR** (Architecture Decision Records), que "
-     "registran el contexto, la decisión y sus consecuencias. Entre ellas: el contrato único de API con "
-     "backend intercambiable (ADR-006), el prototipo móvil en React Native/Expo (ADR-007), la prioridad "
-     "de recall en el modelo de IA (ADR-005) y la elección de ML clásico frente a Deep Learning por costo "
-     "de cómputo (ADR-001). Los ADR hacen que las decisiones sean auditables y reversibles con criterio.")
-para("Cada ADR sigue una plantilla breve: título, estado (propuesto/aceptado/reemplazado), contexto, "
-     "decisión y consecuencias. Registrar las decisiones evita re-litigar acuerdos ya tomados y permite "
-     "que un integrante nuevo entienda por qué el sistema es como es, no sólo cómo es.")
+para("Las decisiones técnicas relevantes quedaron documentadas como registros de decisión de "
+     "arquitectura, que recogen el contexto, la decisión y sus consecuencias. Entre ellas figuran el "
+     "contrato único de API con backend intercambiable (ADR-006), el prototipo móvil en React Native "
+     "(ADR-007), la prioridad del recall en el modelo (ADR-005) y la elección de aprendizaje automático "
+     "clásico frente a aprendizaje profundo por costo de cómputo (ADR-001).")
+para("Cada registro sigue una plantilla breve: título, estado, contexto, decisión y consecuencias. "
+     "Documentarlos evitó volver a discutir acuerdos ya tomados y permite que quien se incorpore al "
+     "proyecto entienda por qué el sistema es como es, y no sólo cómo funciona.")
 
 h2("2.11 Cronograma por sprints")
-para("El trabajo se organizó en sprints de dos semanas, partiendo del Sprint 0 de contratos y avanzando "
-     "por cortes verticales de valor. El siguiente cronograma resume los hitos principales:")
+para("El trabajo avanzó en sprints de dos semanas desde el Sprint 0 de contratos, por cortes verticales "
+     "de valor. El cronograma siguiente resume los hitos principales.")
 table(
     ["Sprint", "Objetivo", "Entregable"],
     [
@@ -607,27 +579,25 @@ table(
 )
 
 h2("2.12 Herramientas de colaboración")
-bullets([
-    "**GitHub** como repositorio central (monorepo), con Pull Requests, revisiones e issues.",
-    "**Tablero del proyecto** para visualizar el backlog y el avance por sprint.",
-    "**GitHub Actions** para CI/CD; los estados de las comprobaciones son visibles en cada PR.",
-    "**Documentación en el repositorio** (docs/): contratos, plan de desarrollo, ADR y modelo de "
-    "seguridad, versionados junto al código.",
-])
-para("Mantener la documentación junto al código —y no en una herramienta aparte— asegura que evolucione "
-     "con el proyecto y que cada cambio de contrato pase por el mismo control de revisión que el código.")
+para("El repositorio central es un monorepo alojado en GitHub, con Pull Requests, revisiones e issues. "
+     "El avance por sprint se sigue en un tablero de proyecto y la integración continua corre en GitHub "
+     "Actions, de modo que el estado de cada comprobación queda visible en el propio Pull Request. La "
+     "documentación —contratos, plan de desarrollo, registros de decisión y modelo de seguridad— vive en "
+     "el directorio docs/ del mismo repositorio.")
+para("Guardar la documentación junto al código, y no en una herramienta aparte, hace que evolucione con "
+     "el proyecto y somete cada cambio de contrato al mismo control de revisión que el código.")
 
 h2("2.13 Métricas de calidad")
-para("La calidad se mide de forma objetiva: cobertura de pruebas por componente, número de pruebas en "
-     "verde (por ejemplo, la suite del módulo de IA supera las 80 pruebas), estado del pipeline de CI y "
-     "ausencia de secretos y de dependencias con vulnerabilidades conocidas (auditoría automática). Estas "
-     "métricas son condición de integración: una prueba en rojo o un descenso de cobertura bloquean el "
-     "merge, de modo que la calidad no se degrada de forma silenciosa a lo largo del tiempo.")
+para("La calidad se mide con cuatro indicadores objetivos: la cobertura de pruebas por componente, el "
+     "número de pruebas en verde, el estado del pipeline de integración continua y la ausencia de "
+     "secretos y de dependencias con vulnerabilidades conocidas. Los cuatro son condición de "
+     "integración: una prueba en rojo o una caída de cobertura bloquean la fusión, con lo que la calidad "
+     "no se degrada en silencio.")
 
 h2("2.14 Modelo de ramificación")
-para("El repositorio sigue un modelo simple y disciplinado: la rama master siempre está en verde y "
-     "desplegable; cada tarea se desarrolla en una rama corta con prefijo según su naturaleza, y se "
-     "integra por Pull Request. Nunca se hace push directo a master.")
+para("El repositorio sigue un modelo simple. La rama principal se mantiene siempre en verde y "
+     "desplegable, y cada tarea se desarrolla en una rama corta con prefijo según su naturaleza, que se "
+     "integra por Pull Request.")
 table(
     ["Prefijo", "Uso"],
     [
@@ -640,17 +610,16 @@ table(
 )
 
 h2("2.15 Trazabilidad de requisitos")
-para("Los requisitos se enlazan con su implementación y su prueba: cada requerimiento no funcional (por "
-     "ejemplo, RNF-05 de latencia) tiene una prueba que lo verifica (latencia < 5 s en la suite de la "
-     "IA), y cada contrato tiene escenarios que lo ejercitan. Esta trazabilidad —de requisito a código y "
-     "a prueba— permite demostrar el cumplimiento de forma objetiva y detectar regresiones cuando un "
-     "cambio rompe una garantía previamente acordada. El resultado es un proceso en el que la calidad y "
-     "el cumplimiento son verificables, no declarativos.")
+para("Cada requisito está enlazado con su implementación y con su prueba. El RNF-05, que fija la "
+     "latencia de inferencia por debajo de cinco segundos, tiene una prueba en la suite de la IA que lo "
+     "verifica; cada contrato tiene escenarios que lo ejercitan. Recorrer esa cadena de requisito a "
+     "código y a prueba hace demostrable el cumplimiento y descubre las regresiones cuando un cambio "
+     "rompe una garantía acordada antes.")
 
 h2("2.16 Roles y responsabilidades")
-para("Aunque el equipo es pequeño y cada integrante lidera una línea, ciertas responsabilidades son "
-     "compartidas para evitar puntos únicos de conocimiento. La siguiente matriz resume quién es "
-     "responsable (R) y quién apoya o revisa (A) en las áreas transversales:")
+para("Cada integrante lidera una línea de trabajo, pero varias responsabilidades se comparten para "
+     "evitar puntos únicos de conocimiento. La matriz siguiente indica quién es responsable (R) y quién "
+     "apoya o revisa (A) en las áreas transversales.")
 table(
     ["Área", "Elizalde (PM/IA)", "Baca (Backend)", "Cruz (Front/Móvil)"],
     [
@@ -668,59 +637,53 @@ table(
 # =====================================================================
 page_break()
 h1(3, "Arquitectura del sistema")
-para("CardioDetect es un **sistema distribuido** compuesto por cuatro componentes desplegables de forma "
-     "independiente que se comunican exclusivamente a través de **contratos explícitos**: OpenAPI 3.0.3 "
-     "para la API REST y un contrato propio (POST /predict) para el microservicio de IA. Esta separación "
-     "permite que los tres integrantes del equipo desarrollen, prueben y desplieguen su componente en "
-     "paralelo, y que cada pieza escale y evolucione sin arrastrar a las demás. Los clientes —la app móvil "
-     "del paciente y la plataforma web del médico— nunca acceden directamente a la base de datos ni al "
-     "modelo de IA: sólo conversan con la API REST, que actúa como **orquestador central** y como única "
-     "frontera de confianza del sistema.")
-para("El diseño responde a tres fuerzas dominantes del dominio clínico. La primera es la **seguridad del "
-     "paciente**, que exige que ninguna predicción automática se convierta en diagnóstico sin la "
-     "validación de un médico (Human-in-the-Loop). La segunda es la **trazabilidad**, que obliga a "
-     "registrar de forma inmutable cada decisión relevante para poder reconstruir qué recomendó la IA, "
-     "quién la revisó y qué se resolvió. La tercera es el **cumplimiento normativo** "
-     "(NOM-024-SSA3-2010), que condiciona el manejo, cifrado y firma de la información clínica. La "
-     "arquitectura descrita a continuación está construida alrededor de estas tres fuerzas.")
-para("Este capítulo debe leerse teniendo presente que CardioDetect es, en su etapa actual, un "
-     "**prototipo académico** y no un dispositivo médico certificado. Varias decisiones de infraestructura "
-     "—el nivel de aislamiento, el dimensionamiento de instancias y el objetivo de disponibilidad— se "
-     "toman con criterio de prototipo, buscando un equilibrio entre costo, simplicidad y realismo, y se "
-     "acompañan de la **ruta de migración** hacia un entorno productivo de mayor exigencia.")
+para("CardioDetect es un sistema distribuido de cuatro componentes desplegables por separado que se "
+     "comunican sólo mediante contratos explícitos: OpenAPI 3.0.3 para la API REST y un contrato propio "
+     "para el microservicio de IA. Con esa separación, los tres integrantes del equipo desarrollaron, "
+     "probaron y desplegaron su componente en paralelo, y cada pieza escala y evoluciona sin arrastrar a "
+     "las demás. Los clientes, es decir la aplicación móvil del paciente y la plataforma web del médico, "
+     "no acceden a la base de datos ni al modelo: hablan únicamente con la API REST, que orquesta el "
+     "sistema y constituye su única frontera de confianza.")
+para("Tres exigencias del dominio clínico gobernaron el diseño. La seguridad del paciente obliga a que "
+     "ninguna predicción automática se convierta en diagnóstico sin la validación de un médico. La "
+     "trazabilidad exige registrar de forma inmutable cada decisión relevante, de modo que sea posible "
+     "reconstruir qué recomendó la IA, quién la revisó y qué se resolvió. El cumplimiento de la "
+     "NOM-024-SSA3-2010 condiciona el manejo, el cifrado y la firma de la información clínica. La "
+     "arquitectura que sigue está construida alrededor de esas tres exigencias.")
+para("Conviene leer este capítulo sabiendo que CardioDetect es hoy un prototipo académico y no un "
+     "dispositivo médico certificado. El nivel de aislamiento, el dimensionamiento de instancias y el "
+     "objetivo de disponibilidad se fijaron con criterio de prototipo, buscando equilibrio entre costo, "
+     "simplicidad y realismo, y cada uno se acompaña de su ruta de migración hacia un entorno productivo "
+     "de mayor exigencia.")
 image("diag-arquitectura.png", 16.6, "Vista general de la arquitectura y su despliegue en Azure.")
 
 h2("3.1 Principios de arquitectura")
-para("Las decisiones estructurales del sistema se derivan de un conjunto reducido de principios que se "
-     "aplican de forma transversal a los cuatro componentes:")
-bullets([
-    "**Contratos primero (contract-first).** El esquema de base de datos, el contrato OpenAPI de la API "
-    "y el contrato del microservicio de IA se congelan en el Sprint 0 y se tratan como la única fuente de "
-    "verdad de la integración. Mientras un componente no esté listo, los demás trabajan contra mocks que "
-    "respetan el mismo contrato, lo que desbloquea el desarrollo paralelo.",
-    "**Separación de responsabilidades y bajo acoplamiento.** Cada componente tiene una responsabilidad "
-    "única y sólo se comunica con los demás a través de interfaces versionadas; no hay dependencias "
-    "ocultas ni acceso directo a la base de datos de otro componente.",
-    "**Microservicio de IA sin estado (stateless).** El servicio de inferencia no guarda nada entre "
-    "peticiones: recibe una imagen y devuelve un JSON. Esta propiedad es la que habilita el escalado "
-    "horizontal y el escalado a cero.",
-    "**Human-in-the-Loop como invariante.** La IA nunca emite un diagnóstico por sí sola; su salida es "
-    "siempre un prediagnóstico sujeto a validación médica. La compuerta de validez (respuesta 422 cuando "
-    "la imagen no es un ECG plausible) evita que entre “basura” al flujo clínico.",
-    "**Cloud-native / doce factores.** Configuración por entorno, procesos efímeros e intercambiables, "
-    "logs tratados como flujo de eventos y paridad entre desarrollo y producción gracias a los contenedores.",
-    "**Defensa en profundidad.** TLS en tránsito, autenticación JWT y autorización RBAC en la API, "
-    "cifrado en reposo de datos sensibles, secretos en Key Vault y una red interna privada para el "
-    "microservicio de IA, que no se expone a Internet.",
-    "**Trazabilidad y auditoría append-only.** Las acciones críticas (inicio de sesión, validación HITL, "
-    "creación y firma de recetas) se registran en una bitácora inmutable que sólo admite inserciones.",
-    "**Idempotencia y tolerancia a fallos.** Las llamadas entre componentes usan timeouts y reintentos "
-    "controlados, y el sistema degrada de forma predecible cuando una dependencia no está disponible.",
-])
+para("Ocho principios, aplicados de forma transversal a los cuatro componentes, explican las decisiones "
+     "estructurales del sistema. El primero es el de contratos primero: el esquema de base de datos, la "
+     "especificación OpenAPI y el contrato del microservicio de IA se congelaron en el Sprint 0 y son la "
+     "única fuente de verdad de la integración. El segundo es la separación de responsabilidades: cada "
+     "componente tiene una función única y se comunica con los demás sólo por interfaces versionadas, sin "
+     "dependencias ocultas ni acceso directo a la base de datos ajena.")
+para("El tercero es que el microservicio de IA no guarda estado entre peticiones: recibe una imagen y "
+     "devuelve un JSON, propiedad que habilita el escalado horizontal y el escalado a cero. El cuarto "
+     "trata la validación humana como invariante: el modelo nunca emite un diagnóstico por sí solo, su "
+     "salida es siempre un prediagnóstico sujeto a revisión médica, y la compuerta de validez rechaza con "
+     "un 422 las imágenes que no son electrocardiogramas plausibles, de modo que no entren al flujo "
+     "clínico.")
+para("El quinto principio es de orientación a la nube, siguiendo la metodología de los doce factores: "
+     "configuración por entorno, procesos efímeros e intercambiables, registros tratados como flujo de "
+     "eventos y paridad entre desarrollo y producción gracias a los contenedores. El sexto es la defensa "
+     "en profundidad, con TLS en tránsito, autenticación por token y autorización por rol en la API, "
+     "cifrado en reposo de los datos sensibles, secretos en Key Vault y una red interna privada para el "
+     "microservicio de IA, que no se expone a Internet.")
+para("El séptimo principio impone trazabilidad: el inicio de sesión, la validación médica y la creación y "
+     "firma de recetas se registran en una bitácora que sólo admite inserciones. El octavo cubre la "
+     "tolerancia a fallos, con tiempos de espera y reintentos controlados entre componentes y una "
+     "degradación predecible cuando una dependencia deja de responder.")
 
 h2("3.2 Vista de componentes")
 para("El sistema se descompone en cinco piezas lógicas: dos clientes, el orquestador central, el "
-     "microservicio de inteligencia y la capa de datos e infraestructura.")
+     "microservicio de inferencia y la capa de datos e infraestructura.")
 table(
     ["Componente", "Responsabilidad", "Tecnología", "Interfaz"],
     [
@@ -737,31 +700,26 @@ table(
     ],
     widths=[2.4, 4.3, 3.1, 2.5],
 )
-bullets([
-    "**App móvil (paciente).** Punto de entrada del ciudadano al sistema. Su alcance es deliberadamente "
-    "acotado: capturar una fotografía de calidad del ECG impreso, subirla y consultar el estado del "
-    "estudio y las recetas emitidas. No expone información de otros pacientes ni funciones clínicas.",
-    "**Plataforma web (médico).** Es la superficie donde ocurre el trabajo clínico: revisar el "
-    "prediagnóstico de la IA con su explicabilidad (confianza por clase, recuadros de anomalías, "
-    "z-scores), decidir (autorizar / denegar / corregir) y, cuando procede, emitir una receta "
-    "estructurada conforme a NOM-024.",
-    "**Backend / API REST.** Concentra toda la lógica de negocio y de seguridad. Es el único componente "
-    "con el que hablan los clientes y el único que puede leer y escribir en la base de datos, invocar al "
-    "microservicio de IA o acceder al almacenamiento de imágenes. Actúa como mediador entre piezas que, "
-    "por diseño, no se conocen entre sí.",
-    "**Microservicio de IA.** Componente especializado y con uso intensivo de CPU, aislado del resto para "
-    "poder escalar de forma independiente. Es sin estado: recibe una imagen por multipart y devuelve "
-    "clase, confianza por clase, anomalías y un indicador de calidad, o un 422 si la imagen no es un ECG "
-    "válido.",
-    "**Datos e infraestructura.** PostgreSQL guarda el modelo relacional (expedientes, estudios, "
-    "predicciones, validaciones, recetas y auditoría); Blob Storage guarda los binarios pesados (las "
-    "imágenes de ECG), separados de la base relacional; Key Vault custodia secretos y claves de cifrado.",
-])
+para("La **aplicación móvil** es el punto de entrada del paciente y tiene un alcance acotado a "
+     "propósito: capturar una fotografía nítida del ECG impreso, subirla y consultar el estado del "
+     "estudio y las recetas emitidas. No muestra información de otros pacientes ni funciones clínicas. La "
+     "**plataforma web** es, en cambio, la superficie donde ocurre el trabajo clínico: revisar el "
+     "prediagnóstico con su explicabilidad, decidir entre autorizar, denegar o corregir, y emitir la "
+     "receta estructurada cuando procede.")
+para("El **backend** concentra la lógica de negocio y de seguridad. Es el único componente con el que "
+     "hablan los clientes y el único que lee y escribe en la base de datos, invoca al microservicio de IA "
+     "o accede al almacenamiento de imágenes; media entre piezas que, por diseño, no se conocen entre sí. "
+     "El **microservicio de IA** hace un uso intensivo de CPU y está aislado para escalar por separado; "
+     "recibe una imagen y devuelve clase, confianza por clase, anomalías y un indicador de calidad, o un "
+     "422 cuando la imagen no es un electrocardiograma válido.")
+para("En la capa de **datos e infraestructura**, PostgreSQL guarda el modelo relacional —expedientes, "
+     "estudios, predicciones, validaciones, recetas y auditoría—, Blob Storage guarda las imágenes de ECG "
+     "separadas de la base relacional, y Key Vault custodia los secretos y las claves de cifrado.")
 
 h2("3.3 Vista lógica en capas")
-para("Aunque físicamente el sistema es un conjunto de servicios, lógicamente puede leerse como una pila "
-     "de capas con responsabilidades bien delimitadas; una petición del cliente atraviesa estas capas de "
-     "arriba hacia abajo:")
+para("Físicamente el sistema es un conjunto de servicios, pero también se deja leer como una pila de "
+     "capas con responsabilidades delimitadas. Una petición del cliente las atraviesa de arriba hacia "
+     "abajo.")
 table(
     ["Capa", "Función", "Piezas"],
     [
@@ -782,58 +740,47 @@ table(
 
 h2("3.4 Flujo extremo a extremo (HITL)")
 image("diag-flujo-hitl.png", 16.6, "Recorrido de un estudio: de la captura al registro de la validación médica.")
-para("El flujo Human-in-the-Loop es el caso de uso central del sistema y ejercita a todos los "
-     "componentes. Su recorrido, paso a paso, es el siguiente:")
-bullets([
-    "**1) Captura.** El paciente (desde la app) o el médico (desde la web) sube la fotografía del ECG a "
-    "la API mediante una petición autenticada con JWT.",
-    "**2) Persistencia del binario.** El backend valida el archivo (tipo y tamaño ≤ 15 MB), lo almacena "
-    "en Blob Storage y crea el registro del estudio en PostgreSQL con estado inicial.",
-    "**3) Inferencia.** El backend invoca al microservicio de IA (POST /predict) por la red interna, "
-    "autenticándose con una clave de servicio (X-Service-Key). El servicio ejecuta el pipeline por capas "
-    "y devuelve clase, confianza por clase, anomalías y calidad —o un 422 si la imagen no es un ECG "
-    "plausible.",
-    "**4) Registro de la predicción.** El backend persiste el resultado en la tabla de predicciones, "
-    "incluyendo la versión del modelo (model_version) para trazabilidad.",
-    "**5) Revisión médica.** El médico visualiza el estudio en la web con su explicabilidad y decide: "
-    "**autorizar**, **denegar** o **corregir** la clase.",
-    "**6) Auditoría.** La decisión, con el médico, la fecha y la hora, se escribe en la bitácora "
-    "append-only; ninguna acción clínica queda sin registro.",
-    "**7) Receta (opcional).** Si procede, el médico emite una receta estructurada contra el catálogo "
-    "oficial y la firma con una segunda credencial (firma electrónica simple, NOM-024).",
-])
+para("El flujo de validación humana es el caso de uso central del sistema y pone en juego a todos los "
+     "componentes. Comienza con la **captura**: el paciente desde la aplicación, o el médico desde la "
+     "web, sube la fotografía del ECG a la API en una petición autenticada. El backend valida el archivo "
+     "—tipo y tamaño máximo de 15 MB—, lo almacena en Blob Storage y crea el registro del estudio en "
+     "PostgreSQL con su estado inicial.")
+para("Viene después la **inferencia**. El backend invoca al microservicio de IA por la red interna, "
+     "autenticándose con una clave de servicio. El servicio ejecuta el pipeline por capas y devuelve "
+     "clase, confianza por clase, anomalías y calidad, o un 422 si la imagen no contiene un "
+     "electrocardiograma plausible. El resultado se persiste en la tabla de predicciones junto con la "
+     "versión del modelo que lo produjo, dato imprescindible para la trazabilidad.")
+para("La **revisión médica** cierra el ciclo: el médico abre el estudio en la web, examina la "
+     "explicabilidad y autoriza, deniega o corrige la clase. Su decisión, con autor, fecha y hora, se "
+     "escribe en la bitácora de sólo inserción, de manera que ninguna acción clínica queda sin registro. "
+     "Si procede, emite además una receta estructurada contra el catálogo oficial y la firma con una "
+     "segunda credencial.")
 
 h2("3.5 Estilo y patrones arquitectónicos")
-para("La arquitectura combina varios patrones bien establecidos, elegidos por su ajuste a las fuerzas del "
-     "dominio:")
-bullets([
-    "**Orquestación mediante API central (mediator).** El backend coordina a piezas que no se conocen "
-    "entre sí, reduciendo el acoplamiento y concentrando la seguridad en un solo punto.",
-    "**REST/JSON sobre HTTPS con JWT.** Interfaz uniforme, sencilla de consumir por web y móvil y fácil "
-    "de mockear durante el desarrollo paralelo.",
-    "**Microservicio especializado y stateless para la IA.** Aísla una carga intensiva en CPU y de "
-    "dependencias particulares (XGBoost, neurokit2) para escalarla —y costearla— de forma independiente.",
-    "**Almacén de objetos separado de la base relacional.** Los binarios pesados viven en Blob Storage y "
-    "la base de datos sólo guarda la URL, lo que mantiene la BD ligera y barata de respaldar.",
-    "**Registro de eventos append-only (audit log).** La bitácora inmutable funciona como fuente de "
-    "verdad de “qué pasó” y sostiene los requisitos de trazabilidad y cumplimiento.",
-    "**Compuerta de validez (guard).** La respuesta 422 ante señales no-ECG es un patrón de "
-    "“fallar-rápido” que protege la seguridad clínica antes de que un dato inválido avance.",
-])
+para("La arquitectura combina seis patrones establecidos, escogidos por su ajuste a las exigencias del "
+     "dominio. La **orquestación mediante una API central** hace que el backend coordine piezas que no se "
+     "conocen entre sí, lo que reduce el acoplamiento y concentra la seguridad en un solo punto. La "
+     "interfaz **REST sobre HTTPS con token** resulta uniforme, sencilla de consumir desde web y móvil y "
+     "fácil de simular durante el desarrollo en paralelo.")
+para("El **microservicio especializado y sin estado** para la IA aísla una carga intensiva en CPU, con "
+     "dependencias propias como XGBoost y neurokit2, y la escala y la costea por separado. El **almacén "
+     "de objetos separado de la base relacional** mantiene los binarios pesados en Blob Storage y deja "
+     "en la base sólo la referencia, con lo que la base permanece ligera y barata de respaldar.")
+para("El **registro de eventos de sólo inserción** es la fuente de verdad sobre lo ocurrido y sostiene "
+     "los requisitos de trazabilidad y cumplimiento. Por último, la **compuerta de validez** aplica un "
+     "criterio de fallo temprano: la respuesta 422 ante una señal que no es un electrocardiograma "
+     "protege la seguridad clínica antes de que un dato inválido avance por el flujo.")
 
 h2("3.6 Distribución de instancias y balanceo de carga")
-para("Los componentes con estado ligero o nulo (API y microservicio de IA) se despliegan como **múltiples "
-     "instancias (réplicas)** detrás de un balanceador de carga, de modo que no exista un único punto de "
-     "fallo y que el tráfico se reparta de forma uniforme. En AWS este rol lo cumpliría **Elastic Load "
-     "Balancing (ELB)**; en Azure —la nube elegida para CardioDetect— se cubre con la combinación de "
-     "**Azure Application Gateway** (balanceo de capa 7 con WAF) para el tráfico HTTP de la API, y "
-     "**Azure Load Balancer** (capa 4) para el reparto interno; para una eventual distribución global se "
-     "añadiría **Azure Front Door**. El balanceador realiza sondas de salud (health probes) y retira "
-     "automáticamente de la rotación cualquier instancia que deje de responder.")
-para("Dado que la API es prácticamente sin estado (la sesión vive en el JWT) y el microservicio de IA es "
-     "totalmente stateless, **no se requiere afinidad de sesión** (sticky sessions): cualquier réplica "
-     "puede atender cualquier petición, lo que simplifica el balanceo y maximiza el aprovechamiento de las "
-     "instancias.")
+para("La API y el microservicio de IA guardan poco o ningún estado, así que se despliegan como varias "
+     "réplicas detrás de un balanceador de carga: no hay un punto único de fallo y el tráfico se reparte "
+     "de manera uniforme. En Azure, la nube elegida para el proyecto, ese papel lo cumplen Application "
+     "Gateway con cortafuegos de aplicación para el tráfico HTTP de la API y Azure Load Balancer para el "
+     "reparto interno; una eventual distribución global añadiría Front Door. El balanceador ejecuta "
+     "sondas de salud y retira de la rotación cualquier instancia que deje de responder.")
+para("La sesión de la API viaja dentro del token y el microservicio de IA no guarda estado alguno, de "
+     "modo que no hace falta afinidad de sesión: cualquier réplica atiende cualquier petición. Esto "
+     "simplifica el balanceo y aprovecha mejor las instancias disponibles.")
 table(
     ["Función", "Equivalente AWS", "Servicio en CardioDetect (Azure)"],
     [
@@ -847,27 +794,20 @@ table(
 )
 
 h2("3.7 Escalabilidad y elasticidad")
-para("Como los componentes de cómputo son sin estado, la estrategia de escalado es **horizontal**: ante "
-     "más carga se añaden réplicas, no máquinas más grandes. El dimensionamiento se rige por el patrón de "
-     "uso esperado de un entorno clínico, con un perfil diurno marcado, y se define en tres regímenes:")
-bullets([
-    "**Franja nocturna (19:00–07:00): escala mínima.** Fuera del horario de atención se reduce la "
-    "capacidad al mínimo (por ejemplo, una sola réplica de la API y el microservicio de IA escalado a "
-    "cero), para minimizar el costo cuando prácticamente no hay tráfico.",
-    "**Franja diurna (07:00–19:00): escala promedio.** Durante el horario de atención se mantiene una "
-    "capacidad base dimensionada a la demanda media prevista, de modo que las peticiones se atiendan sin "
-    "esperas ni arranques en frío perceptibles.",
-    "**Picos: elasticidad reactiva.** Ante repuntes de demanda por encima de la media, las reglas de "
-    "autoescalado añaden réplicas automáticamente en función de métricas (uso de CPU, longitud de la cola "
-    "HTTP o número de peticiones concurrentes); es aquí donde **la nube absorbe el pico** sin "
-    "intervención manual, y libera esas réplicas cuando la demanda vuelve a la normalidad.",
-])
-para("El microservicio de IA aprovecha el **escalado a cero** (scale-to-zero) de Azure Container Apps: "
-     "cuando no hay estudios que procesar no consume cómputo. Además, las cargas de IA que son "
-     "intrínsecamente **dirigidas por eventos** —la localización de anomalías y la IA que revisa errores— "
-     "pueden implementarse como **Azure Functions** (el equivalente a AWS Lambda): funciones que se "
-     "disparan por un evento (por ejemplo, la llegada de una nueva imagen a Blob Storage), se ejecutan de "
-     "forma efímera y se cobran por ejecución, sin necesidad de mantener un servidor encendido.")
+para("Al no guardar estado los componentes de cómputo, el escalado es horizontal: ante más carga se "
+     "añaden réplicas en lugar de máquinas más grandes. El dimensionamiento sigue el patrón de uso de un "
+     "entorno clínico, con un perfil diurno marcado, y se definió en tres regímenes.")
+para("En la franja nocturna, de 19:00 a 07:00, la capacidad baja al mínimo: una sola réplica de la API y "
+     "el microservicio de IA escalado a cero, porque apenas hay tráfico. En la franja diurna, de 07:00 a "
+     "19:00, se sostiene una capacidad base dimensionada a la demanda media prevista, para que las "
+     "peticiones se atiendan sin esperas ni arranques en frío perceptibles. Ante los picos entran las "
+     "reglas de autoescalado, que añaden réplicas según el uso de CPU, la longitud de la cola HTTP o el "
+     "número de peticiones simultáneas, y las liberan cuando la demanda vuelve a la normalidad.")
+para("El microservicio de IA se apoya en el escalado a cero de Azure Container Apps: cuando no hay "
+     "estudios que procesar, no consume cómputo. Las cargas dirigidas por eventos, como la localización "
+     "de anomalías, pueden implementarse además con Azure Functions. Son funciones que se disparan al "
+     "producirse un hecho concreto, por ejemplo la llegada de una imagen nueva al almacenamiento, se "
+     "ejecutan de forma efímera y se cobran por ejecución, sin mantener un servidor encendido.")
 table(
     ["Componente", "Noche (19–07)", "Día (07–19)", "Pico", "Mecanismo"],
     [
@@ -881,11 +821,11 @@ table(
 )
 
 h2("3.8 Capacidad del sistema")
-para("El dimensionamiento de capacidad parte del presupuesto de latencia y del volumen esperado de "
-     "estudios. El requisito no funcional RNF-05 fija la **latencia de inferencia por debajo de 5 s por "
-     "imagen en CPU**, lo que gobierna el tamaño y el número de réplicas del microservicio de IA. Los "
-     "siguientes objetivos se plantean con criterio de prototipo y son el punto de partida para "
-     "afinamiento con datos reales de uso:")
+para("La capacidad se dimensionó a partir del presupuesto de latencia y del volumen esperado de "
+     "estudios. El RNF-05 fija la latencia de inferencia por debajo de cinco segundos por imagen en CPU, "
+     "y ese límite gobierna el tamaño y el número de réplicas del microservicio de IA. Los objetivos de "
+     "la tabla siguiente se plantearon con criterio de prototipo y son el punto de partida para afinarlos "
+     "con datos reales de uso.")
 table(
     ["Dimensión", "Objetivo (prototipo)", "Nota"],
     [
@@ -900,16 +840,16 @@ table(
 )
 
 h2("3.9 Disponibilidad y SLA")
-para("Como prototipo, CardioDetect se plantea un objetivo de disponibilidad de **99.9 % (tres nueves)**, "
-     "equivalente a un máximo aproximado de **43 minutos de indisponibilidad al mes**. Este objetivo es "
-     "razonable apoyándose en servicios administrados de Azure (que ofrecen sus propios acuerdos de nivel "
-     "de servicio) y en el despliegue de la API con más de una réplica, de modo que ninguna instancia sea "
-     "un punto único de fallo. En una eventual etapa productiva, este objetivo se elevaría con "
-     "redundancia entre zonas de disponibilidad y respaldos con recuperación ante desastres.")
-para("La disponibilidad se sostiene además con **degradación controlada**: si el microservicio de IA no "
-     "está disponible, la API sigue sirviendo el historial, los expedientes y las recetas ya emitidas, y "
-     "el estudio queda en un estado “pendiente de inferencia” en lugar de fallar por completo; la "
-     "inferencia se reintenta cuando el servicio vuelve.")
+para("Como prototipo, CardioDetect se fija un objetivo de disponibilidad del 99.9 %, equivalente a unos "
+     "43 minutos de indisponibilidad al mes como máximo. La cifra es alcanzable apoyándose en servicios "
+     "administrados de Azure, que ofrecen sus propios acuerdos de nivel de servicio, y desplegando la API "
+     "con más de una réplica para que ninguna instancia sea un punto único de fallo. En una etapa "
+     "productiva el objetivo subiría con redundancia entre zonas de disponibilidad y respaldos con "
+     "recuperación ante desastres.")
+para("La disponibilidad se sostiene también con degradación controlada. Si el microservicio de IA no "
+     "responde, la API sigue sirviendo el historial, los expedientes y las recetas ya emitidas, y el "
+     "estudio queda a la espera de inferencia en lugar de fallar por completo. La inferencia se reintenta "
+     "cuando el servicio vuelve.")
 table(
     ["Aspecto", "Prototipo", "Ruta productiva"],
     [
@@ -922,47 +862,39 @@ table(
 )
 
 h2("3.10 Aislamiento y seguridad de las instancias")
-para("En su etapa de prototipo, el sistema utiliza un **aislamiento ligero**: los componentes se ejecutan "
-     "como contenedores sobre plataformas administradas y multi-tenant de Azure (App Service y Container "
-     "Apps), con aislamiento a nivel de proceso y de contenedor, y segmentación de red mediante una red "
-     "virtual (VNet). Este nivel es adecuado para datos de prueba y uso académico, y prioriza la "
-     "simplicidad operativa y el costo. Se documenta explícitamente porque la elección es consciente: al "
-     "tratarse de un prototipo, se emplearon las tecnologías administradas disponibles en lugar de una "
-     "infraestructura de aislamiento fuerte.")
-para("La **ruta de endurecimiento** hacia un entorno clínico real consiste en migrar a instancias con "
-     "**tenencia dedicada** —por ejemplo, un App Service Environment aislado o, en el extremo, servidores "
-     "**bare metal**— para obtener aislamiento y seguridad altos, cumpliendo exigencias regulatorias de "
-     "separación de cargas. La arquitectura no cambia: al estar contenerizada y basada en contratos, el "
-     "mismo sistema puede reubicarse en infraestructura de mayor aislamiento sin reescritura.")
-bullets([
-    "**Controles actuales (prototipo):** red virtual con segmentación, microservicio de IA no expuesto a "
-    "Internet (sólo alcanzable por la red interna), autenticación entre backend e IA con X-Service-Key, "
-    "secretos y claves de cifrado en Key Vault, y grupos de seguridad de red (NSG).",
-    "**Endurecimiento futuro:** endpoints privados (Private Link) para base de datos y almacenamiento, "
-    "tenencia dedicada o bare metal, y aislamiento por zonas para separación fuerte de cargas.",
-])
+para("El prototipo emplea un aislamiento ligero: los componentes corren como contenedores sobre "
+     "plataformas administradas y compartidas de Azure, con aislamiento a nivel de proceso y de "
+     "contenedor y segmentación de red mediante una red virtual. Ese nivel resulta adecuado para datos de "
+     "prueba y uso académico, y prioriza la simplicidad operativa y el costo. Queda documentado porque la "
+     "elección fue consciente: por tratarse de un prototipo se usaron las tecnologías administradas "
+     "disponibles en lugar de una infraestructura de aislamiento fuerte.")
+para("Endurecer el sistema para un entorno clínico real supone migrar a instancias con tenencia "
+     "dedicada, como un App Service Environment aislado o, en el extremo, servidores físicos dedicados, "
+     "que satisfacen las exigencias regulatorias de separación de cargas. La arquitectura no cambiaría: "
+     "al estar contenerizada y basada en contratos, el mismo sistema se reubica en infraestructura de "
+     "mayor aislamiento sin reescribirlo.")
+para("Los controles vigentes en el prototipo son cinco: red virtual segmentada, microservicio de IA no "
+     "expuesto a Internet y alcanzable sólo por la red interna, autenticación entre backend e IA mediante "
+     "una clave de servicio, secretos y claves de cifrado en Key Vault, y grupos de seguridad de red. El "
+     "endurecimiento futuro añadiría endpoints privados para la base de datos y el almacenamiento, "
+     "tenencia dedicada y aislamiento por zonas para una separación fuerte de cargas.")
 
 h2("3.11 Contenerización y despliegue con Docker")
-para("Cada componente se empaqueta como una **imagen Docker** propia (con builds multi-etapa para "
-     "reducir tamaño), lo que convierte el despliegue en la promoción de un artefacto inmutable y "
-     "versionado. Docker es la pieza que hace realista el resto de la arquitectura: da **paridad entre "
-     "desarrollo y producción**, permite **reproducir la nube en local** (docker-compose levanta la API, "
-     "la IA y la base de datos con un solo comando) y habilita el **arranque rápido** que el autoescalado "
-     "necesita para añadir réplicas en segundos.")
-bullets([
-    "**Reproducibilidad:** la misma imagen que se prueba en CI es la que corre en producción; se elimina "
-    "el “en mi máquina funciona”.",
-    "**Portabilidad:** las plataformas de Azure (App Service y Container Apps) consumen la imagen "
-    "directamente desde un registro de contenedores, aprovechando la infraestructura de la nube sin atar "
-    "el sistema a un proveedor.",
-    "**Despliegue inmutable y reversible:** cada versión es una imagen etiquetada; un rollback es volver "
-    "a la etiqueta anterior.",
-    "**Eficiencia de escalado:** contenedores ligeros que arrancan rápido permiten el scale-to-zero y la "
-    "elasticidad reactiva descritos antes.",
-])
+para("Cada componente se empaqueta como imagen de Docker propia, con construcción en varias etapas para "
+     "reducir su tamaño, de modo que desplegar consiste en promover un artefacto inmutable y versionado. "
+     "Docker es lo que vuelve realista el resto de la arquitectura: da paridad entre desarrollo y "
+     "producción, reproduce la nube en local —docker-compose levanta la API, la IA y la base de datos con "
+     "un solo comando— y aporta el arranque rápido que el autoescalado necesita para añadir réplicas en "
+     "segundos.")
+para("De ahí se siguen cuatro consecuencias prácticas. La imagen que se prueba en integración continua "
+     "es exactamente la que corre en producción, lo que elimina las discrepancias de entorno. Las "
+     "plataformas de Azure consumen esa imagen directamente desde un registro de contenedores, sin atar "
+     "el sistema a un proveedor. Cada versión es una imagen etiquetada, así que revertir un despliegue "
+     "consiste en volver a la etiqueta anterior. Y los contenedores ligeros arrancan lo bastante rápido "
+     "para sostener el escalado a cero y la elasticidad descritos antes.")
 
 h2("3.12 Despliegue en Azure")
-para("El mapeo de componentes a servicios administrados de Azure es el siguiente:")
+para("Los componentes se corresponden con los servicios administrados de Azure de la siguiente manera.")
 table(
     ["Servicio de Azure", "Componente", "Configuración / escala"],
     [
@@ -980,27 +912,25 @@ table(
 )
 
 h2("3.13 Resiliencia y tolerancia a fallos")
-bullets([
-    "**Timeouts y reintentos:** las llamadas del backend a la IA usan tiempos de espera acotados y "
-    "reintentos con retroceso (backoff) para picos transitorios.",
-    "**Compuerta 422:** una imagen inválida se rechaza temprano, evitando propagar un prediagnóstico "
-    "erróneo.",
-    "**Degradación controlada:** si la IA no responde, el estudio queda pendiente y el resto del sistema "
-    "sigue operando (ver §3.9).",
-    "**Idempotencia:** la creación de estudios está diseñada para no duplicar registros ante reintentos.",
-    "**Respaldos:** PostgreSQL con respaldos automáticos y Blob con almacenamiento redundante.",
-])
+para("Las llamadas del backend a la IA usan tiempos de espera acotados y reintentos con retroceso "
+     "progresivo, pensados para los picos transitorios. La compuerta de validez rechaza pronto las "
+     "imágenes inválidas y evita que se propague un prediagnóstico sin fundamento. Cuando la IA no "
+     "responde, el estudio queda pendiente y el resto del sistema sigue operando, según se describió en "
+     "el apartado 3.9.")
+para("La creación de estudios está diseñada para no duplicar registros ante un reintento. En cuanto a "
+     "los datos, PostgreSQL cuenta con respaldos automáticos y el almacenamiento de objetos con "
+     "redundancia.")
 
 h2("3.14 Observabilidad")
-para("La operación del sistema se sostiene con **Application Insights**, que centraliza logs, métricas y "
-     "trazas de los componentes. Se instrumentan especialmente la latencia de inferencia, la tasa de "
-     "errores de la API y el consumo del presupuesto de disponibilidad (error budget), con alertas cuando "
-     "cualquiera se acerca a su umbral. La bitácora de auditoría, aunque orientada a cumplimiento, aporta "
-     "además una traza funcional completa del ciclo de vida de cada estudio.")
+para("La operación se sostiene con Application Insights, que centraliza registros, métricas y trazas de "
+     "todos los componentes. Se instrumentan sobre todo la latencia de inferencia, la tasa de errores de "
+     "la API y el consumo del presupuesto de disponibilidad, con alertas cuando cualquiera se acerca a su "
+     "umbral. La bitácora de auditoría, aunque existe por cumplimiento, aporta además una traza funcional "
+     "completa del ciclo de vida de cada estudio.")
 
 h2("3.15 Vista física y entornos")
-para("Físicamente, el sistema se despliega en tres entornos con la misma definición de contenedores, lo "
-     "que garantiza que lo que se prueba es lo que se libera:")
+para("El sistema se despliega en tres entornos con la misma definición de contenedores, de modo que lo "
+     "que se prueba es lo que se libera.")
 table(
     ["Entorno", "Propósito", "Infraestructura"],
     [
@@ -1016,13 +946,15 @@ table(
 # =====================================================================
 page_break()
 h1(4, "Tecnologías")
-para("La selección tecnológica de CardioDetect obedece a tres criterios: **ajuste al problema** (cada "
-     "herramienta resuelve bien su parte del dominio), **costo de operación** (favorecer cómputo barato y "
-     "escalable en la nube) e **intercambiabilidad** (poder sustituir una pieza detrás de su contrato sin "
-     "reescribir el resto). Este capítulo detalla el stack por componente y justifica las decisiones más "
-     "relevantes.")
+para("Tres criterios guiaron la selección tecnológica. El ajuste al problema, para que cada herramienta "
+     "resolviera bien su parte del dominio. El costo de operación, favoreciendo cómputo barato y "
+     "escalable en la nube. Y la intercambiabilidad, de modo que cualquier pieza pudiera sustituirse "
+     "detrás de su contrato sin reescribir el resto.")
 
 h2("4.1 Panorama general")
+para("La tabla siguiente resume, componente por componente, el lenguaje y el marco de trabajo "
+     "empleados, las herramientas de prueba asociadas y la infraestructura sobre la que se despliega "
+     "cada pieza.")
 table(
     ["Componente", "Lenguaje / Framework", "Pruebas", "Infraestructura"],
     [
@@ -1039,12 +971,12 @@ table(
 image("diag-stack.png", 16.6, "Stack tecnológico por capa, con las pruebas que lo atraviesan de forma transversal.")
 
 h2("4.2 Módulo de IA")
-para("El módulo de IA se construye en **Python**, el ecosistema de referencia para visión por "
-     "computadora y aprendizaje automático. La visión (detección del cuadriculado y de las derivaciones, "
-     "extracción de la señal) se hace con **OpenCV** y **NumPy**; las features clínicas con **neurokit2** "
-     "y **SciPy**; la clasificación con **XGBoost**; y el servicio HTTP con **FastAPI** servido por "
-     "**Uvicorn**. El modelo se serializa como bundle (model.pkl) y, opcionalmente a futuro, se exporta a "
-     "**ONNX** para inferencia portable.")
+para("El módulo de IA se construyó en Python, el ecosistema de referencia para visión por computadora y "
+     "aprendizaje automático. La detección del cuadriculado y de las derivaciones y la extracción de la "
+     "señal se resuelven con OpenCV y NumPy. Las características clínicas se calculan con neurokit2 y "
+     "SciPy, la clasificación corre sobre XGBoost y el servicio HTTP se expone con FastAPI sobre Uvicorn. "
+     "El modelo se serializa junto con sus metadatos en un único archivo y queda pendiente, como trabajo "
+     "opcional, su exportación a ONNX para inferencia portable.")
 table(
     ["Biblioteca", "Rol en el pipeline"],
     [
@@ -1058,34 +990,33 @@ table(
 )
 
 h2("4.3 Backend: elección de Node.js")
-para("El backend se implementa en **Node.js + Express + TypeScript**, sobre PostgreSQL. La decisión se "
-     "tomó en el Sprint 0 y quedó registrada como **ADR-006**. El plan inicial contemplaba Laravel (PHP); "
-     "se optó por Node por cinco razones concretas:")
-bullets([
-    "**Disponibilidad del entorno.** El equipo no disponía de una cadena PHP/Composer operativa, y sí de "
-    "Node. Elegir una tecnología que se puede ejecutar y verificar desde el primer día evitó construir a "
-    "ciegas contra un entorno inexistente.",
-    "**Un solo lenguaje en toda la superficie de aplicación.** El frontend web (React/TS), el prototipo "
-    "móvil (Expo/TS) y el backend comparten **TypeScript**. En un equipo de tres personas, esto reduce el "
-    "costo de cambio de contexto y permite **compartir los tipos del contrato** entre cliente y servidor.",
-    "**Tipado de extremo a extremo.** Las mismas interfaces describen la API en ambos lados, de modo que "
-    "un cambio de contrato rompe la compilación en lugar de fallar silenciosamente en ejecución.",
-    "**Superficie de dependencias mínima y auditable.** express, jsonwebtoken, multer y zod; el hash de "
-    "contraseñas usa la biblioteca estándar de Node (scrypt), sin dependencias criptográficas de "
-    "terceros. Menos dependencias significa menos vulnerabilidades que vigilar.",
-    "**Ajuste al patrón de despliegue.** Node 20 incorpora fetch, FormData y Blob nativos, lo que hace "
-    "trivial el reenvío multipart de la imagen al microservicio de IA sin añadir un cliente HTTP; y su "
-    "arranque rápido encaja con contenedores y autoescalado.",
-])
-para("**Contrapartida asumida.** Laravel habría aportado de serie ORM, migraciones, autenticación y "
-     "validación. Con Node esas piezas se construyen o se añaden explícitamente (zod para validación, una "
-     "capa de persistencia propia sobre PostgreSQL). Se acepta ese trabajo adicional a cambio de la "
-     "homogeneidad de lenguaje y de un entorno ejecutable desde el inicio.")
-para("**La decisión es reversible.** Como la integración es por contrato (OpenAPI), la elección no es una "
-     "vía sin retorno: cualquier implementación que respete el mismo contrato —incluida una en Laravel— "
-     "puede sustituir al backend sin tocar los clientes ni el microservicio de IA. El backend actual está "
-     "verificado de extremo a extremo con la IA real y cubierto por pruebas TDD y BDD.")
-para("Las dependencias del backend son deliberadamente pocas:")
+para("El backend se implementó en Node.js con Express y TypeScript sobre PostgreSQL. La decisión se tomó "
+     "en el Sprint 0 y quedó registrada como ADR-006. El plan inicial contemplaba Laravel, y cinco "
+     "razones inclinaron la balanza hacia Node.")
+para("La primera fue la disponibilidad del entorno: el equipo no contaba con una cadena de PHP y "
+     "Composer operativa, y sí con Node. Elegir una tecnología ejecutable y verificable desde el primer "
+     "día evitó construir a ciegas contra un entorno inexistente. La segunda fue reducir la superficie de "
+     "aplicación a un solo lenguaje, ya que el frontend web, el prototipo móvil y el backend comparten "
+     "TypeScript; en un equipo de tres personas eso abarata el cambio de contexto y permite compartir los "
+     "tipos del contrato entre cliente y servidor. La tercera, ligada a la anterior, es que las mismas "
+     "interfaces describen la API en ambos extremos, de modo que un cambio de contrato rompe la "
+     "compilación en lugar de fallar en silencio durante la ejecución.")
+para("La cuarta razón fue mantener pocas dependencias y auditables: express, jsonwebtoken, multer y zod. "
+     "El hash de contraseñas usa la biblioteca estándar de Node, sin dependencias criptográficas de "
+     "terceros, y menos dependencias significan menos vulnerabilidades que vigilar. La quinta fue el "
+     "ajuste al patrón de despliegue: Node 20 trae fetch, FormData y Blob nativos, con lo que reenviar la "
+     "imagen al microservicio de IA no requiere añadir un cliente HTTP, y su arranque rápido encaja con "
+     "los contenedores y el autoescalado.")
+para("La contrapartida es real. Laravel habría aportado de serie mapeo objeto-relacional, migraciones, "
+     "autenticación y validación; con Node esas piezas hubo que construirlas o añadirlas de forma "
+     "explícita, con zod para la validación y una capa de persistencia propia sobre PostgreSQL. Se aceptó "
+     "ese trabajo adicional a cambio de la homogeneidad de lenguaje y de un entorno ejecutable desde el "
+     "inicio.")
+para("La decisión admite marcha atrás. Como la integración es por contrato, cualquier implementación que "
+     "respete la misma especificación OpenAPI, incluida una escrita en Laravel, puede sustituir al "
+     "backend sin tocar los clientes ni el microservicio de IA. El backend actual está verificado de "
+     "extremo a extremo contra la IA real y cubierto por pruebas unitarias y de comportamiento.")
+para("Las dependencias del backend son deliberadamente pocas.")
 table(
     ["Dependencia", "Uso"],
     [
@@ -1099,52 +1030,52 @@ table(
 )
 
 h2("4.4 Frontend web")
-para("La plataforma web se desarrolla con **React + Vite + TypeScript**. React aporta un modelo de "
-     "componentes idóneo para la interfaz rica del flujo HITL; Vite ofrece un desarrollo rápido con "
-     "recarga en caliente; y TypeScript da seguridad de tipos alineada con los tipos del contrato de la "
-     "API. El tema visual se deriva de los design tokens y las pruebas combinan **Vitest** (unitario) y "
-     "**Playwright** (extremo a extremo). En producción se sirve como estáticos tras Nginx en un contenedor.")
+para("La plataforma web se desarrolló con React, Vite y TypeScript. React aporta un modelo de "
+     "componentes adecuado para la interfaz del flujo de validación médica, Vite da un ciclo de "
+     "desarrollo rápido con recarga en caliente y TypeScript alinea los tipos del cliente con los del "
+     "contrato de la API. El tema visual deriva de los design tokens y las pruebas combinan Vitest en el "
+     "nivel unitario con Playwright en el de extremo a extremo. En producción se sirve como archivos "
+     "estáticos tras Nginx dentro de un contenedor.")
 
 h2("4.5 Móvil")
-para("La app del paciente tiene como objetivo **Kotlin + Jetpack Compose** (Android nativo), con "
-     "**JUnit** y **Espresso** para pruebas. Para poder ejecutar y verificar un prototipo del paciente "
-     "sin la cadena de herramientas de Android, se construyó además un prototipo en **React Native + "
-     "Expo/TypeScript** (ADR-007) que consume el mismo backend. La captura de la foto del ECG se apoyará "
-     "en un escáner de documento on-device (Android ML Kit Document Scanner) para recortar y enderezar la "
-     "imagen antes de subirla.")
+para("La aplicación del paciente tiene como objetivo Kotlin con Jetpack Compose, y JUnit y Espresso "
+     "para las pruebas. Como el entorno de desarrollo carecía de la cadena de herramientas de Android, "
+     "se construyó además un prototipo en React Native con Expo (ADR-007) que consume el mismo backend y "
+     "sí pudo ejecutarse y verificarse. La captura de la fotografía se apoyará en un escáner de documento "
+     "en el propio dispositivo, que recorta y endereza la imagen antes de subirla.")
 
 h2("4.6 Datos e infraestructura")
-para("Los datos viven en **PostgreSQL** (modelo relacional de expedientes, estudios, predicciones, "
-     "validaciones, recetas y auditoría); las imágenes en **Blob Storage**; y los secretos y claves de "
-     "cifrado en **Key Vault**. Todo se despliega sobre **Microsoft Azure** (App Service, Container Apps, "
-     "PostgreSQL Flexible Server, Blob, Key Vault), como se detalla en el capítulo de Arquitectura.")
+para("Los datos residen en PostgreSQL, con el modelo relacional de expedientes, estudios, predicciones, "
+     "validaciones, recetas y auditoría. Las imágenes van a Blob Storage y los secretos y claves de "
+     "cifrado a Key Vault. Todo se despliega sobre Microsoft Azure, según se detalla en el capítulo de "
+     "arquitectura.")
 
 h2("4.7 DevOps")
-para("La automatización se apoya en **GitHub Actions** (CI/CD), **Docker** (empaquetado por componente) "
-     "y **docker-compose** (entorno local que levanta API, IA y base de datos con un solo comando). El "
-     "despliegue a Azure es gated. La contenerización es la pieza que da paridad entre desarrollo y "
-     "producción y habilita el autoescalado.")
+para("La automatización se apoya en GitHub Actions para la integración y entrega continuas, en Docker "
+     "para el empaquetado por componente y en docker-compose para el entorno local, que levanta la API, "
+     "la IA y la base de datos con un solo comando. El despliegue a Azure está condicionado. La "
+     "contenerización es lo que da paridad entre desarrollo y producción y hace posible el autoescalado.")
 
 h2("4.8 Decisiones clave")
-bullets([
-    "**Backend en Node bajo contrato único (ADR-006):** se eligió Node/Express/TypeScript frente a "
-    "Laravel por disponibilidad del entorno, homogeneidad de lenguaje con web y móvil, y tipado de "
-    "extremo a extremo (§4.3). Al programar contra el contrato OpenAPI, la decisión es reversible sin "
-    "tocar a los clientes.",
-    "**IA stateless + scale-to-zero:** el microservicio no persiste nada y escala a cero para ahorrar costo.",
-    "**ML clásico en CPU en lugar de Deep Learning:** menor consumo de cómputo, sin GPU, latencia "
-    "acotada (RNF-05) e interpretabilidad (ADR-001).",
-    "**ONNX a futuro:** exportar el clasificador para inferencia portable; el cuello de botella es la "
-    "visión, no el árbol, por lo que la unidad desplegable sigue siendo el servicio Docker.",
-    "**Design tokens compartidos:** una sola fuente de estilo para web y móvil.",
-])
+para("Cinco decisiones concentran el peso de la selección tecnológica. El backend se escribió en Node "
+     "bajo contrato único (ADR-006), por disponibilidad del entorno, homogeneidad de lenguaje con la web "
+     "y el móvil y tipado de extremo a extremo; al programar contra la especificación OpenAPI, la "
+     "elección puede revertirse sin tocar a los clientes. El microservicio de IA no persiste nada y "
+     "escala a cero, con el consiguiente ahorro de costo.")
+para("En tercer lugar se optó por aprendizaje automático clásico en CPU frente a aprendizaje profundo, "
+     "por menor consumo de cómputo, latencia acotada e interpretabilidad (ADR-001). La exportación a ONNX "
+     "quedó como trabajo futuro: el cuello de botella está en la visión por computadora y no en el árbol "
+     "de decisión, así que la unidad desplegable sigue siendo el contenedor del servicio. Por último, los "
+     "design tokens compartidos dan una sola fuente de estilo para la web y el móvil.")
 
-h2("4.9 ML clásico frente a Deep Learning")
-para("La elección de XGBoost sobre features clínicas —en lugar de una red neuronal profunda sobre "
-     "píxeles— se tomó por su relación exactitud/costo. Con un dataset moderado, el ML clásico alcanza "
-     "exactitud comparable con una fracción del cómputo, corre en CPU (compatible con scale-to-zero) y "
-     "ofrece interpretabilidad natural (importancia de features, z-scores). El Deep Learning queda como "
-     "trabajo futuro condicionado (por ejemplo, una CNN 1D sobre la señal, no sobre los píxeles).")
+h2("4.9 Aprendizaje automático clásico frente a aprendizaje profundo")
+para("XGBoost sobre características clínicas se eligió frente a una red neuronal profunda sobre píxeles "
+     "por su relación entre exactitud y costo. Con un conjunto de datos de tamaño moderado, el "
+     "aprendizaje clásico alcanza una exactitud comparable con una fracción del cómputo, corre en CPU —lo "
+     "que hace posible el escalado a cero— y ofrece interpretabilidad natural mediante la importancia de "
+     "las características y las puntuaciones z. El aprendizaje profundo queda como trabajo futuro "
+     "condicionado, por ejemplo una red convolucional unidimensional sobre la señal y no sobre los "
+     "píxeles.")
 table(
     ["Criterio", "ML clásico (XGBoost)", "Deep Learning"],
     [
@@ -1158,10 +1089,10 @@ table(
 )
 
 h2("4.10 Entorno local y contenedores")
-para("El entorno de desarrollo se levanta con **Docker Compose**, que arranca la API, el microservicio "
-     "de IA y la base de datos con un solo comando, reproduciendo la topología de producción en la "
-     "máquina del desarrollador. Esto elimina la configuración manual y da paridad dev/prod: el backend "
-     "encuentra a la IA por el nombre de servicio de la red interna (http://ia:8000):")
+para("El entorno de desarrollo se levanta con Docker Compose, que arranca la API, el microservicio de IA "
+     "y la base de datos con un solo comando y reproduce la topología de producción en la máquina del "
+     "desarrollador. Se evita así la configuración manual y se consigue paridad entre ambos entornos: el "
+     "backend encuentra a la IA por el nombre de servicio de la red interna.")
 code('''# docker-compose (esquemático)
 services:
   ia:       # microservicio FastAPI
@@ -1181,15 +1112,14 @@ para("Además, para probar la plataforma sin la cadena de herramientas completa,
      "dependencias incluida).")
 
 h2("4.11 Portabilidad e intercambiabilidad")
-para("Toda la selección tecnológica se apoya en dos ideas que dan libertad futura. La primera es la "
-     "**contenerización**: cada componente es una imagen Docker que corre igual en local, en CI y en la "
-     "nube. La segunda es la **programación contra contratos**: el backend podría reimplementarse en "
-     "otra tecnología, la persistencia pasar de memoria a PostgreSQL, y la IA exportarse a ONNX, sin que "
-     "los clientes lo noten, "
-     "porque las interfaces (OpenAPI, contrato /predict, esquema de datos) permanecen estables.")
+para("Dos ideas sostienen la libertad futura del proyecto. La contenerización hace que cada componente "
+     "sea una imagen que corre igual en local, en integración continua y en la nube. La programación "
+     "contra contratos permite reimplementar el backend en otra tecnología, llevar la persistencia de "
+     "memoria a PostgreSQL o exportar la IA a otro formato sin que los clientes lo noten, porque las "
+     "interfaces permanecen estables.")
 
 h2("4.12 Criterios de selección")
-para("Cada tecnología se eligió ponderando los mismos criterios, lo que da coherencia al stack:")
+para("Todas las tecnologías se evaluaron con los mismos criterios, lo que da coherencia al conjunto.")
 table(
     ["Criterio", "Peso en la decisión"],
     [
@@ -1203,16 +1133,16 @@ table(
 )
 
 h2("4.13 Versionado y fijación de dependencias")
-para("Las dependencias se fijan a versiones concretas para que las construcciones sean reproducibles: "
-     "el mismo commit produce la misma imagen en cualquier máquina y en cualquier momento. Las "
-     "actualizaciones se hacen de forma deliberada, con las pruebas como red de seguridad, y la CI "
-     "**audita las dependencias** en busca de vulnerabilidades conocidas (CVE), bloqueando la "
-     "integración si aparece una crítica. Este control es parte del cumplimiento OWASP y evita arrastrar "
-     "riesgos de la cadena de suministro de software.")
+para("Las dependencias están fijadas a versiones concretas para que las construcciones sean "
+     "reproducibles: el mismo commit produce la misma imagen en cualquier máquina y en cualquier "
+     "momento. Las actualizaciones se hacen de forma deliberada, con las pruebas como red de seguridad, "
+     "y la integración continua audita las dependencias en busca de vulnerabilidades conocidas, "
+     "bloqueando la integración si aparece una crítica. Es un control de la cadena de suministro de "
+     "software y forma parte del cumplimiento de las recomendaciones de OWASP.")
 
 h2("4.14 Pruebas por componente")
 para("Cada componente trae su propia cadena de pruebas, alineada con su ecosistema, y todas se ejecutan "
-     "en la CI:")
+     "en la integración continua.")
 table(
     ["Componente", "Unitario", "Integración / E2E"],
     [
@@ -1223,17 +1153,16 @@ table(
     ],
     widths=[2.6, 3.0, 5.4],
 )
-para("La homogeneidad conceptual (unitario + integración + comportamiento) con herramientas específicas "
-     "por lenguaje permite mantener una calidad comparable en todo el sistema sin forzar una única "
-     "tecnología de pruebas.")
+para("Los tres niveles —unitario, de integración y de comportamiento— se repiten en todos los "
+     "componentes, aunque cada lenguaje use sus propias herramientas. Así la calidad es comparable en "
+     "todo el sistema sin forzar una única tecnología de pruebas.")
 
 h2("4.15 Costo de operación en la nube")
-para("La elección tecnológica también optimiza el gasto de operación, un factor decisivo en un "
-     "prototipo. Las decisiones que más impactan el costo son la IA en CPU (sin GPU), el escalado a cero "
-     "del microservicio de IA cuando no hay tráfico, el uso de servicios administrados (que evitan operar "
-     "servidores) y el escalado programado descrito en la arquitectura (capacidad mínima de noche, "
-     "promedio de día, elasticidad en picos). El resultado es un sistema cuyo costo tiende a seguir el "
-     "uso real, en lugar de mantener capacidad ociosa encendida.")
+para("La selección tecnológica también atendió al gasto de operación, factor decisivo en un prototipo. "
+     "Cuatro decisiones concentran el efecto: ejecutar la IA en CPU y no en GPU, escalar a cero el "
+     "microservicio cuando no hay tráfico, apoyarse en servicios administrados que evitan operar "
+     "servidores propios y programar la capacidad según el horario clínico. Con ellas el costo tiende a "
+     "seguir el uso real en lugar de mantener capacidad ociosa encendida.")
 table(
     ["Palanca de costo", "Efecto"],
     [
@@ -1246,40 +1175,44 @@ table(
 )
 
 h2("4.16 Trabajo futuro tecnológico")
-para("El stack deja abiertas varias líneas de evolución sin comprometer la arquitectura actual: la "
-     "exportación del clasificador a **ONNX** para inferencia portable; el **escáner de documento "
-     "on-device** en la app móvil para robustecer la captura de fotos reales; el endurecimiento del "
-     "backend (persistencia PostgreSQL, MFA, límites de tasa); y la incorporación de **Azure Functions** "
-     "para las cargas de IA dirigidas por eventos. Todas son sustituciones o adiciones que respetan los "
-     "contratos congelados, por lo que pueden abordarse de forma incremental.")
+para("Quedan abiertas cuatro líneas de evolución que no comprometen la arquitectura actual: exportar el "
+     "clasificador a ONNX para una inferencia portable, incorporar el escáner de documento en el propio "
+     "teléfono para robustecer la captura de fotografías reales, endurecer el backend con segundo factor "
+     "de autenticación y límites de tasa, y añadir Azure Functions para las cargas de IA dirigidas por "
+     "eventos. Las cuatro son sustituciones o adiciones que respetan los contratos congelados, de manera "
+     "que pueden abordarse de forma incremental.")
 
 # =====================================================================
 # 5. BASE DE DATOS
 # =====================================================================
 page_break()
 h1(5, "Base de datos")
-para("El modelo de datos es un esquema **relacional en PostgreSQL**, congelado en el Sprint 0 y "
-     "documentado como fuente de referencia en docs/db/schema.sql y docs/db/ERD.md. Las migraciones del "
-     "backend implementan este modelo; el archivo SQL es referencia, no la fuente de verdad de "
-     "producción. El diseño prioriza la integridad de los datos clínicos, la trazabilidad y el "
-     "cumplimiento normativo por encima de la conveniencia de escritura.")
+para("El modelo de datos es un esquema relacional en PostgreSQL, congelado en el Sprint 0 y documentado "
+     "en docs/db/schema.sql y docs/db/ERD.md. Las migraciones del backend implementan ese modelo; el "
+     "archivo SQL sirve de referencia y no es la fuente de verdad de producción. El diseño antepone la "
+     "integridad de los datos clínicos, la trazabilidad y el cumplimiento normativo a la comodidad de "
+     "escritura.")
 
 h2("5.1 Modelo y convenciones")
-bullets([
-    "**Claves primarias UUID** (gen_random_uuid, extensión pgcrypto) en las entidades de negocio, para "
-    "**evitar la enumeración** de recursos por identificadores secuenciales.",
-    "**Tipos enumerados (ENUM)** para los dominios cerrados (rol, clase de ECG, estado de estudio, acción "
-    "de validación, estado de receta), lo que restringe los valores válidos a nivel de base de datos.",
-    "**Marcas de tiempo con zona (TIMESTAMPTZ)** y valores por defecto now() en las entidades relevantes.",
-    "**Campos JSONB** para estructuras flexibles (confianza por clase, anomalías, antecedentes, alergias, "
-    "metadatos de auditoría), combinando lo relacional con lo semiestructurado donde aporta.",
-    "**CITEXT** para el correo, de modo que la unicidad del email es insensible a mayúsculas/minúsculas.",
-])
+para("Las entidades de negocio usan claves primarias UUID generadas con pgcrypto, lo que impide "
+     "enumerar recursos a partir de identificadores secuenciales. Los dominios cerrados —rol, clase de "
+     "ECG, estado de estudio, acción de validación y estado de receta— se modelan como tipos enumerados, "
+     "de modo que la propia base de datos restringe los valores admisibles.")
+para("Las marcas de tiempo llevan zona horaria y toman el instante actual por defecto en las entidades "
+     "relevantes. Las estructuras flexibles —confianza por clase, anomalías, antecedentes, alergias y "
+     "metadatos de auditoría— se guardan en campos JSONB, que combinan lo relacional con lo "
+     "semiestructurado allí donde aporta. El correo electrónico usa el tipo CITEXT, con lo que su "
+     "unicidad no distingue mayúsculas de minúsculas.")
 
 h2("5.2 Diagrama entidad-relación")
+para("El diagrama siguiente recoge las entidades del sistema y las relaciones que las unen. Se lee "
+     "desde la cuenta de usuario hacia el expediente, y de éste hacia los estudios, las predicciones, "
+     "las validaciones y las recetas.")
 image("diag-erd.png", 16.6, "Diagrama entidad-relación de CardioDetect.")
 
 h2("5.3 Entidades principales")
+para("Cada entidad cubre una parcela del dominio clínico. La tabla resume su propósito y las claves o "
+     "particularidades que conviene tener presentes al leer el esquema.")
 table(
     ["Entidad", "Propósito", "Claves / notas"],
     [
@@ -1296,8 +1229,8 @@ table(
 )
 
 h2("5.4 Tipos enumerados")
-para("Los dominios cerrados se modelan como ENUM de PostgreSQL, lo que evita valores inválidos y "
-     "documenta el conjunto permitido en el propio esquema:")
+para("Los dominios cerrados se modelan como tipos enumerados de PostgreSQL, lo que evita valores "
+     "inválidos y deja documentado el conjunto permitido en el propio esquema.")
 table(
     ["Enum", "Valores"],
     [
@@ -1311,6 +1244,9 @@ table(
 )
 
 h2("5.5 Relaciones y cardinalidades")
+para("Las relaciones entre entidades llevan asociada una regla de integridad que decide qué ocurre "
+     "cuando se elimina el extremo del que dependen. Conviene leerlas junto con el diagrama del apartado "
+     "anterior.")
 table(
     ["Relación", "Cardinalidad", "Regla"],
     [
@@ -1325,52 +1261,50 @@ table(
 )
 
 h2("5.6 Reglas de diseño")
-bullets([
-    "**RBAC (RNF-03):** un paciente solo ve lo suyo; un médico solo accede a sus pacientes (vía "
-    "doctor_id).",
-    "**Firma electrónica (NOM-024):** signature_password_hash es una segunda credencial, distinta de la "
-    "de acceso, exigida para firmar recetas.",
-    "**Recetas estructuradas:** los fármacos siempre referencian medications_catalog.key (sin texto "
-    "libre), garantizando el uso del catálogo oficial.",
-    "**Auditoría append-only:** registra login, validaciones HITL, creación/firma de recetas y accesos.",
-    "**Cifrado (RNF-02):** campos sensibles cifrados a nivel de aplicación con clave ≥128 bits (Key "
-    "Vault).",
-    "**Integridad referencial:** las cascadas (CASCADE/SET NULL) mantienen la coherencia al eliminar "
-    "usuarios o pacientes.",
-])
+para("Seis reglas gobiernan el esquema. El control de acceso por rol (RNF-03) hace que un paciente vea "
+     "sólo lo suyo y que un médico llegue únicamente a sus pacientes, a través de doctor_id. La firma "
+     "electrónica exigida por la NOM-024 se apoya en signature_password_hash, una segunda credencial "
+     "distinta de la de acceso que hace falta para firmar recetas. Las recetas son estructuradas: los "
+     "fármacos siempre referencian una clave del catálogo oficial y no admiten texto libre.")
+para("La bitácora sólo admite inserciones y registra los inicios de sesión, las validaciones médicas, la "
+     "creación y firma de recetas y los accesos. Los campos sensibles se cifran en la capa de aplicación "
+     "con clave de al menos 128 bits custodiada en Key Vault, conforme al RNF-02. Por último, las "
+     "cascadas de integridad referencial mantienen la coherencia cuando se elimina un usuario o un "
+     "paciente.")
 
-h2("5.7 Integridad y RBAC en el modelo")
-para("El control de acceso no es sólo lógica de aplicación: está anclado en el modelo. La columna "
-     "patients.doctor_id materializa la relación médico–paciente que el backend usa para autorizar cada "
-     "acceso; un médico sólo puede leer o escribir sobre estudios, validaciones y recetas de pacientes "
-     "cuyo doctor_id coincide con su identidad. Restricciones CHECK adicionales validan rangos (por "
-     "ejemplo, edad entre 0 y 150) y dominios (sexo M/F), reduciendo la posibilidad de datos inválidos.")
+h2("5.7 Integridad y control de acceso en el modelo")
+para("El control de acceso vive también en el esquema, no sólo en la aplicación. La columna "
+     "patients.doctor_id materializa la relación entre médico y paciente que el backend consulta para "
+     "autorizar cada operación: un médico lee y escribe estudios, validaciones y recetas únicamente de "
+     "los pacientes cuyo doctor_id coincide con su identidad. Restricciones adicionales validan rangos, "
+     "como una edad entre 0 y 150 años, y dominios cerrados, como el sexo, con lo que disminuye la "
+     "posibilidad de almacenar datos inválidos.")
 
-h2("5.8 Auditoría append-only")
-para("La tabla audit_log es la fuente de verdad de “qué pasó”. Se diseña como **append-only**: sólo "
-     "admite inserciones, nunca UPDATE ni DELETE, de modo que la traza sea inmutable. Cada entrada guarda "
-     "el actor (actor_id), la acción (login, validate, sign_prescription, view_record…), la entidad "
-     "afectada, la IP y metadatos en JSONB. Un índice por actor y fecha permite reconstruir la actividad "
-     "de un usuario con eficiencia.")
+h2("5.8 Bitácora de sólo inserción")
+para("La tabla audit_log es la fuente de verdad sobre lo ocurrido en el sistema. Admite inserciones y "
+     "nada más: no acepta actualizaciones ni borrados, de manera que la traza resulta inmutable. Cada "
+     "entrada guarda el actor, la acción —inicio de sesión, validación, firma de receta o consulta de "
+     "expediente—, la entidad afectada, la dirección IP y metadatos en JSONB. Un índice por actor y fecha "
+     "hace eficiente reconstruir la actividad de un usuario.")
 
 h2("5.9 Cumplimiento NOM-024 en el modelo")
-para("El esquema materializa los requisitos de la NOM-024-SSA3-2010 para recetas: los "
-     "prescription_items referencian obligatoriamente una clave de medications_catalog (Cuadro Básico), "
-     "evitando el texto libre; la firma se representa con el cambio de estado a signed y el signed_at; y "
-     "la firma se liga al doctor y queda registrada en la bitácora. La segunda credencial de firma "
-     "(signature_password_hash), separada de la de acceso, sostiene la firma electrónica simple.")
+para("El esquema materializa los requisitos que la NOM-024-SSA3-2010 impone a las recetas. Cada "
+     "prescription_item referencia obligatoriamente una clave del catálogo de medicamentos, lo que "
+     "elimina el texto libre. La firma se representa con el cambio de estado a signed y su marca "
+     "temporal, queda ligada al médico que la ejecutó y se registra en la bitácora. La segunda "
+     "credencial, almacenada aparte de la de acceso, es la que sostiene la firma electrónica simple.")
 
 h2("5.10 Índices y rendimiento")
-para("Los índices se colocan sobre los accesos frecuentes del dominio: idx_patients_doctor (pacientes "
-     "de un médico), idx_studies_patient (estudios de un paciente por fecha descendente), "
-     "idx_prescriptions_patient (recetas por paciente) e idx_audit_actor (actividad por usuario). Estos "
-     "índices sostienen las consultas del triaje, el expediente y la auditoría sin escaneos completos de "
-     "tabla.")
+para("Los índices cubren los accesos frecuentes del dominio: los pacientes de un médico, los estudios de "
+     "un paciente ordenados por fecha descendente, las recetas por paciente y la actividad registrada por "
+     "usuario. Con ellos, las consultas del triaje, del expediente y de la auditoría se resuelven sin "
+     "recorrer tablas completas.")
 
 h2("5.11 Definición del esquema")
-para("El esquema declara primero los tipos enumerados y luego las tablas. Los identificadores usan "
-     "gen_random_uuid (extensión pgcrypto) y el correo es CITEXT único. Como muestra, la definición de "
-     "usuarios y del perfil de paciente (que ancla el RBAC por doctor_id):")
+para("El esquema declara primero los tipos enumerados y después las tablas. Los identificadores se "
+     "generan con gen_random_uuid y el correo es un CITEXT único. El fragmento siguiente muestra la "
+     "definición de usuarios y del perfil de paciente, donde se ancla el control de acceso por "
+     "doctor_id.")
 code('''CREATE TYPE user_role  AS ENUM ('patient', 'doctor');
 CREATE TYPE ecg_class  AS ENUM ('MI', 'HB', 'PMI', 'Normal');
 
@@ -1395,8 +1329,8 @@ CREATE TABLE patients (
 );''')
 
 h2("5.12 Ciclo de vida del estudio")
-para("El estado de un estudio (study_status) modela una pequeña máquina de estados que refleja el "
-     "recorrido HITL. Las transiciones son deterministas y quedan registradas en la auditoría:")
+para("El estado de un estudio modela una pequeña máquina de estados que refleja el recorrido de "
+     "validación médica. Las transiciones son deterministas y quedan registradas en la auditoría.")
 image("diag-estados.png", 16.6, "Máquinas de estado del estudio y de la receta; ninguna transición implica borrado.")
 table(
     ["Estado", "Significado", "Transición"],
@@ -1410,9 +1344,9 @@ table(
 )
 
 h2("5.13 Datos semiestructurados (JSONB)")
-para("Algunas estructuras son variables por naturaleza y se modelan como JSONB, combinando lo relacional "
-     "con lo flexible sin renunciar a la integridad. La predicción guarda la confianza por clase y la "
-     "lista de anomalías; el paciente, sus antecedentes y alergias:")
+para("Algunas estructuras son variables por naturaleza y se guardan como JSONB, lo que combina el "
+     "modelo relacional con la flexibilidad sin renunciar a la integridad. La predicción almacena así la "
+     "confianza por clase y la lista de anomalías; el paciente, sus antecedentes y sus alergias.")
 code('''-- predictions.confidence
 { "MI": 0.594, "HB": 0.313, "Normal": 0.082, "PMI": 0.011 }
 
@@ -1421,21 +1355,20 @@ code('''-- predictions.confidence
 
 -- patients.background / patients.allergies
 ["Hipertensión", "Diabetes tipo 2"]     ["Penicilina"]''')
-para("JSONB permite consultar e indexar dentro del documento cuando se necesita, evitando crear tablas "
-     "auxiliares para estructuras que sólo se leen como un todo.")
+para("JSONB admite consultas e índices dentro del propio documento cuando hacen falta, lo que evita "
+     "crear tablas auxiliares para estructuras que sólo se leen como un todo.")
 
 h2("5.14 Migraciones, respaldos y recuperación")
-para("En producción, el esquema se aplica mediante **migraciones** versionadas del backend, de modo que "
-     "la evolución de la base de datos sea reproducible y revisable. La base corre sobre **PostgreSQL "
-     "Flexible Server** con **respaldos automáticos** y cifrado en reposo del proveedor; las imágenes, en "
-     "Blob Storage con almacenamiento redundante. La estrategia de recuperación contempla la restauración "
-     "a un punto en el tiempo para la base de datos y, en la ruta productiva, respaldo geo-redundante "
-     "para recuperación ante desastres.")
+para("En producción el esquema se aplica mediante migraciones versionadas del backend, de manera que la "
+     "evolución de la base de datos resulte reproducible y revisable. La base corre sobre PostgreSQL "
+     "Flexible Server, con respaldos automáticos y cifrado en reposo a cargo del proveedor; las imágenes "
+     "residen en Blob Storage con almacenamiento redundante. La recuperación contempla la restauración a "
+     "un punto en el tiempo y, en la ruta productiva, un respaldo geo-redundante para desastres.")
 
 h2("5.15 Consultas representativas")
-para("Las consultas del dominio se apoyan en los índices descritos. Dos ejemplos habituales —el triaje "
-     "(estudios recientes de un paciente) y la revisión de auditoría de un usuario— se resuelven de forma "
-     "eficiente:")
+para("Las consultas del dominio se apoyan en los índices descritos. Los dos ejemplos siguientes, los "
+     "estudios recientes de un paciente y la revisión de la actividad de un usuario, se resuelven de "
+     "forma eficiente.")
 code('''-- Últimos estudios de un paciente (triaje / expediente)
 SELECT s.id, s.status, s.created_at, p.predicted_class, p.confidence
 FROM studies s
@@ -1459,45 +1392,39 @@ para("El crecimiento de datos es lineal por estudio: cada estudio añade una fil
      "forma vertical el tier, y las lecturas intensivas pueden derivarse a réplicas de sólo lectura.")
 
 h2("5.17 Privacidad de los datos")
-para("El modelo trata datos clínicos sensibles, por lo que la privacidad se diseña en la propia base. "
-     "La información personal identificable y el contenido de las recetas se cifran a nivel de aplicación "
-     "(≥128 bits) antes de persistirse, con las claves en Key Vault; PostgreSQL y Blob añaden cifrado en "
-     "reposo del proveedor. El acceso está mediado siempre por el backend con RBAC, sin rutas directas a "
-     "la base, y las imágenes de ECG nunca se exponen con URLs públicas permanentes. La bitácora "
-     "append-only completa la trazabilidad de quién accede a qué y cuándo.")
+para("El modelo maneja datos clínicos sensibles, así que la privacidad se resuelve en la propia base. "
+     "La información personal identificable y el contenido de las recetas se cifran en la capa de "
+     "aplicación con claves de al menos 128 bits custodiadas en Key Vault, antes de persistirse; "
+     "PostgreSQL y el almacenamiento de objetos añaden su propio cifrado en reposo. Todo acceso pasa por "
+     "el backend con control de rol, sin rutas directas a la base, y las imágenes de ECG no se exponen "
+     "nunca mediante URL públicas permanentes. La bitácora completa la trazabilidad de quién accedió a "
+     "qué y cuándo.")
 
 # =====================================================================
 # 6. API
 # =====================================================================
 page_break()
 h1(6, "API")
-para("La API REST es el **contrato público del sistema**: la única superficie con la que hablan los "
-     "clientes web y móvil. Está especificada en **OpenAPI 3.0.3** (v0.1.0) y congelada en el Sprint 0, "
-     "de modo que el frontend puede desarrollarse contra mocks antes de que el backend exista. Usa "
-     "autenticación con **JWT (bearer)** y autorización por rol (**RBAC**), y orquesta a la base de "
-     "datos y al microservicio de IA. Este capítulo describe sus principios de diseño, la autenticación, "
-     "los endpoints, el contrato con la IA y el manejo de errores.")
+para("La API REST es el contrato público del sistema y la única superficie con la que hablan los "
+     "clientes web y móvil. Está especificada en OpenAPI 3.0.3 y quedó congelada en el Sprint 0, de modo "
+     "que el frontend pudo desarrollarse contra simulaciones antes de que el backend existiera. Autentica "
+     "con token de portador, autoriza por rol y orquesta la base de datos y el microservicio de IA.")
 
 h2("6.1 Principios de diseño")
-bullets([
-    "**Orientada a recursos (REST):** sustantivos en las rutas (/patients, /studies, /prescriptions) y "
-    "verbos HTTP para las operaciones.",
-    "**Contrato machine-readable:** OpenAPI permite generar mocks, validar peticiones y documentar de "
-    "forma ejecutable.",
-    "**Seguridad uniforme:** todas las rutas protegidas exigen un JWT válido; la autorización por rol se "
-    "aplica de forma consistente.",
-    "**Errores uniformes:** cuerpo homogéneo {message, errors?} para el backend y {error, message, "
-    "detail?} para el servicio de IA, con códigos HTTP significativos.",
-    "**Sin estado de sesión en el servidor:** la sesión vive en el token, lo que habilita el escalado "
-    "horizontal.",
-])
+para("La API está orientada a recursos: sustantivos en las rutas y verbos HTTP para las operaciones. Su "
+     "contrato es legible por máquina, lo que hace posible generar simulaciones, validar peticiones y "
+     "documentar de forma ejecutable. La seguridad se aplica de manera uniforme: toda ruta protegida "
+     "exige un token válido y la autorización por rol se comprueba siempre del mismo modo.")
+para("Los errores también son uniformes, con un cuerpo homogéneo en el backend y otro en el servicio de "
+     "IA, acompañados de códigos HTTP con significado. El servidor no guarda estado de sesión —éste viaja "
+     "en el token—, lo que hace posible el escalado horizontal.")
 
 h2("6.2 Autenticación y autorización")
-para("El acceso se obtiene con POST /auth/login, que devuelve un **access token** de vida corta y un "
-     "**refresh token** de vida larga. El access token se envía en cada petición con la cabecera "
-     "Authorization: Bearer. Cuando expira, POST /auth/refresh emite uno nuevo sin volver a pedir "
-     "credenciales. La autorización distingue roles paciente y médico; ciertas rutas exigen rol médico "
-     "(por ejemplo, la validación HITL o la creación de recetas).")
+para("El acceso se obtiene en POST /auth/login, que devuelve un token de acceso de vida corta y uno de "
+     "refresco de vida larga. El primero viaja en la cabecera Authorization de cada petición; cuando "
+     "expira, POST /auth/refresh emite otro sin volver a pedir credenciales. La autorización distingue "
+     "los roles de paciente y de médico, y algunas rutas exigen el segundo, como la validación de un "
+     "estudio o la creación de recetas.")
 code('''// Respuesta de POST /auth/login
 {
   "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
@@ -1506,13 +1433,17 @@ code('''// Respuesta de POST /auth/login
   "expires_in": 900,
   "user": { "id": "…", "role": "doctor", "full_name": "Dr. …", "email": "…" }
 }''')
-para("En el modelo objetivo de seguridad (ver capítulo de Backend), el login se delega a un proveedor de "
-     "identidad (Azure Entra External ID) con MFA obligatoria, y el backend **valida** el token en lugar "
-     "de emitirlo; el backend actual emite su propio JWT mientras no se integra el proveedor de identidad.")
+para("En el modelo de seguridad objetivo, descrito en el capítulo de backend, el inicio de sesión se "
+     "delega a un proveedor de identidad con segundo factor obligatorio y el backend se limita a validar "
+     "el token en lugar de emitirlo. El backend actual emite su propio token mientras esa integración no "
+     "se realiza.")
 
 image("diag-api.png", 16.6, "Mapa de la API: endpoints agrupados por dominio y códigos de respuesta con significado.")
 
 h2("6.3 Endpoints principales")
+para("Los endpoints se agrupan por dominio de negocio: acceso, pacientes, estudios, catálogo y "
+     "recetas. La tabla recoge los principales con su método, su propósito y las restricciones de "
+     "autorización que les aplican.")
 table(
     ["Método y ruta", "Descripción", "Notas"],
     [
@@ -1531,16 +1462,17 @@ table(
 )
 
 h2("6.4 Ciclo de vida de un estudio vía la API")
-para("La secuencia típica que ejercita la API de extremo a extremo es la siguiente: (1) el cliente "
-     "autentica con POST /auth/login; (2) sube el ECG con POST /studies (multipart), lo que dispara la "
-     "inferencia; (3) consulta el detalle con GET /studies/{id}, que incluye la predicción y sus "
-     "anomalías; (4) el médico decide con POST /studies/{id}/validate (authorize/deny/correct); y (5) si "
-     "procede, crea y firma una receta con POST /prescriptions y POST /prescriptions/{id}/sign. Cada paso "
-     "relevante queda registrado en la bitácora de auditoría.")
+para("La secuencia que ejercita la API de extremo a extremo empieza con la autenticación en "
+     "POST /auth/login. El cliente sube después el ECG a POST /studies, lo que dispara la inferencia, y "
+     "consulta el detalle en GET /studies/{id}, que ya incluye la predicción y sus anomalías. El médico "
+     "decide en POST /studies/{id}/validate y, si procede, crea la receta en POST /prescriptions y la "
+     "firma en POST /prescriptions/{id}/sign. Cada paso relevante queda registrado en la bitácora de "
+     "auditoría.")
 
 h2("6.5 Contrato con el microservicio de IA")
-para("El backend consume el microservicio por red interna con una clave de servicio (X-Service-Key). "
-     "Endpoint principal: **POST /predict** (multipart con la imagen). Respuesta 200 (ejemplo abreviado):")
+para("El backend consume el microservicio por la red interna con una clave de servicio. El endpoint "
+     "principal es POST /predict, que recibe la imagen en una petición multipart. Su respuesta correcta "
+     "tiene la forma siguiente, aquí abreviada.")
 code('''{
   "model_version": "1.0.0",
   "predicted_class": "MI",
@@ -1551,19 +1483,17 @@ code('''{
   "quality": { "is_ecg": true, "n_valid_leads": 13 },
   "processing_ms": 322.6
 }''')
-bullets([
-    "predicted_class ∈ {MI, HB, PMI, Normal} y es el argmax de confidence (las 4 clases suman ≈ 1.0).",
-    "**Compuerta de validez:** si la señal no es un ECG plausible, el servicio responde 422 en vez de "
-    "emitir un prediagnóstico basura (seguridad clínica HITL).",
-    "anomalies[].bbox = [x, y, w, h] en píxeles sobre la imagen recibida (el front la escala).",
-    "model_version viaja en cada respuesta y se persiste en la tabla predictions para trazabilidad.",
-])
+para("El campo predicted_class toma uno de los cuatro valores posibles y corresponde siempre al máximo "
+     "de confidence, cuyas cuatro clases suman aproximadamente uno. Si la señal no es un "
+     "electrocardiograma plausible, la compuerta de validez hace que el servicio responda 422 en vez de "
+     "emitir un prediagnóstico sin fundamento. Las anomalías incluyen un recuadro en coordenadas de "
+     "píxel sobre la imagen recibida, que el frontend escala al mostrarla, y la versión del modelo viaja "
+     "en cada respuesta y se persiste junto con la predicción para dejar trazabilidad.")
 
 h2("6.6 Manejo de errores")
-para("El servicio de IA responde con un cuerpo uniforme {error, message, detail?}; el backend usa "
-     "{message, errors?}. Los códigos HTTP tienen significado preciso, lo que permite a los clientes "
-     "reaccionar de forma específica (por ejemplo, mostrar la pantalla de “imagen no válida” ante un "
-     "422 de la IA):")
+para("El servicio de IA y el backend responden cada uno con un cuerpo de error uniforme. Los códigos "
+     "HTTP tienen un significado preciso, lo que permite a los clientes reaccionar de forma específica: "
+     "un 422 de la IA, por ejemplo, lleva a la pantalla de imagen no válida.")
 table(
     ["Código", "Identificador", "Significado"],
     [
@@ -1579,22 +1509,21 @@ table(
 )
 
 h2("6.7 Validación de entrada")
-para("El backend valida cada petición antes de procesarla. Los cuerpos JSON se validan con esquemas "
-     "**zod** (tipos, campos requeridos, enumeraciones), y la subida de imagen se limita a 15 MB en el "
-     "middleware de multipart. Una validación fallida devuelve 422 con el detalle de los campos "
-     "erróneos, evitando que datos malformados avancen hacia la base de datos o la IA.")
+para("El backend valida cada petición antes de procesarla. Los cuerpos JSON pasan por esquemas de zod "
+     "que comprueban tipos, campos obligatorios y enumeraciones, y la subida de imagen se limita a 15 MB "
+     "en el middleware de multipart. Una validación fallida devuelve 422 con el detalle de los campos "
+     "erróneos, de modo que ningún dato malformado avanza hacia la base de datos o la IA.")
 
 h2("6.8 Versionado y evolución del contrato")
-para("El contrato es un artefacto vivo pero gobernado. La versión de la API (v0.1.0) y la versión del "
-     "modelo de IA (model_version) viajan de forma explícita: la del modelo se persiste en cada "
-     "predicción para trazabilidad y pruebas de no-regresión. Los cambios sobre los contratos congelados "
-     "se gestionan por control de cambios, de modo que una modificación se comunica y versiona antes de "
-     "romper a los consumidores.")
+para("El contrato evoluciona, pero de forma gobernada. La versión de la API y la del modelo de IA "
+     "viajan de forma explícita, y esta última se persiste en cada predicción para dejar trazabilidad y "
+     "hacer posibles las pruebas de no regresión. Cualquier cambio sobre los contratos congelados pasa "
+     "por el control de cambios, de manera que se comunica y se versiona antes de romper a los "
+     "consumidores.")
 
 h2("6.9 Ejemplos de petición y respuesta")
-para("La subida de un estudio se hace por multipart e incluye la imagen; la respuesta es el estudio "
-     "creado con su predicción. El detalle posterior devuelve la predicción con anomalías para la vista "
-     "HITL:")
+para("La subida de un estudio se hace por multipart e incluye la imagen; la respuesta devuelve el "
+     "estudio creado con su predicción.")
 code('''# Subir un ECG (médico)
 POST /api/studies      Authorization: Bearer <token>
 Content-Type: multipart/form-data
@@ -1611,9 +1540,9 @@ Content-Type: multipart/form-data
   }
 }''')
 
-para("La consulta del detalle de un estudio devuelve la predicción con su explicabilidad y, si ya "
-     "existe, la validación del médico, de modo que la vista HITL tenga todo lo necesario en una sola "
-     "petición:")
+para("La consulta del detalle devuelve la predicción con su explicabilidad y, si ya existe, la "
+     "validación del médico, con lo que la pantalla de estudio recibe todo lo necesario en una sola "
+     "petición.")
 code('''# Detalle de un estudio
 GET /api/studies/{id}      Authorization: Bearer <token>
 
@@ -1625,31 +1554,30 @@ GET /api/studies/{id}      Authorization: Bearer <token>
 }''')
 
 h2("6.10 Convenciones")
-bullets([
-    "**Formato:** JSON en UTF-8; multipart sólo para la subida de imagen.",
-    "**Fechas:** ISO-8601 con zona horaria (TIMESTAMPTZ en la base).",
-    "**Identificadores:** UUID en las entidades de negocio (sin enumeración).",
-    "**Rutas:** recursos en plural; acciones no-CRUD como subrecursos (/studies/{id}/validate).",
-    "**Errores:** cuerpo uniforme con código HTTP significativo; detalle por campo en validaciones.",
-])
+para("El formato de intercambio es JSON en UTF-8, y multipart se reserva para la subida de la imagen. "
+     "Las fechas siguen el formato ISO-8601 con zona horaria, coherente con el tipo usado en la base de "
+     "datos. Las entidades de negocio se identifican por UUID, de modo que no puedan enumerarse. Las "
+     "rutas nombran los recursos en plural y las acciones que no encajan en el modelo CRUD aparecen como "
+     "subrecursos. Los errores comparten un cuerpo uniforme con código HTTP significativo y, en las "
+     "validaciones, el detalle campo por campo.")
 
 h2("6.11 Seguridad de la API")
-para("Toda la API viaja sobre **HTTPS** (TLS 1.2+). El acceso exige un **JWT** válido en cada petición "
-     "protegida y aplica **RBAC** de forma consistente. El **CORS** se habilita de forma controlada para "
-     "los orígenes del frontend web y la app móvil, y se aplica **rate limiting** en los puntos "
-     "sensibles (login, verificación TOTP, firma) para frenar ataques de fuerza bruta. La superficie de "
-     "la IA no es pública: sólo el backend la alcanza por la red interna con la clave de servicio.")
+para("Toda la API viaja sobre HTTPS con TLS 1.2 o superior. Cada petición protegida exige un token "
+     "válido y la autorización por rol se comprueba de forma consistente. El intercambio de recursos "
+     "entre orígenes se habilita sólo para el frontend web y la aplicación móvil, y los puntos sensibles "
+     "—inicio de sesión, verificación del código temporal y firma— tienen límites de tasa para frenar la "
+     "fuerza bruta. La superficie de la IA no es pública: sólo el backend la alcanza por la red interna "
+     "con su clave de servicio.")
 
 h2("6.12 Salud y disponibilidad")
-para("La API expone un endpoint de salud (/health) que informa su estado y la conectividad con el "
+para("La API expone un endpoint de salud que informa de su estado y de la conectividad con el "
      "microservicio de IA, para que el balanceador y la orquestación de la nube decidan si una réplica "
-     "puede recibir tráfico. Combinado con el despliegue en varias réplicas, este mecanismo sostiene el "
-     "objetivo de disponibilidad del sistema y permite la degradación controlada cuando la IA no está "
-     "disponible.")
+     "puede recibir tráfico. Junto con el despliegue en varias réplicas, ese mecanismo sostiene el "
+     "objetivo de disponibilidad y hace posible la degradación controlada cuando la IA no responde.")
 
 h2("6.13 Autorización por rol")
-para("La autorización se resuelve por rol y por propiedad del recurso. La siguiente matriz resume el "
-     "acceso a las operaciones principales:")
+para("La autorización se resuelve por rol y por propiedad del recurso. La matriz siguiente resume el "
+     "acceso a las operaciones principales.")
 table(
     ["Operación", "Paciente", "Médico"],
     [
@@ -1663,24 +1591,23 @@ table(
 )
 
 h2("6.14 Idempotencia y reintentos")
-para("Los clientes pueden reintentar ante errores de red sin efectos indeseados: la creación de "
-     "estudios está diseñada para no duplicar registros, y las operaciones de lectura son idempotentes "
-     "por naturaleza. Ante un 503 (IA inaccesible), el cliente puede reintentar la subida más tarde; el "
-     "estudio queda en un estado que permite completar la inferencia sin perder la imagen ya cargada. "
-     "Esta previsibilidad ante fallos transitorios es parte del contrato implícito de la API.")
+para("Los clientes reintentan ante errores de red sin efectos indeseados: la creación de estudios está "
+     "diseñada para no duplicar registros y las operaciones de lectura son idempotentes por naturaleza. "
+     "Cuando la IA resulta inalcanzable y la API devuelve 503, el cliente reintenta la subida más tarde y "
+     "el estudio queda en un estado desde el que la inferencia puede completarse sin perder la imagen ya "
+     "cargada. Esa previsibilidad ante fallos transitorios forma parte del contrato implícito de la API.")
 
 h2("6.15 Documentación viva y mocks")
-para("El contrato OpenAPI no es sólo documentación: es un artefacto ejecutable. A partir de él se "
-     "generan **mocks** (por ejemplo con Prism) que devuelven respuestas realistas, lo que permitió al "
-     "frontend desarrollar y probar la interfaz antes de que el backend existiera, y al backend validar "
-     "su cliente de IA contra el contrato /predict antes de desplegar la IA. Esta “documentación viva” "
-     "mantiene alineados a los tres equipos y reduce los errores de integración: si el código y el "
-     "contrato divergen, las pruebas de contrato lo detectan.")
+para("El contrato OpenAPI es un artefacto ejecutable además de documentación. A partir de él se generan "
+     "simulaciones que devuelven respuestas realistas, lo que permitió al frontend desarrollar y probar "
+     "la interfaz antes de que existiera el backend, y a éste validar su cliente de IA antes de desplegar "
+     "el modelo. Mantener el contrato vivo alinea a las tres líneas de trabajo y reduce los errores de "
+     "integración, porque cuando el código y el contrato divergen las pruebas lo detectan.")
 
 h2("6.16 Ejemplo de cuerpo de error")
-para("Los errores se devuelven con un cuerpo uniforme y un código HTTP significativo. Por ejemplo, "
-     "cuando la compuerta de validez de la IA rechaza una imagen que no es un ECG, la respuesta 422 "
-     "indica la causa para que la interfaz muestre la pantalla adecuada:")
+para("Los errores llevan un cuerpo uniforme y un código HTTP con significado. Cuando la compuerta de "
+     "validez rechaza una imagen que no es un electrocardiograma, la respuesta 422 indica la causa para "
+     "que la interfaz muestre la pantalla adecuada.")
 code('''// 422 — la imagen no es un ECG plausible
 {
   "error": "signal_not_detected",
@@ -1699,38 +1626,28 @@ code('''// 422 — la imagen no es un ECG plausible
 # =====================================================================
 page_break()
 h1(7, "Backend")
-para("El backend es el **orquestador central** de CardioDetect y la única frontera de confianza del "
-     "sistema: es el único componente con el que hablan los clientes (web y móvil) y el único que puede "
-     "leer y escribir en la base de datos, acceder al almacenamiento de imágenes o invocar al "
-     "microservicio de IA. Concentra toda la lógica de negocio y de seguridad: autentica y autoriza, "
-     "recibe y almacena las imágenes de ECG, coordina la inferencia, persiste los resultados, gestiona el "
-     "flujo Human-in-the-Loop y la emisión de recetas, y registra la bitácora de auditoría.")
-para("Este capítulo describe el backend en profundidad: sus responsabilidades, su estructura interna, "
-     "los contratos que implementa, la autenticación y el control de acceso, cada uno de sus dominios de "
-     "endpoints, sus conexiones con la IA, la base de datos y el almacenamiento, su modelo de seguridad "
-     "completo (alineado con la NOM-024), su manejo de errores y auditoría, y su estado de "
-     "implementación y ruta a producción. El backend está implementado en "
-     "**Node.js + Express + TypeScript** sobre PostgreSQL —decisión justificada en §4.3 y registrada en "
-     "ADR-006— e implementa el contrato OpenAPI congelado. Todo el código que se muestra en este "
-     "capítulo es el del sistema real.")
+para("El backend orquesta el sistema y es su única frontera de confianza. Es el componente con el que "
+     "hablan los clientes web y móvil, y el único que lee y escribe en la base de datos, accede al "
+     "almacenamiento de imágenes o invoca al microservicio de IA. Concentra la lógica de negocio y de "
+     "seguridad: autentica y autoriza, recibe y almacena las imágenes de ECG, coordina la inferencia, "
+     "persiste los resultados, gestiona la validación médica y la emisión de recetas, y escribe la "
+     "bitácora de auditoría.")
+para("Está implementado en Node.js con Express y TypeScript sobre PostgreSQL, decisión justificada en "
+     "el apartado 4.3 y registrada en ADR-006, y cumple el contrato OpenAPI congelado. Todo el código "
+     "que aparece en este capítulo procede del sistema real.")
 
 h2("7.1 Responsabilidades del backend")
-bullets([
-    "**Autenticación y autorización:** validar la identidad del usuario y aplicar control de acceso por "
-    "rol (RBAC) en cada petición.",
-    "**Gestión de estudios:** recibir la imagen del ECG, almacenarla y orquestar su inferencia.",
-    "**Orquestación de la IA:** llamar al microservicio /predict, interpretar su respuesta (incluido el "
-    "422 de imagen inválida) y persistir la predicción.",
-    "**Flujo HITL:** registrar la decisión del médico (autorizar / denegar / corregir) y su trazabilidad.",
-    "**Recetas (NOM-024):** crear recetas estructuradas contra el catálogo oficial y gestionar su firma "
-    "electrónica.",
-    "**Seguridad y cumplimiento:** cifrado de datos sensibles, gestión de secretos, y bitácora de "
-    "auditoría inmutable.",
-])
+para("El backend asume seis responsabilidades. Valida la identidad del usuario y aplica control de "
+     "acceso por rol en cada petición. Recibe la imagen del ECG, la almacena y orquesta su inferencia. "
+     "Llama al microservicio de predicción, interpreta su respuesta —incluido el 422 de imagen "
+     "inválida— y persiste el resultado.")
+para("Registra además la decisión del médico y su trazabilidad, crea recetas estructuradas contra el "
+     "catálogo oficial y gestiona su firma electrónica, y sostiene el cumplimiento normativo mediante el "
+     "cifrado de datos sensibles, la gestión de secretos y una bitácora de auditoría inmutable.")
 
 h2("7.2 Estructura interna y módulos")
-para("El backend se organiza por responsabilidad, con una separación clara entre el ruteo por dominio, "
-     "los servicios de integración, la persistencia, la autenticación y los middlewares transversales:")
+para("El backend se organiza por responsabilidad, con separación clara entre el ruteo por dominio, los "
+     "servicios de integración, la persistencia, la autenticación y los middlewares transversales.")
 table(
     ["Módulo", "Responsabilidad"],
     [
@@ -1745,8 +1662,9 @@ table(
     widths=[3, 8],
 )
 image("diag-backend.png", 16.6, "Backend: módulos, ciclo de vida de una petición y dependencias externas.")
-para("El ensamblado de la aplicación monta los routers bajo el prefijo /api, habilita CORS y el parseo "
-     "de JSON, y expone un endpoint de salud que además comprueba la conectividad con la IA:")
+para("El ensamblado de la aplicación monta los enrutadores bajo el prefijo /api, habilita el "
+     "intercambio entre orígenes y el análisis de JSON, y expone un endpoint de salud que comprueba "
+     "además la conectividad con la IA.")
 code('''export function createApp() {
   const app = express();
   app.use(cors());
@@ -1765,9 +1683,9 @@ code('''export function createApp() {
   return app;
 }''')
 
-para("El punto de entrada del proceso arranca el servidor en el puerto configurado; el resto de la "
-     "aplicación se compone a partir de createApp, lo que facilita las pruebas (se instancia la app sin "
-     "abrir un puerto):")
+para("El punto de entrada del proceso arranca el servidor en el puerto configurado y el resto de la "
+     "aplicación se compone a partir de createApp. Esa separación simplifica las pruebas, porque la "
+     "aplicación puede instanciarse sin abrir ningún puerto.")
 code('''// server.ts
 import { createApp } from "./app.js";
 import { config } from "./config.js";
@@ -1776,10 +1694,10 @@ createApp().listen(config.port, () => {
 });''')
 
 h2("7.3 Configuración por entorno")
-para("Toda la configuración sensible o dependiente del entorno se inyecta por **variables de entorno**, "
-     "con valores por defecto sólo para desarrollo local. Esto sigue el principio de los doce factores y "
-     "mantiene **cero secretos en el repositorio**: en producción los valores provienen de Azure Key "
-     "Vault vía Managed Identity.")
+para("La configuración sensible o dependiente del entorno se inyecta por variables de entorno, con "
+     "valores por defecto sólo para el desarrollo local. Sigue así el principio de los doce factores y "
+     "mantiene el repositorio sin un solo secreto: en producción los valores vienen de Azure Key Vault a "
+     "través de una identidad administrada.")
 table(
     ["Variable", "Propósito"],
     [
@@ -1792,8 +1710,9 @@ table(
     widths=[3.6, 7.4],
 )
 
-para("La configuración se lee una sola vez al arranque y se expone como un objeto inmutable; el "
-     "microservicio de IA se localiza por IA_URL (en docker-compose, el nombre de servicio http://ia:8000):")
+para("La configuración se lee una sola vez al arrancar y se expone como un objeto inmutable. El "
+     "microservicio de IA se localiza por IA_URL, que en el entorno de docker-compose es el nombre del "
+     "servicio dentro de la red interna.")
 code('''export const config = {
   port: Number(process.env.PORT ?? 4000),
   jwtSecret: process.env.JWT_SECRET ?? "dev-secret-cardiodetect-change-me",
@@ -1804,10 +1723,10 @@ code('''export const config = {
 };''')
 
 h2("7.4 Modelo de dominio y tipos")
-para("El backend define los tipos del dominio en un único módulo, alineados con el contrato OpenAPI y "
-     "con el esquema de la base de datos. Los tipos clave son User/UserAuth, Patient, Study, Prediction, "
-     "Anomaly, Validation, Prescription y AuditEntry. Por ejemplo, un estudio referencia a su paciente, "
-     "su estado, la predicción de la IA y la validación del médico:")
+para("Los tipos del dominio viven en un único módulo, alineados con el contrato OpenAPI y con el "
+     "esquema de la base de datos: User y UserAuth, Patient, Study, Prediction, Anomaly, Validation, "
+     "Prescription y AuditEntry. Un estudio, por ejemplo, referencia a su paciente y guarda su estado, la "
+     "predicción del modelo y la validación del médico.")
 code('''export interface Study {
   id: string;
   patient_id: string;
@@ -1817,8 +1736,8 @@ code('''export interface Study {
   prediction?: Prediction | null;
   validation?: Validation | null;
 }''')
-para("La separación entre User (datos públicos) y UserAuth (que añade passwordHash y signatureHash) "
-     "evita filtrar credenciales: las respuestas de la API sólo exponen el User público.")
+para("Separar User, con los datos públicos, de UserAuth, que añade los hash de contraseña y de firma, "
+     "evita filtrar credenciales: las respuestas de la API exponen sólo el primero.")
 para("La predicción de la IA se modela con su versión de modelo, la confianza por clase y la lista de "
      "anomalías con su explicabilidad (feature, z-score, valor, dirección y bounding box), de modo que la "
      "web pueda dibujar cada hallazgo sobre la imagen:")
@@ -2210,24 +2129,24 @@ para("El control de acceso por rol es estricto: patient, doctor y admin, con ais
      "endpoint y está anclado además en el modelo de datos.")
 
 h2("7.15.5 Cifrado y gestión de secretos")
-bullets([
-    "**Cifrado en tránsito:** TLS 1.2+ en todos los extremos, HSTS, y redirección de HTTP a HTTPS.",
-    "**Cifrado de datos sensibles:** PII de pacientes y contenido de recetas cifrados a nivel de "
-    "aplicación (≥128 bits; recomendado AES-256-GCM), con claves en Azure Key Vault. PostgreSQL y Blob "
-    "con cifrado en reposo del proveedor.",
-    "**Gestión de secretos:** Key Vault para claves de cifrado, secretos TOTP de firma, la X-Service-Key "
-    "de la IA y las cadenas de conexión; acceso vía Managed Identity. **Cero secretos en el repositorio** "
-    "(sólo .env.example).",
-])
+para("El cifrado en tránsito emplea TLS 1.2 o superior en todos los extremos, con HSTS y redirección "
+     "forzosa de HTTP a HTTPS. Los datos personales de los pacientes y el contenido de las recetas se "
+     "cifran además en la capa de aplicación con al menos 128 bits —se recomienda AES-256-GCM— y las "
+     "claves se custodian en Azure Key Vault; PostgreSQL y el almacenamiento de objetos añaden su propio "
+     "cifrado en reposo.")
+para("Key Vault guarda también los secretos temporales de firma, la clave de servicio de la IA y las "
+     "cadenas de conexión, a los que se accede mediante una identidad administrada. El repositorio no "
+     "contiene ningún secreto: sólo el archivo de ejemplo con los nombres de las variables.")
 
-h2("7.15.6 Controles transversales (OWASP y anti-abuso)")
-bullets([
-    "**OWASP Top 10:** validación de entrada, prevención de inyección, control de acceso, cabeceras de "
-    "seguridad y dependencias sin CVEs (auditoría en CI).",
-    "**Anti-abuso:** rate limiting y protección de fuerza bruta en login, verificación TOTP y firma.",
-    "**Superficie de la IA:** microservicio no expuesto públicamente + X-Service-Key; stateless.",
-    "**Imágenes de ECG:** acceso vía backend o SAS de corta duración; sin URLs públicas permanentes.",
-])
+h2("7.15.6 Controles transversales y anti-abuso")
+para("Los controles recomendados por OWASP se aplican de forma transversal: validación de entrada, "
+     "prevención de inyección, control de acceso, cabeceras de seguridad y auditoría de dependencias en "
+     "la integración continua para descartar vulnerabilidades conocidas. Contra el abuso hay límites de "
+     "tasa y protección de fuerza bruta en el inicio de sesión, la verificación del código temporal y la "
+     "firma.")
+para("La superficie de la IA queda fuera del alcance público, protegida por su clave de servicio y sin "
+     "guardar estado. Las imágenes de ECG se sirven a través del backend o mediante enlaces firmados de "
+     "corta duración, nunca con URL públicas permanentes.")
 
 h2("7.16 Bitácora de auditoría")
 para("El backend escribe en la bitácora append-only cada acción crítica: login (y login fallido), "
@@ -2379,13 +2298,12 @@ para("El camino a producción del backend actual consiste en endurecerlo, no en 
 # =====================================================================
 page_break()
 h1(8, "Modelo de Inteligencia Artificial")
-para("El módulo de Inteligencia Artificial es el componente que da sentido clínico a CardioDetect: "
-     "convierte la **fotografía de un ECG impreso en papel** en un **prediagnóstico** con su confianza "
-     "por clase y la localización de las anomalías que lo sustentan. Es importante subrayar, desde el "
-     "inicio, que la IA **no diagnostica**: emite una sugerencia que el médico revisa y decide "
-     "(Human-in-the-Loop). Este capítulo explica, paso a paso, cómo se obtiene la señal a partir de la "
-     "imagen, cómo se transforma en variables medibles, cómo se clasifica y cómo se justifican y validan "
-     "los resultados.")
+para("El módulo de inteligencia artificial convierte la fotografía de un ECG impreso en papel en un "
+     "prediagnóstico, acompañado de su confianza por clase y de la localización de las anomalías que lo "
+     "sustentan. Conviene fijar desde el inicio el límite de lo que hace: el modelo no diagnostica, emite "
+     "una sugerencia que el médico revisa y resuelve. Lo que sigue describe cómo se obtiene la señal a "
+     "partir de la imagen, cómo se transforma en variables medibles, cómo se clasifica y con qué "
+     "evidencia se validan los resultados.")
 
 h2("8.1 Alcance y objetivo")
 para("El objetivo del modelo es clasificar un ECG de 12 derivaciones en **cuatro clases** clínicas y "
@@ -2401,21 +2319,20 @@ table(
     ],
     widths=[2, 9],
 )
-para("El diseño prioriza tres cualidades: **seguridad clínica** (nunca emitir un diagnóstico automático; "
-     "rechazar imágenes que no son ECG), **interpretabilidad** (poder explicar por qué se predice una "
-     "clase) y **bajo costo de cómputo** (inferencia en CPU, por debajo de 5 s por imagen, RNF-05).")
+para("El diseño antepuso tres cualidades. La seguridad clínica, que impide emitir un diagnóstico "
+     "automático y obliga a rechazar las imágenes que no son electrocardiogramas. La interpretabilidad, "
+     "que permite explicar por qué se predice una clase. Y el bajo costo de cómputo, con inferencia en "
+     "CPU por debajo de los cinco segundos por imagen que fija el RNF-05.")
 
 h2("8.2 Las dos partes de la IA")
-para("La IA se divide en dos partes con prioridades distintas:")
-bullets([
-    "**Parte 1 — Escaneo del documento.** Recortar y enderezar la foto del ECG en papel (al estilo de un "
-    "escáner de documentos), detectando los bordes del papel. Se aplica sobre todo en la app móvil al "
-    "tomar la foto (Android ML Kit Document Scanner on-device; respaldo en OpenCV). Cobra importancia con "
-    "fotos reales de celular.",
-    "**Parte 2 — Pipeline del modelo.** De la señal extraída a las features, la clasificación con XGBoost "
-    "y el servicio /predict. Es la **ruta crítica**, porque desbloquea al backend y a la web a través del "
-    "contrato /predict, y es el foco de este capítulo.",
-])
+para("El módulo se divide en dos partes con prioridades distintas. La primera es el escaneo del "
+     "documento: recortar y enderezar la fotografía del ECG detectando los bordes del papel, tal como "
+     "haría un escáner. Se aplica sobre todo en la aplicación móvil al tomar la foto, con el escáner de "
+     "documentos del propio dispositivo y OpenCV como respaldo, y su importancia crece cuando entran "
+     "fotografías reales de teléfono.")
+para("La segunda parte es el pipeline del modelo, que va de la señal extraída a las características, la "
+     "clasificación con XGBoost y el servicio de predicción. Es la ruta crítica del proyecto, porque el "
+     "contrato de predicción desbloquea al backend y a la web, y es el objeto de este capítulo.")
 
 h2("8.3 Datos")
 para("El modelo se entrena con el **ECG Images Dataset of Cardiac Patients** (Khan & Hussain, 2021, "
@@ -2497,23 +2414,21 @@ para("Tras la calibración, la señal se organiza en un formato **largo** y homo
 image("ia-waveforms.jpg", 15.5, "Señal reconstruida por derivación tras la extracción y calibración.")
 
 h2("8.8 Extracción de features")
-para("El clasificador no opera sobre la curva cruda, sino sobre un **vector de variables (features)** "
-     "que la resumen. El extractor (build_features) convierte cada imagen —sus 13 derivaciones— en una "
-     "**única fila** de aproximadamente **299 features**, combinando dos familias:")
-bullets([
-    "**Features estadísticas** (siempre calculables, con NumPy/SciPy): media, desviación, rango, "
-    "amplitud pico a pico, energía, etc., por derivación.",
-    "**Features clínicas** (best-effort, con neurokit2/SciPy): frecuencia cardiaca (FC), intervalo RR, "
-    "amplitudes de las ondas R, S y T, y desnivel del segmento ST. Se apoyan en la detección de los "
-    "picos R para segmentar los latidos.",
-])
+para("El clasificador no trabaja sobre la curva cruda, sino sobre un vector de variables que la resume. "
+     "El extractor convierte cada imagen, con sus 13 derivaciones, en una sola fila de unas 299 "
+     "características que pertenecen a dos familias.")
+para("Las **características estadísticas** se calculan siempre y describen cada derivación por su "
+     "media, desviación, rango, amplitud pico a pico y energía, entre otras. Las **características "
+     "clínicas** se calculan cuando la señal lo permite y recogen la frecuencia cardiaca, el intervalo "
+     "RR, las amplitudes de las ondas R, S y T y el desnivel del segmento ST; todas se apoyan en la "
+     "detección de los picos R para segmentar los latidos.")
 para("Cuando una derivación no permite calcular una feature clínica (por ejemplo, por baja calidad), el "
      "valor queda como NaN, que **XGBoost maneja de forma nativa** sin imputación. Además de la matriz de "
      "features, esta fase genera un **baseline** con la media y desviación de cada feature para la clase "
      "Normal, que alimentará al localizador de anomalías.")
-para("El análisis exploratorio confirma que varias features clínicas **separan las clases** de forma "
-     "visible —por ejemplo el desnivel ST en V2 o la amplitud de la onda T en V5— lo que respalda la "
-     "elección de features clínicas frente a píxeles crudos:")
+para("El análisis exploratorio confirma que varias características clínicas separan las clases de forma "
+     "visible, como el desnivel del segmento ST en V2 o la amplitud de la onda T en V5. Ese resultado "
+     "respalda la elección de trabajar con características clínicas en lugar de píxeles crudos.")
 image("nb-features.png", 16.0, "Distribución por clase de features clínicas clave (ST en V2, FC en II, amplitud R y onda T).")
 para("Una proyección PCA en dos dimensiones muestra que, incluso reduciendo drásticamente la "
      "dimensionalidad, las clases forman agrupaciones distinguibles en el espacio de features:")
@@ -2531,20 +2446,20 @@ predicted_class = self.classes[idx]
 confidence = { c: float(p) for c, p in zip(self.classes, proba) }''')
 
 h2("8.10 Localización de anomalías")
-para("Para dar **explicabilidad**, el modelo no sólo dice qué clase predice, sino **dónde** están las "
-     "señales anómalas. El localizador compara las features clínicas de la imagen contra el baseline de "
-     "la población Normal mediante un **z-score**: si una feature vigilada (amplitud R, onda T, complejo "
-     "QRS, desnivel ST) se desvía más de un umbral (|z| ≥ 3 por defecto), se marca como anomalía en su "
-     "derivación. Cada anomalía lleva una etiqueta legible, su z-score y el **bounding box** de la celda "
-     "de esa derivación sobre la imagen, para que la web lo dibuje encima del trazo:")
+para("La explicabilidad exige señalar dónde están las señales anómalas y no sólo qué clase se predice. "
+     "El localizador compara las características clínicas de la imagen con la línea base de la población "
+     "normal mediante una puntuación z: cuando una característica vigilada —amplitud R, onda T, complejo "
+     "QRS o desnivel ST— se desvía por encima del umbral, queda marcada como anomalía en su derivación. "
+     "Cada anomalía lleva una etiqueta legible, su puntuación z y el recuadro de la celda correspondiente "
+     "sobre la imagen, que la web dibuja encima del trazo.")
 code('''{ "lead": "aVR", "label": "Desnivel ST", "z": -7.73, "bbox": [400, 0, 400, 276] }''')
 image("ia-mi-overlay.jpg", 15.5, "Localización de anomalías sobre un ECG de clase MI (regiones marcadas por z-score).")
 
 h2("8.11 Compuerta de validez de la señal")
-para("Un requisito de **seguridad clínica** es no emitir un prediagnóstico cuando la imagen no es un ECG "
-     "(una foto en blanco, ruido o un documento cualquiera). La compuerta de validez (signal_quality) "
-     "evalúa la señal extraída con umbrales **calibrados con datos reales** y decide si es un ECG "
-     "plausible antes de clasificar:")
+para("La seguridad clínica exige no emitir prediagnóstico cuando la imagen no es un electrocardiograma, "
+     "sea una foto en blanco, ruido o un documento cualquiera. La compuerta de validez evalúa la señal "
+     "extraída con umbrales calibrados sobre datos reales y decide si se trata de un ECG plausible antes "
+     "de clasificar.")
 table(
     ["Criterio", "Regla"],
     [
@@ -2559,9 +2474,9 @@ para("Si la señal no supera la compuerta, el servicio responde **422 signal_not
      "causas (few_valid_leads, low_signal_amplitude, no_leads_extracted), en lugar de devolver una "
      "predicción sin fundamento.")
 
-h2("8.12 El contrato /predict")
-para("La salida del modelo se entrega con un contrato estable, que el backend persiste y la web "
-     "interpreta:")
+h2("8.12 El contrato de predicción")
+para("La salida del modelo se entrega con un contrato estable que el backend persiste y la web "
+     "interpreta.")
 code('''{
   "model_version": "1.0.0",
   "predicted_class": "MI",
@@ -2575,24 +2490,23 @@ code('''{
 }''')
 
 h2("8.13 Cómo se realiza un diagnóstico, paso a paso")
-para("Reuniendo todo lo anterior, el recorrido completo de una imagen hasta el prediagnóstico es:")
-bullets([
-    "**1)** Se recibe la imagen del ECG (y, en móvil, se recorta/endereza con el escáner de documento).",
-    "**2)** El analizador por capas detecta el cuadriculado, las filas, las columnas y las 12 "
-    "derivaciones + ritmo, y extrae la trayectoria de cada trazo en píxeles.",
-    "**3)** Se detecta el pulso de calibración y se calculan los factores píxel→mV y píxel→s.",
-    "**4)** La señal se convierte a unidades físicas y se organiza en 13 derivaciones × 500 muestras.",
-    "**5)** La compuerta de validez comprueba que la señal sea un ECG plausible; si no, responde 422.",
-    "**6)** Se calculan ~299 features (estadísticas + clínicas) que resumen la imagen en una fila.",
-    "**7)** XGBoost produce la probabilidad de cada clase; la mayor es el prediagnóstico.",
-    "**8)** El localizador marca las anomalías por z-score con su etiqueta y su bbox.",
-    "**9)** Se devuelve el contrato /predict; el backend lo persiste y el médico lo revisa (HITL).",
-])
+para("Reuniendo todo lo anterior, el recorrido de una imagen hasta el prediagnóstico atraviesa nueve "
+     "pasos. El servicio recibe la imagen del ECG, que en el móvil llega ya recortada y enderezada por el "
+     "escáner de documento. El analizador por capas detecta el cuadriculado, las filas, las columnas y "
+     "las trece derivaciones, y extrae la trayectoria de cada trazo en píxeles. A continuación localiza "
+     "el pulso de calibración y calcula los factores de conversión a milivoltios y a segundos, con los "
+     "que la señal pasa a unidades físicas organizada en trece derivaciones de quinientas muestras.")
+para("La compuerta de validez comprueba entonces que la señal sea un electrocardiograma plausible y, si "
+     "no lo es, responde 422. Superada esa comprobación se calculan las 299 características que resumen "
+     "la imagen en una fila, XGBoost produce la probabilidad de cada clase y la mayor constituye el "
+     "prediagnóstico. El localizador marca las anomalías por puntuación z con su etiqueta y su recuadro, "
+     "y el servicio devuelve el contrato completo, que el backend persiste y el médico revisa.")
 
 h2("8.14 Entrenamiento y evaluación")
-para("El clasificador se entrena con un split estratificado y validación cruzada de 5 particiones. Las "
-     "métricas obtenidas sobre el dataset son altas, y el recall por clase se estimó con una CV repetida "
-     "(5×5 = 25 particiones) con intervalos de confianza:")
+para("El clasificador se entrenó con una partición estratificada y validación cruzada de cinco "
+     "pliegues. Las métricas sobre el conjunto de datos son altas, y el recall por clase se estimó con "
+     "una validación cruzada repetida de veinticinco particiones acompañada de sus intervalos de "
+     "confianza.")
 table(
     ["Métrica", "Valor"],
     [
@@ -2607,18 +2521,19 @@ table(
     widths=[6, 3],
 )
 image("nb-confusion.png", 16.0, "Matriz de confusión sobre el conjunto de prueba y curvas ROC one-vs-rest por clase.")
-para("La matriz de confusión muestra que los errores residuales se concentran entre HB y Normal/PMI, "
-     "mientras que **MI no presenta falsos negativos**. Para estimar el recall con incertidumbre, se "
-     "repitió la validación cruzada (5×5 = 25 particiones) y se calculó el intervalo de confianza al 95 %:")
+para("La matriz de confusión concentra los errores residuales entre las clases HB, Normal y PMI, "
+     "mientras que el infarto no presenta falsos negativos. Para acompañar el recall de una medida de "
+     "incertidumbre se repitió la validación cruzada sobre veinticinco particiones y se calculó el "
+     "intervalo de confianza al 95 %.")
 image("nb-recall-cv.png", 12.0, "Recall (sensibilidad) por clase con IC95 % en CV repetida 5×5; MI resaltado.")
-para("La **prioridad de recall** es una decisión clínica (ADR-005): es preferible una falsa alarma que "
-     "dejar pasar un infarto. Por eso el modelo de producción usa pesos balanceados y un ajuste del "
-     "umbral de MI que lleva su recall a 1.0.")
+para("Priorizar el recall fue una decisión clínica, registrada en ADR-005: es preferible una falsa "
+     "alarma a dejar pasar un infarto. De ahí que el modelo de producción use pesos balanceados y un "
+     "ajuste del umbral de la clase MI que lleva su sensibilidad a uno.")
 
-h2("8.15 Análisis de validez (shortcut learning)")
-para("Métricas tan altas obligan a una pregunta honesta: ¿aprende el modelo cardiología real o un "
-     "**atajo** del dataset? Se investigó empíricamente con experimentos de control, entrenando con "
-     "subconjuntos de features:")
+h2("8.15 Análisis de validez")
+para("Unas métricas tan altas obligan a una pregunta incómoda: ¿aprende el modelo cardiología real o un "
+     "atajo del conjunto de datos? La cuestión se investigó de forma empírica con experimentos de "
+     "control, entrenando el clasificador con subconjuntos de características.")
 table(
     ["Configuración", "Exactitud (CV)", "Interpretación"],
     [
@@ -2630,102 +2545,105 @@ table(
     widths=[3.6, 2.4, 5.0],
 )
 image("nb-validez.png", 13.0, "Prueba de control: ¿de dónde viene la exactitud? Sólo-calibración cae al azar; sólo-morfología iguala al modelo completo.")
-para("La conclusión es doble: hay **señal diagnóstica real** (la morfología sola casi iguala al modelo "
-     "completo) y, por robustez, el **modelo de producción usa la configuración de morfología** —igual "
-     "de exacta pero menos dependiente de peculiaridades de escaneo. Aun así, se documenta que el dataset "
-     "es “demasiado limpio” frente a fotos reales, y que la prueba de fuego es la validación externa "
-     "(riesgo R-05).")
+para("De los experimentos se siguen dos conclusiones. Existe señal diagnóstica real, porque la "
+     "morfología por sí sola casi iguala al modelo completo. Y, por robustez, el modelo de producción "
+     "adopta la configuración de morfología: igual de exacta, pero menos dependiente de las "
+     "peculiaridades del escaneo. Queda documentado, aun así, que el conjunto de datos es demasiado "
+     "limpio comparado con las fotografías reales y que la prueba definitiva será la validación externa, "
+     "registrada como riesgo R-05.")
 
-h2("8.16 Interpretabilidad del modelo (SHAP)")
-para("Un requisito clínico es poder explicar **por qué** el modelo predice una clase. Además del "
-     "localizador de anomalías por z-score (§8.10), se analizó la importancia global de las features con "
-     "**SHAP** (Shapley Additive Explanations), que atribuye a cada variable su contribución media a la "
-     "salida del modelo, desglosada por clase:")
+h2("8.16 Interpretabilidad del modelo")
+para("La práctica clínica exige poder explicar por qué el modelo predice una clase. Además del "
+     "localizador de anomalías por puntuación z descrito en 8.10, se analizó la importancia global de las "
+     "características con valores de Shapley, que atribuyen a cada variable su contribución media a la "
+     "salida del modelo, desglosada por clase.")
 image("nb-shap.png", 11.5, "Importancia global de features (SHAP), desglosada por clase.")
-para("El resultado es tranquilizador desde el punto de vista clínico: entre las features más influyentes "
-     "aparecen magnitudes con **significado cardiológico** —amplitud de la onda T (V4_t_amp), desnivel "
-     "del segmento ST (V4_st_level), amplitud del QRS, frecuencia cardiaca y variabilidad del ritmo— y no "
-     "artefactos de adquisición. Esta interpretabilidad es una de las razones de peso para elegir un "
-     "modelo de árboles frente a una red profunda: se puede auditar qué mira el modelo.")
+para("Entre las características más influyentes aparecen magnitudes con significado cardiológico —la "
+     "amplitud de la onda T, el desnivel del segmento ST, la amplitud del complejo QRS, la frecuencia "
+     "cardiaca y la variabilidad del ritmo— y no artefactos de adquisición. Poder auditar qué mira el "
+     "modelo es una de las razones de peso para preferir un modelo de árboles a una red profunda.")
 
-h2("8.17 Por qué ML clásico y no Deep Learning")
-para("Se comparó XGBoost contra otras cinco familias de ML (Random Forest, Regresión Logística, SVM-RBF, "
-     "MLP y k-NN) sobre las mismas features y con la misma validación cruzada, midiendo no sólo la "
-     "exactitud sino también el **costo**: tiempo de entrenamiento, latencia de inferencia y tamaño del "
-     "modelo. Ésta es la evidencia que respalda la elección:")
+h2("8.17 Comparación con otras familias de modelos")
+para("XGBoost se comparó con otras cinco familias sobre las mismas características y con idéntica "
+     "validación cruzada: Random Forest, regresión logística, máquinas de vectores de soporte, "
+     "perceptrón multicapa y k vecinos más cercanos. La comparación midió la exactitud y también el "
+     "costo, en tiempo de entrenamiento, latencia de inferencia y tamaño del modelo.")
 image("nb-mlcomp.png", 16.0, "Comparación de modelos de ML: exactitud por familia (izq.) y exactitud frente a costo de inferencia (der.).")
-para("Random Forest alcanza una exactitud marginalmente superior (0.977 frente a 0.974) pero con una "
-     "**latencia de inferencia notablemente mayor**; XGBoost se sitúa en el mejor punto de equilibrio "
-     "entre exactitud y costo, que es precisamente el criterio que impone el RNF-05 (< 5 s por imagen) y "
-     "el escalado a cero. Frente al Deep Learning, el ML clásico requiere menos datos, corre en CPU sin "
-     "GPU y es interpretable (§8.16 y §4.9). El Deep Learning queda como trabajo futuro condicionado, y "
-     "de aplicarse sería una CNN 1D sobre la **señal**, no sobre los píxeles.")
+para("Random Forest alcanza una exactitud apenas superior, 0.977 frente a 0.974, pero con una latencia "
+     "de inferencia bastante mayor. XGBoost se sitúa en el mejor punto de equilibrio entre exactitud y "
+     "costo, que es justamente el criterio que imponen el RNF-05 y el escalado a cero. Frente al "
+     "aprendizaje profundo, el clásico necesita menos datos, corre en CPU sin GPU y resulta "
+     "interpretable. El aprendizaje profundo queda como trabajo futuro condicionado y, de aplicarse, "
+     "sería una red convolucional unidimensional sobre la señal, no sobre los píxeles.")
 
 h2("8.18 Robustez")
-para("Para estimar la resistencia del extractor a imágenes imperfectas, se sometió el pipeline a "
-     "**8 tipos de degradación × 4 severidades** (iluminación, rotación, ruido, desenfoque, etc.) con un "
-     "arnés reproducible. También se probó con ECG reales de baja calidad descargados de repositorios "
-     "abiertos, midiendo objetivamente su calidad frente a las imágenes del dataset:")
+para("Para estimar la resistencia del extractor a imágenes imperfectas se sometió el pipeline a ocho "
+     "tipos de degradación en cuatro severidades cada uno —iluminación, rotación, ruido y desenfoque, "
+     "entre otras— con un arnés de pruebas reproducible. También se probó con electrocardiogramas reales "
+     "de baja calidad descargados de repositorios abiertos, midiendo su calidad frente a la de las "
+     "imágenes del conjunto de entrenamiento.")
 image("nb-quality-web.png", 16.0, "Evaluación objetiva de calidad: ECG reales de la web frente a las imágenes del dataset.")
-para("Sobre esas imágenes retadoras se aplica el **preprocesamiento robusto**, que recorta el documento, "
-     "corrige la inclinación (deskew) y mejora el contraste antes de intentar la extracción:")
+para("Sobre esas imágenes difíciles se aplica el preprocesamiento robusto, que recorta el documento, "
+     "corrige su inclinación y realza el contraste antes de intentar la extracción.")
 image("nb-preproc.png", 16.0, "Etapas del preprocesamiento robusto: recorte del documento, enderezado y realce de contraste.")
-para("Cuando el layout fijo 3×4 del dataset no se detecta, entra en juego un **extractor genérico "
-     "layout-agnóstico** que recupera la traza por el centroide de píxeles oscuros por columna, con una "
-     "cobertura del 95–100 % en las imágenes de prueba:")
+para("Cuando no se detecta la disposición fija de tres filas por cuatro columnas, entra en juego un "
+     "extractor genérico independiente del layout, que recupera el trazo mediante el centroide de los "
+     "píxeles oscuros de cada columna con una cobertura de entre el 95 % y el 100 % en las imágenes de "
+     "prueba.")
 image("nb-extractor.png", 15.0, "Extractor de traza genérico (layout-agnóstico) sobre ECG reales de baja calidad.")
-para("Se documenta de forma honesta que la fidelidad física (mV calibrados, 12 derivaciones) **depende "
-     "del layout**: en otros formatos el pipeline cae al extractor de respaldo. La robustez total "
-     "requiere el escáner de documento y la detección automática de layout (trabajo futuro).")
+para("Conviene dejar constancia de un límite: la fidelidad física, es decir los milivoltios calibrados "
+     "sobre las doce derivaciones, depende de la disposición del ECG. En otros formatos el pipeline "
+     "recurre al extractor de respaldo y pierde esa calibración. La robustez completa exige el escáner de "
+     "documento y la detección automática de layout, ambos trabajo futuro.")
 
 h2("8.19 Servicio y despliegue")
-para("El modelo se sirve como microservicio **FastAPI** con dos endpoints: /health (sonda de salud con "
-     "model_loaded) y /predict (recibe la imagen, devuelve el contrato). Es **stateless**: no persiste "
-     "nada; el almacenamiento es responsabilidad del backend. Se empaqueta en **Docker** y se despliega "
-     "en **Azure Container Apps con scale-to-zero**; se autentica con **X-Service-Key** por la red "
-     "interna y cumple el presupuesto de latencia (medido ~300–870 ms por imagen, muy por debajo de los "
-     "5 s del RNF-05). La versión del modelo (model_version) viaja en cada respuesta y se persiste para "
-     "trazabilidad y pruebas de no-regresión.")
+para("El modelo se sirve como microservicio de FastAPI con dos endpoints: uno de salud, que informa si "
+     "el modelo está cargado, y otro de predicción, que recibe la imagen y devuelve el contrato. No "
+     "persiste nada, porque el almacenamiento corresponde al backend. Se empaqueta en Docker y se "
+     "despliega en Azure Container Apps con escalado a cero, se autentica con su clave de servicio por la "
+     "red interna y cumple el presupuesto de latencia: entre 300 y 870 milisegundos por imagen, muy por "
+     "debajo de los cinco segundos del RNF-05. La versión del modelo viaja en cada respuesta y se "
+     "persiste para dejar trazabilidad y permitir pruebas de no regresión.")
 
 h2("8.20 Limitaciones y validación externa")
-para("El modelo es un **prototipo académico**, no revisado por especialistas ni certificado como "
-     "dispositivo médico. Su principal limitación conocida es la **brecha de dominio**: el dataset de "
-     "entrenamiento es sensiblemente más limpio que una fotografía real de celular. La comparación es "
-     "elocuente —una imagen del dataset frente a una foto real presenta un orden de magnitud de "
-     "diferencia en nitidez—:")
+para("El modelo es un prototipo académico, no revisado por especialistas ni certificado como "
+     "dispositivo médico. Su limitación conocida más importante es la brecha de dominio: el conjunto de "
+     "entrenamiento es bastante más limpio que una fotografía tomada con teléfono. La diferencia de "
+     "nitidez entre una imagen del conjunto de datos y una foto real alcanza un orden de magnitud.")
 image("nb-domaingap.png", 16.0, "Brecha de dominio: imagen del dataset (limpia) frente a una fotografía real de menor calidad.")
-para("Esa diferencia se traslada a la señal extraída: la traza recuperada de la foto real es más ruidosa "
-     "y menos fiel que la del dataset, lo que explica por qué las métricas de laboratorio no pueden "
-     "extrapolarse sin más al uso real:")
+para("Esa diferencia se traslada a la señal extraída: el trazo recuperado de la foto real resulta más "
+     "ruidoso y menos fiel que el del conjunto de datos, lo que explica por qué las métricas de "
+     "laboratorio no pueden extrapolarse sin más al uso real.")
 image("nb-signal-gap.png", 14.0, "Señal extraída (derivación II) de ambas imágenes superpuesta: el efecto de la brecha de dominio.")
-para("La ruta de validación externa está "
-     "documentada: (1) validar con **fotos reales de celular** (R-05), apoyándose en el escáner de "
-     "documento; y (2) contrastar con **PTB-XL** (señal cruda, otra modalidad). Estas validaciones son "
-     "condición para elevar la confianza en las métricas antes de cualquier uso más allá del académico.")
+para("La ruta de validación externa quedó documentada en dos pasos. El primero es validar con "
+     "fotografías reales tomadas con teléfono, apoyándose en el escáner de documento, lo que cierra el "
+     "riesgo R-05. El segundo es contrastar el modelo con PTB-XL, un conjunto de señal cruda que "
+     "constituye otra modalidad de dato. Ambas validaciones son condición para elevar la confianza en las "
+     "métricas antes de cualquier uso que exceda el ámbito académico.")
 
 # =====================================================================
 # 9. FRONTEND (DESARROLLO)
 # =====================================================================
 page_break()
 h1(9, "Frontend")
-para("El frontend es la **plataforma web del médico**: la superficie donde el prediagnóstico de la IA se "
-     "convierte en una decisión clínica. Este capítulo abre la línea de **Desarrollo** del documento y se "
-     "centra en cómo está construido el frontend —su tecnología, estructura, sistema de diseño, "
-     "enrutamiento, pantallas, componentes y pruebas— justificando cada decisión. Las figuras muestran "
-     "los diseños de referencia (web/diseno-figma) que el código implementa con fidelidad.")
+para("El frontend es la plataforma web del médico, la superficie donde el prediagnóstico se convierte en "
+     "una decisión clínica. Los apartados siguientes describen cómo está construido: su tecnología, su "
+     "estructura, el sistema de diseño, el enrutamiento, las pantallas, los componentes y las pruebas, "
+     "con la justificación de cada decisión. Las figuras corresponden a los diseños de referencia que el "
+     "código implementa.")
 
 h2("9.1 Objetivos y alcance")
-para("El frontend persigue tres objetivos: (1) poner el **flujo Human-in-the-Loop** en el centro, dejando "
-     "visualmente claro que la IA sugiere y el médico decide; (2) ofrecer **explicabilidad**, mostrando no "
-     "sólo la clase predicha sino dónde y por qué; y (3) mantener una **experiencia consistente y "
-     "robusta**, con cada pantalla resuelta también en sus estados de carga, error y vacío. Su alcance "
-     "cubre el acceso (login), el triaje (panel), la gestión de pacientes y expedientes, el estudio con "
-     "validación HITL y la emisión de recetas.")
+para("El frontend persigue tres objetivos. Pone la validación humana en el centro, dejando claro en la "
+     "propia pantalla que la IA sugiere y el médico decide. Ofrece explicabilidad, mostrando dónde y por "
+     "qué se predice una clase y no sólo cuál. Y mantiene una experiencia consistente, con cada pantalla "
+     "resuelta también en sus estados de carga, error y vacío. Su alcance abarca el acceso, el triaje, la "
+     "gestión de pacientes y expedientes, el estudio con su validación y la emisión de recetas.")
 
-h2("9.2 Stack y justificación")
-para("El frontend se construye con **React + Vite + TypeScript** y un conjunto **deliberadamente mínimo** "
-     "de dependencias. La ausencia de librerías pesadas de estado o de componentes es una decisión "
-     "consciente: para el tamaño del proyecto, reducen control y añaden superficie sin un beneficio claro.")
+h2("9.2 Tecnología y justificación")
+para("El frontend se construyó con React, Vite y TypeScript, y con un conjunto de dependencias "
+     "deliberadamente mínimo. Prescindir de bibliotecas pesadas de estado o de componentes fue una "
+     "decisión consciente: para el tamaño de este proyecto restan control y amplían la superficie a "
+     "mantener sin un beneficio claro.")
 table(
     ["Tecnología", "Rol", "Justificación"],
     [
@@ -2759,10 +2677,10 @@ table(
 )
 
 h2("9.4 Sistema de diseño en código")
-para("El tema visual no se improvisa: los **design tokens** (colores, radios, sombras, tipografía) se "
-     "extrajeron directamente de los diseños SVG y viven en theme.css como variables CSS, garantizando "
-     "fidelidad con el enmaquetado y consistencia en toda la app. El color codifica gravedad clínica "
-     "(rojo = infarto/urgente, verde = normal, ámbar = intermedio):")
+para("Los design tokens —colores, radios, sombras y tipografía— se extrajeron de los diseños SVG y "
+     "viven en theme.css como variables CSS, lo que mantiene la fidelidad con el maquetado y la "
+     "consistencia en toda la aplicación. El color codifica gravedad clínica: rojo para el infarto y las "
+     "urgencias, verde para lo normal y ámbar para los casos intermedios.")
 code(''':root {
   --navy: #14233A;  --blue: #2F6BED;  --green: #16A34A;
   --red: #E5484D;   --amber: #F59E0B; --bg: #F3F6FB;
@@ -2868,10 +2786,10 @@ code('''async function upload(file: File) {
 }''')
 
 h2("9.12 Estudio: HITL y explicabilidad")
-para("La pantalla de estudio es la más rica y el corazón del producto. Muestra el trazado del ECG con "
-     "**recuadros de anomalías** superpuestos (posicionados a partir del bbox que devuelve la IA, "
-     "escalado al tamaño renderizado), el prediagnóstico con **barras de confianza por clase**, y los "
-     "controles de decisión del médico: autorizar, denegar o corregir la clase.")
+para("La pantalla de estudio es la más rica del producto. Muestra el trazado del ECG con los recuadros "
+     "de anomalía superpuestos, situados a partir de las coordenadas que devuelve la IA y escalados al "
+     "tamaño con que se dibuja la imagen; junto a ellos aparecen el prediagnóstico con sus barras de "
+     "confianza por clase y los tres controles de decisión del médico.")
 image("fe-estudio.png", 16.0, "Estudio con IA: trazado, anomalías, confianza por clase y validación HITL (05-estudio-ia).")
 para("Los recuadros de anomalía se dibujan de forma relativa al tamaño real de la imagen, por lo que se "
      "mantienen alineados aunque la imagen se escale en pantalla:")
@@ -2885,15 +2803,17 @@ code('''{imgSize && anomalies.map((a, i) => a.bbox && (
     border: `2px solid var(--red)`,
   }}>{a.lead} · {a.label}</div>
 ))}''')
-para("Debajo, un **panel de análisis** explica el hallazgo en cuatro bloques: dónde y qué es anómalo, "
-     "qué tan lejos de lo normal está (z-score con umbral marcado), las señales digitalizadas de las "
-     "derivaciones anómalas (con la II de referencia) y una explicación paso a paso de cómo se reconoce "
-     "el patrón. La decisión del médico se registra y la interfaz refleja el estado validado.")
+para("Bajo la imagen, un panel de análisis descompone el hallazgo en cuatro bloques: qué es anómalo y "
+     "en qué derivación, cuánto se aleja de lo normal según la puntuación z con su umbral marcado, las "
+     "señales digitalizadas de las derivaciones afectadas junto a la derivación II de referencia, y una "
+     "explicación del patrón paso a paso. La decisión del médico se registra y la interfaz pasa al estado "
+     "validado.")
 
 h2("9.13 Componentes reutilizables")
-para("La UI se apoya en componentes pequeños y reutilizables. ClassBadge traduce la clase técnica a una "
-     "etiqueta legible con su color; SignalChart dibuja una **mini-gráfica SVG** de una señal (mV vs s) "
-     "sin dependencias, normalizando los valores al área de dibujo y trazando la línea base en cero:")
+para("La interfaz se apoya en componentes pequeños y reutilizables. ClassBadge traduce la clase técnica "
+     "a una etiqueta legible con su color. SignalChart dibuja una mini-gráfica SVG de una señal, en "
+     "milivoltios frente a segundos, sin dependencias externas: normaliza los valores al área de dibujo y "
+     "traza la línea base en cero.")
 code('''export function ClassBadge({ cls }) {
   const LABELS = { MI: "Infarto (MI)", HB: "Latido anormal",
                    PMI: "Historial MI", Normal: "Normal" };
@@ -2901,48 +2821,47 @@ code('''export function ClassBadge({ cls }) {
 }''')
 
 h2("9.14 Los cuatro estados en el frontend")
-para("Fiel al enmaquetado, cada pantalla resuelve sus cuatro estados. El **estado de carga** aparece "
-     "mientras llega la respuesta (por ejemplo, la IA analizando); el **estado vacío** guía cuando aún no "
-     "hay datos; y el **estado de error** explica qué pasó y cómo recuperarse, en lugar de un mensaje "
-     "genérico:")
+para("Cada pantalla resuelve sus cuatro estados, fiel al maquetado. El estado de carga aparece mientras "
+     "llega la respuesta, por ejemplo mientras la IA analiza el ECG. El estado vacío orienta al usuario "
+     "cuando todavía no hay datos. El estado de error explica qué ocurrió y cómo recuperarse, en lugar de "
+     "mostrar un mensaje genérico.")
 image("fe-analizando.png", 13.0, "Estado de carga: la IA analizando el ECG (18-estudio-ia-analizando).")
 image("fe-vacio.png", 13.0, "Estado vacío: panel sin estudios recientes (20-dashboard-vacio).")
 image("fe-login-error.png", 13.0, "Estado de error: credenciales inválidas en el acceso (08-login-error).")
 
 h2("9.15 Recetas y firma")
-para("El flujo de recetas está diseñado y su cliente de API implementado (creación contra el catálogo "
-     "oficial y firma con segunda credencial). La receta se compone sólo con claves del Cuadro Básico "
-     "(sin texto libre, NOM-024) y la firma se realiza mediante un modal de confirmación que exige la "
-     "credencial de firma:")
+para("El flujo de recetas está diseñado y su cliente de API implementado, tanto la creación contra el "
+     "catálogo oficial como la firma con la segunda credencial. La receta se compone únicamente con "
+     "claves del Cuadro Básico, sin texto libre, según exige la NOM-024, y la firma se realiza en un "
+     "diálogo de confirmación que pide esa credencial.")
 image("fe-receta.png", 16.0, "Emisión de receta estructurada contra el catálogo (06-receta).")
 image("fe-firma.png", 15.5, "Modal de firma electrónica de la receta (07-firma-modal).")
 
 h2("9.16 Cliente de API y manejo de errores")
-para("La comunicación con el backend se centraliza en un **cliente tipado** (api.ts) que adjunta el "
-     "token, serializa el cuerpo y traduce los errores HTTP a una excepción con su código, para que las "
-     "pantallas reaccionen de forma específica (por ejemplo, distinguir un 401 de un 422). Esta "
-     "integración se detalla en el capítulo de Integración; aquí basta señalar que el frontend nunca "
-     "habla con la IA ni con la base de datos directamente, sólo con la API.")
+para("La comunicación con el backend se centraliza en un cliente tipado que adjunta el token, serializa "
+     "el cuerpo y traduce los errores HTTP a una excepción con su código, de modo que cada pantalla "
+     "reaccione de forma específica y distinga, por ejemplo, un 401 de un 422. El capítulo de integración "
+     "lo detalla; basta señalar aquí que el frontend nunca habla directamente con la IA ni con la base de "
+     "datos, sólo con la API.")
 
 h2("9.17 Accesibilidad y experiencia")
-bullets([
-    "**Etiquetas asociadas** (label/for) y campos con tipos semánticos (email, password).",
-    "**Mensajes de error accesibles** con role=\"alert\" para lectores de pantalla.",
-    "**Color con respaldo textual:** la gravedad siempre lleva etiqueta, no depende sólo del color.",
-    "**Estados de botón** (deshabilitado, “enviando…”) que evitan envíos dobles y comunican progreso.",
-    "**Recorridos cortos** hacia las tareas frecuentes (revisar y decidir) desde el triaje.",
-])
+para("Los campos del formulario llevan su etiqueta asociada y un tipo semántico, y los mensajes de "
+     "error se anuncian a los lectores de pantalla mediante el rol correspondiente. La gravedad clínica "
+     "nunca depende sólo del color: siempre va acompañada de texto. Los botones cambian de estado "
+     "mientras se envía una petición, con lo que se evitan los envíos dobles y se comunica el progreso. "
+     "Las dos tareas frecuentes del médico, revisar y decidir, quedan a pocos pasos desde el triaje.")
 
 h2("9.18 Rendimiento")
-para("Vite produce un build optimizado y ofrece recarga en caliente durante el desarrollo. El uso de "
-     "estado local con hooks (sin un store global pesado) y de componentes ligeros mantiene el bundle "
-     "pequeño y el renderizado ágil. La búsqueda con debounce y la carga de datos bajo demanda por "
-     "pantalla evitan trabajo innecesario tanto en el cliente como en el servidor.")
+para("Vite produce una construcción optimizada y ofrece recarga en caliente durante el desarrollo. "
+     "Mantener el estado en el propio componente, sin un almacén global pesado, y usar componentes "
+     "ligeros conserva el paquete pequeño y el renderizado ágil. La búsqueda con antirrebote y la carga "
+     "de datos bajo demanda evitan trabajo innecesario en el cliente y en el servidor.")
 
 h2("9.19 Pruebas del frontend")
-para("El frontend se prueba con **Vitest + Testing Library**, con enfoque en el comportamiento observable "
-     "por el usuario (no en detalles internos). Por ejemplo, la suite del Login verifica que se muestra el "
-     "formulario, que al enviar se pasan las credenciales y que un 401 produce un mensaje de error:")
+para("El frontend se prueba con Vitest y Testing Library, centrando las comprobaciones en el "
+     "comportamiento que observa el usuario y no en los detalles internos. La suite del acceso, por "
+     "ejemplo, verifica que el formulario se muestra, que al enviarlo se pasan las credenciales y que un "
+     "401 produce un mensaje de error.")
 code('''it("muestra error si las credenciales son inválidas", async () => {
   loginMock.mockRejectedValueOnce({ status: 401 });
   renderLogin();
@@ -2953,36 +2872,35 @@ code('''it("muestra error si las credenciales son inválidas", async () => {
 });''')
 
 h2("9.20 Estado de implementación y trabajo futuro")
-para("Están implementadas en React las pantallas de Login, Panel, Pacientes, Expediente (con subida de "
-     "ECG) y Estudio (con HITL, overlay de anomalías, confianza y panel de análisis con señales). El "
-     "flujo de recetas y firma está diseñado y su cliente de API listo; su implementación en la interfaz "
-     "es el siguiente paso, junto con detalles del diseño de referencia (zoom del trazado, factores SHAP, "
-     "más ítems de navegación) que se incorporarán de forma incremental sin cambiar la arquitectura del "
-     "frontend.")
+para("Están implementadas en React las pantallas de acceso, panel, pacientes, expediente —con la subida "
+     "del ECG— y estudio, esta última con la validación médica, el resaltado de anomalías, la confianza "
+     "por clase y el panel de análisis con las señales. El flujo de recetas y firma está diseñado y su "
+     "cliente de API listo; implementarlo en la interfaz es el siguiente paso. Quedan también detalles "
+     "del diseño de referencia, como la ampliación del trazado o la vista de factores de contribución, "
+     "que se incorporarán de forma incremental sin alterar la arquitectura del frontend.")
 
 # =====================================================================
 # 10. INTEGRACION (DESARROLLO)
 # =====================================================================
 page_break()
 h1(10, "Integración")
-para("La integración es lo que convierte cuatro componentes independientes —web, móvil, backend e IA— "
-     "en un sistema. En CardioDetect la integración no se improvisa: se apoya en **contratos explícitos** "
-     "congelados antes de programar, de modo que cada componente pueda desarrollarse y probarse por "
-     "separado y, aun así, encajar cuando se conectan. Este capítulo describe cómo se integran las "
-     "piezas: los contratos, el cliente de API del frontend, el proxy de desarrollo, la conexión del "
-     "backend con la IA y los datos, el flujo extremo a extremo, el manejo de errores a través de las "
-     "fronteras, el entorno local con Docker y la integración continua.")
+para("La integración convierte cuatro componentes independientes —web, móvil, backend e IA— en un "
+     "sistema. En CardioDetect se apoya en contratos explícitos congelados antes de programar, de manera "
+     "que cada componente pudo desarrollarse y probarse por separado y encajar al conectarse. Los "
+     "apartados siguientes recorren los contratos, el cliente de API del frontend, el proxy de "
+     "desarrollo, la conexión del backend con la IA y con los datos, el flujo de extremo a extremo, el "
+     "tratamiento de errores entre fronteras y la integración continua.")
 
 h2("10.1 Integración por contratos")
-para("El principio rector es **integrar contra contratos, no contra implementaciones**. Mientras un "
-     "componente no está listo, los demás trabajan contra un contrato (mockeable) que fija exactamente "
-     "las formas de petición y respuesta. Esto desacopla los calendarios de los tres integrantes y hace "
-     "que la integración final sea una verificación, no una sorpresa.")
+para("El criterio rector fue integrar contra contratos y no contra implementaciones. Mientras un "
+     "componente no estuvo listo, los demás trabajaron contra un contrato simulable que fijaba las formas "
+     "exactas de petición y respuesta. Eso desacopló los calendarios de los tres integrantes e hizo que "
+     "la integración final fuese una verificación en lugar de una sorpresa.")
 image("diag-integracion.png", 16.6, "Mapa de integración: los clientes sólo hablan con la API; la API orquesta datos e IA por contratos.")
 
 h2("10.2 Los tres contratos")
-para("Toda la integración del sistema se sostiene sobre tres contratos, cada uno con su artefacto y su "
-     "consumidor:")
+para("Tres contratos sostienen toda la integración del sistema, cada uno con su artefacto y su "
+     "consumidor.")
 table(
     ["Contrato", "Entre", "Artefacto"],
     [
@@ -2994,10 +2912,10 @@ table(
 )
 
 h2("10.3 Integración frontend ↔ backend")
-para("El frontend integra con el backend a través de un **cliente HTTP tipado** (api.ts) que centraliza "
-     "tres responsabilidades: adjuntar el token de sesión (Bearer), serializar el cuerpo (JSON o "
-     "multipart) y **traducir los errores HTTP** a una excepción con su código, para que las pantallas "
-     "reaccionen de forma específica. El cliente usa rutas relativas bajo /api:")
+para("El frontend integra con el backend mediante un cliente HTTP tipado que centraliza tres "
+     "responsabilidades: adjuntar el token de sesión, serializar el cuerpo en JSON o multipart y traducir "
+     "los errores HTTP a una excepción con su código, para que cada pantalla reaccione de forma "
+     "específica. El cliente usa rutas relativas bajo el prefijo /api.")
 code('''async function req<T>(method, path, body?, isForm = false): Promise<T> {
   const headers = {};
   const token = getToken();
@@ -3012,16 +2930,15 @@ code('''async function req<T>(method, path, body?, isForm = false): Promise<T> {
   if (!res.ok) throw new ApiError(res.status, data.message ?? "Error de red");
   return data as T;
 }''')
-para("Cada operación del dominio es un método del cliente (login, patients, study, createStudy, "
-     "validate, createPrescription, signPrescription…), lo que mantiene la integración en un solo lugar "
-     "y tipada de extremo a extremo.")
+para("Cada operación del dominio es un método del cliente —login, patients, study, createStudy, "
+     "validate, createPrescription y signPrescription, entre otros—, con lo que la integración queda en "
+     "un solo lugar y tipada de extremo a extremo.")
 
-h2("10.4 El proxy de desarrollo (Vite)")
-para("En desarrollo, el frontend (puerto 5173) y el backend (puerto 4000) son orígenes distintos, lo que "
-     "normalmente dispararía problemas de **CORS**. En lugar de relajar la seguridad, se usa el **proxy "
-     "de Vite**: las rutas /api y /samples se reenvían al backend, de modo que para el navegador todo "
-     "proviene del mismo origen. Es una decisión de integración limpia que evita configurar CORS en el "
-     "cliente:")
+h2("10.4 El proxy de desarrollo")
+para("Durante el desarrollo el frontend y el backend escuchan en puertos distintos, y por tanto son "
+     "orígenes distintos, lo que normalmente provocaría problemas de intercambio entre orígenes. En vez "
+     "de relajar la seguridad se recurrió al proxy de Vite: las rutas de la API y de las muestras se "
+     "reenvían al backend, de modo que para el navegador todo procede del mismo origen.")
 code('''// vite.config.ts
 server: {
   port: 5173,
@@ -3032,10 +2949,10 @@ server: {
 }''')
 
 h2("10.5 Integración backend ↔ IA")
-para("El backend integra con el microservicio de IA a través de un cliente dedicado (iaClient) que "
-     "reenvía la imagen como **multipart** a POST /predict, adjunta la clave de servicio **X-Service-Key** "
-     "cuando está configurada, y —crucialmente— **distingue un fallo de red (503, IA inaccesible) de un "
-     "rechazo del servicio** (por ejemplo, 422 de imagen no válida):")
+para("El backend integra con el microservicio de IA mediante un cliente dedicado que reenvía la imagen "
+     "en una petición multipart, adjunta la clave de servicio cuando está configurada y distingue dos "
+     "situaciones que conviene no confundir: un fallo de red, que devuelve 503 porque la IA resulta "
+     "inalcanzable, y un rechazo del propio servicio, como el 422 de una imagen no válida.")
 code('''export async function predictEcg(buffer, filename, contentType): Promise<IaResult> {
   const form = new FormData();
   form.append("image", new Blob([new Uint8Array(buffer)], { type: contentType }), filename);
@@ -3053,33 +2970,30 @@ code('''export async function predictEcg(buffer, filename, contentType): Promise
                         error: body.error ?? "ia_error", message: body.message };
   return { ok: true, prediction: { /* model_version, predicted_class, confidence, anomalies */ } };
 }''')
-para("La IA se localiza por la variable de entorno IA_URL, lo que permite apuntar al servicio local, al "
-     "de docker-compose (http://ia:8000) o al de la nube sin tocar el código.")
+para("La IA se localiza por la variable de entorno IA_URL, que permite apuntar al servicio local, al de "
+     "docker-compose o al de la nube sin tocar el código.")
 
 h2("10.6 Integración backend ↔ datos")
-para("El backend es el único que integra con la capa de datos: **PostgreSQL** para el modelo relacional, "
-     "**Blob Storage** para las imágenes (la base sólo guarda su URL) y **Key Vault** para los secretos "
-     "(incluida la propia X-Service-Key de la IA y las cadenas de conexión), accedido mediante Managed "
-     "Identity. Esta centralización es también una decisión de seguridad: no hay rutas directas de los "
-     "clientes ni de la IA hacia los datos.")
+para("El backend es el único componente que integra con la capa de datos: PostgreSQL para el modelo "
+     "relacional, Blob Storage para las imágenes —de las que la base guarda sólo la referencia— y Key "
+     "Vault para los secretos, incluidas la clave de servicio de la IA y las cadenas de conexión, al que "
+     "accede con una identidad administrada. Esa centralización es además una decisión de seguridad: no "
+     "existen rutas directas de los clientes ni de la IA hacia los datos.")
 
 h2("10.7 Flujo de integración extremo a extremo")
-para("La integración completa se ejercita en el flujo HITL: un cliente sube el ECG, el backend lo "
-     "almacena y llama a la IA, persiste la predicción y el médico decide. Cada salto cruza una frontera "
-     "de integración distinta:")
+para("La integración completa se ejercita en el flujo de validación médica: un cliente sube el ECG, el "
+     "backend lo almacena y llama a la IA, persiste la predicción y el médico decide. Cada salto cruza "
+     "una frontera de integración distinta.")
 image("diag-flujo-hitl.png", 16.6, "Secuencia de integración: de la captura a la validación médica.")
-bullets([
-    "**Cliente → API:** POST /studies (multipart, JWT) — frontend ↔ backend.",
-    "**API → Blob:** almacenamiento de la imagen — backend ↔ datos.",
-    "**API → IA:** POST /predict (X-Service-Key) — backend ↔ IA.",
-    "**API → PostgreSQL:** persistencia de la predicción — backend ↔ datos.",
-    "**Médico → API:** POST /studies/{id}/validate — frontend ↔ backend.",
-])
+para("El recorrido cruza cinco fronteras. El cliente envía el estudio a la API en una petición "
+     "autenticada, y la API guarda la imagen en el almacenamiento de objetos. Después llama al "
+     "microservicio de IA con su clave de servicio y persiste la predicción en PostgreSQL. Por último, el "
+     "médico envía su decisión a la API desde el frontend.")
 
 h2("10.8 Manejo de errores a través de fronteras")
 para("Una integración robusta define qué ocurre cuando algo falla en cada frontera. Los códigos se "
-     "propagan con significado, de modo que el error nace en un componente y llega al usuario como un "
-     "mensaje accionable:")
+     "propagan conservando su significado, de manera que un error nacido en un componente llega al "
+     "usuario convertido en un mensaje sobre el que puede actuar.")
 table(
     ["Origen", "Código", "Qué ve el usuario"],
     [
@@ -3105,10 +3019,10 @@ export async function iaHealth(): Promise<boolean> {
 }''')
 
 h2("10.10 Entorno local integrado (Docker Compose)")
-para("El sistema completo se integra en local con **docker-compose**, que levanta los tres servicios y "
-     "los conecta: la IA en el puerto 8000, el backend apuntando a ella con IA_URL=http://ia:8000, y el "
-     "frontend sobre el backend. El **orden de arranque** se controla con depends_on y un **healthcheck** "
-     "de la IA, de modo que el backend no arranca hasta que la IA responde:")
+para("El sistema completo se integra en local con docker-compose, que levanta los tres servicios y los "
+     "conecta entre sí: la IA en su puerto, el backend apuntando a ella por el nombre del servicio y el "
+     "frontend sobre el backend. El orden de arranque se controla con una dependencia declarada y una "
+     "comprobación de salud de la IA, de modo que el backend no arranca hasta que aquélla responde.")
 code('''services:
   ia:
     build: { context: ../ai }
@@ -3123,9 +3037,9 @@ code('''services:
     depends_on: [ backend ]''')
 
 h2("10.11 Integración continua (CI)")
-para("La integración se verifica de forma automática en **GitHub Actions**. Cada componente tiene su "
-     "trabajo de pruebas, y un trabajo de build de Docker confirma que las imágenes compilan; el "
-     "despliegue a Azure queda condicionado (gated):")
+para("La integración se verifica automáticamente en GitHub Actions. Cada componente tiene su propio "
+     "trabajo de pruebas y otro trabajo confirma que las imágenes de contenedor se construyen; el "
+     "despliegue a Azure queda condicionado.")
 table(
     ["Job", "Qué verifica"],
     [
@@ -3138,60 +3052,60 @@ table(
     ],
     widths=[2.4, 8.6],
 )
-para("Que cada Pull Request corra todos estos trabajos garantiza que un cambio en un componente no rompe "
-     "silenciosamente su integración con los demás.")
+para("Que cada Pull Request ejecute todos esos trabajos evita que un cambio en un componente rompa en "
+     "silencio su integración con los demás.")
 
-h2("10.12 Contratos ejecutables y mocks")
-para("Como los contratos son machine-readable (OpenAPI), pueden servirse como **mocks** (por ejemplo con "
-     "Prism), devolviendo respuestas realistas. Esto permitió al frontend integrarse contra la API antes "
-     "de que el backend existiera, y al backend validar su cliente de IA contra el contrato /predict "
-     "antes de desplegar la IA. La integración así se prueba de forma incremental, no sólo al final.")
+h2("10.12 Contratos ejecutables y simulaciones")
+para("Al ser legibles por máquina, los contratos pueden servirse como simulaciones que devuelven "
+     "respuestas realistas. El frontend se integró así contra la API antes de que el backend existiera, y "
+     "el backend validó su cliente de IA contra el contrato de predicción antes de desplegar el modelo. "
+     "La integración se probó de forma incremental en lugar de dejarla para el final.")
 
-h2("10.13 Integración de la app móvil")
-para("La app móvil del paciente se integra con **el mismo backend** y el mismo contrato OpenAPI que la "
-     "web, reutilizando la infraestructura de integración. Para ello, el backend incorpora el rol "
-     "**paciente** y rutas orientadas al propio usuario (por ejemplo, subir un estudio sin patient_id, "
-     "usando su expediente vinculado). El móvil no habla con la IA ni con la base directamente: como la "
-     "web, sólo con la API.")
+h2("10.13 Integración de la aplicación móvil")
+para("La aplicación del paciente se integra con el mismo backend y el mismo contrato que la web, y "
+     "reutiliza por tanto la infraestructura ya construida. Para ello el backend incorpora el rol de "
+     "paciente y rutas orientadas al propio usuario, como subir un estudio sin indicar el identificador "
+     "del paciente, tomándolo del expediente vinculado. El móvil tampoco habla con la IA ni con la base "
+     "de datos: se comunica sólo con la API.")
 
 h2("10.14 Resultado integrado")
-para("La integración está **verificada de extremo a extremo**: subir un ECG desde la web produce una "
+para("La integración quedó verificada de extremo a extremo: subir un ECG desde la web produce una "
      "llamada real a la IA y un prediagnóstico persistido que el médico valida. La pantalla de estudio "
-     "muestra el resultado integrado —imagen, clase, confianza y anomalías provenientes de la IA— dentro "
-     "de la interfaz del frontend:")
+     "muestra ese resultado —imagen, clase, confianza y anomalías procedentes de la IA— dentro de la "
+     "interfaz del frontend.")
 image("fe-estudio.png", 16.0, "Resultado integrado: la salida de la IA renderizada en el frontend, lista para validación.")
 
 h2("10.15 Seguridad de la integración")
-bullets([
-    "**Clientes → API:** siempre HTTPS + JWT; la sesión viaja en el token, no en cookies de servidor.",
-    "**API → IA:** clave de servicio X-Service-Key por **red interna**; la IA no se expone a Internet.",
-    "**API → datos:** secretos y cadenas de conexión en Key Vault (Managed Identity); nada en el repo.",
-    "**Imágenes:** servidas por el backend o con SAS de corta duración, sin URLs públicas permanentes.",
-])
+para("Cada frontera tiene su propio control. Los clientes hablan con la API siempre sobre HTTPS y con "
+     "token, y la sesión viaja en ese token y no en cookies de servidor. La API llama a la IA por la red "
+     "interna con su clave de servicio, y la IA no se expone a Internet. Los secretos y las cadenas de "
+     "conexión residen en Key Vault, accesibles con identidad administrada, y el repositorio no contiene "
+     "ninguno. Las imágenes se sirven a través del backend o con enlaces firmados de corta duración, "
+     "nunca con URL públicas permanentes.")
 
 h2("10.16 Versionado y evolución")
 para("La integración evoluciona sin romper a los consumidores gracias al versionado explícito: la "
-     "versión de la API y la del modelo de IA (model_version, persistida en cada predicción) viajan en "
-     "las respuestas. Los cambios sobre los contratos congelados se gestionan por control de cambios, de "
-     "modo que un ajuste se comunica y versiona antes de afectar a quien integra. Así, el sistema puede "
-     "sustituir piezas —la persistencia de memoria a PostgreSQL, o el backend por otra implementación— "
-     "manteniendo intacta la integración.")
+     "versión de la API y la del modelo, ésta persistida en cada predicción, viajan en las respuestas. "
+     "Los cambios sobre los contratos congelados pasan por el control de cambios, de modo que un ajuste "
+     "se comunica y se versiona antes de afectar a quien integra. Con esa disciplina el sistema puede "
+     "sustituir piezas —llevar la persistencia de memoria a PostgreSQL, o cambiar el backend por otra "
+     "implementación— sin alterar la integración.")
 
 # =====================================================================
 # 11. AUTENTICACION (DESARROLLO)
 # =====================================================================
 page_break()
 h1(11, "Autenticación")
-para("La autenticación es la base de confianza del sistema: determina **quién** entra y **qué** puede "
-     "hacer. En un producto clínico que maneja datos sensibles y emite recetas, no basta con una "
-     "contraseña; por eso CardioDetect adopta un grado de seguridad **Reforzado (orientado a NOM-024)** "
-     "con autenticación en **dos niveles**: el inicio de sesión con múltiple factor y una "
-     "**autenticación reforzada** independiente para firmar recetas. Este capítulo justifica y detalla "
-     "el modelo de identidad, el flujo de login, la gestión de sesión, la firma reforzada, la "
-     "verificación de cédula y su implementación.")
+para("La autenticación determina quién entra al sistema y qué puede hacer, y es por tanto su base de "
+     "confianza. En un producto clínico que maneja datos sensibles y emite recetas, una contraseña "
+     "resulta insuficiente. CardioDetect adopta un grado de seguridad reforzado, orientado a la NOM-024, "
+     "con autenticación en dos niveles: el inicio de sesión con múltiple factor y una autenticación "
+     "reforzada e independiente para firmar recetas. Los apartados siguientes desarrollan el modelo de "
+     "identidad, el flujo de acceso, la gestión de la sesión, la firma reforzada, la verificación de la "
+     "cédula profesional y el estado de su implementación.")
 
 h2("11.1 Grado de seguridad y decisiones")
-para("El modelo de autenticación se definió con el equipo como un conjunto de decisiones explícitas:")
+para("El equipo definió el modelo de autenticación como un conjunto de decisiones explícitas.")
 table(
     ["#", "Tema", "Decisión"],
     [
@@ -3214,35 +3128,33 @@ para("La identidad se delega a **Azure Entra External ID** (CIAM) para ambos rol
      "backend **no gestiona el login**; confía en el proveedor y valida el token que emite.")
 
 h2("11.3 MFA obligatoria")
-para("El segundo factor es **obligatorio para médico y paciente**, mediante una app autenticadora "
-     "**TOTP** (Google Authenticator / Microsoft Authenticator), conforme al estándar abierto RFC 6238. "
-     "Exigir MFA también al paciente es una decisión consciente: se asume la fricción adicional a cambio "
-     "de proteger datos clínicos, e incluye guía de enrolamiento en el primer acceso. TOTP es un estándar "
-     "abierto: no se contrata nada con Google ni tiene costo.")
+para("El segundo factor es obligatorio para el médico y para el paciente, mediante una aplicación "
+     "autenticadora que genera códigos temporales conforme al estándar abierto RFC 6238. Exigírselo "
+     "también al paciente fue una decisión consciente: se asume la fricción adicional a cambio de "
+     "proteger datos clínicos, y el primer acceso incluye una guía de enrolamiento. El estándar es "
+     "abierto, así que no hay contratación ni costo asociados.")
 
 h2("11.4 Protocolo OIDC / OAuth 2.0")
-para("El flujo de login usa **OpenID Connect / OAuth 2.0** con **Authorization Code + PKCE** desde la web "
-     "(React, MSAL) y el móvil (MSAL Android). Con PKCE, el cliente es público y **nunca maneja la "
-     "contraseña contra el backend**. El backend recibe el **JWT de acceso** emitido por Entra y lo "
-     "**valida**: verifica la firma con el **JWKS** del tenant, y comprueba el emisor (iss), la audiencia "
-     "(aud) y la expiración, extrayendo el rol de los claims.")
-bullets([
-    "**Cliente:** obtiene el token vía el flujo OIDC (Authorization Code + PKCE).",
-    "**Backend:** valida firma (JWKS), iss, aud y exp; no emite tokens de login.",
-    "**Sesión:** access token de vida corta; el refresh lo gestiona Entra; el logout invalida la sesión.",
-])
+para("El flujo de acceso emplea OpenID Connect sobre OAuth 2.0, con código de autorización y PKCE desde "
+     "la web y el móvil. Con PKCE el cliente es público y nunca maneja la contraseña contra el backend. "
+     "Éste recibe el token de acceso emitido por el proveedor y lo valida: comprueba la firma contra el "
+     "conjunto de claves públicas del tenant, verifica el emisor, la audiencia y la expiración, y extrae "
+     "el rol de las reclamaciones del token.")
+para("El reparto de papeles queda claro. El cliente obtiene el token mediante el flujo estándar. El "
+     "backend lo valida y no emite tokens de acceso propios. La sesión se apoya en un token de vida "
+     "corta, el proveedor gestiona su renovación y el cierre de sesión la invalida.")
 
 h2("11.5 Roles y autorización")
-para("La autorización distingue tres roles —**patient**, **doctor** y **admin**— mapeados desde los "
-     "claims de Entra o el perfil del backend. El acceso se resuelve por rol y por **propiedad del "
-     "recurso**: aislamiento por doctor_id (un médico sólo ve a sus pacientes; un paciente sólo lo suyo) "
-     "y autorización a nivel de recurso. El rol admin gobierna la verificación de cédulas.")
+para("La autorización distingue tres roles: paciente, médico y administrador, obtenidos de las "
+     "reclamaciones del proveedor de identidad o del perfil del backend. El acceso se resuelve por rol y "
+     "por propiedad del recurso, con aislamiento a través de doctor_id: un médico ve sólo a sus pacientes "
+     "y un paciente sólo lo suyo. El rol de administrador gobierna la verificación de cédulas.")
 
-h2("11.6 Implementación de referencia (login)")
-para("Para poder ejecutar y verificar el sistema sin el tenant de Entra, el backend "
-     "implementa un login propio equivalente en estructura: valida credenciales y emite un **JWT de "
-     "acceso** (corto) y uno de **refresco** (largo), ambos firmados y con el rol y el tipo de token. "
-     "Esta implementación ilustra la mecánica que en producción realiza Entra:")
+h2("11.6 Implementación de referencia del acceso")
+para("Para poder ejecutar y verificar el sistema sin el tenant del proveedor de identidad, el backend "
+     "implementa un acceso propio de estructura equivalente: valida las credenciales y emite un token de "
+     "acceso corto y otro de refresco largo, ambos firmados y con el rol y el tipo de token. Esa "
+     "implementación reproduce la mecánica que en producción realiza el proveedor.")
 code('''export function signAccess(user: User): string {
   return jwt.sign({ sub: user.id, role: user.role, type: "access" },
     config.jwtSecret, { expiresIn: config.accessTtlSec });   // 15 min
@@ -3250,8 +3162,9 @@ code('''export function signAccess(user: User): string {
 export function verify(token: string): TokenPayload {
   return jwt.verify(token, config.jwtSecret) as TokenPayload;
 }''')
-para("Las contraseñas nunca se guardan en claro: se derivan con **scrypt** y una sal aleatoria por "
-     "usuario, y se comparan en **tiempo constante** para evitar ataques de temporización:")
+para("Las contraseñas no se guardan nunca en claro: se derivan con scrypt y una sal aleatoria por "
+     "usuario, y se comparan en tiempo constante para no filtrar información por la duración de la "
+     "comparación.")
 code('''export function hashPassword(plain: string): string {
   const salt = randomBytes(16).toString("hex");
   const derived = scryptSync(plain, salt, 64).toString("hex");
@@ -3262,8 +3175,8 @@ export function verifyPassword(plain, stored): boolean {
   const derived = scryptSync(plain, salt, 64);
   return timingSafeEqual(Buffer.from(hash, "hex"), derived);
 }''')
-para("La ruta de login valida las credenciales, registra el intento (exitoso o fallido) en la bitácora y "
-     "devuelve los tokens con el perfil público del usuario (sin credenciales):")
+para("La ruta de acceso valida las credenciales, registra el intento en la bitácora tanto si tuvo éxito "
+     "como si falló, y devuelve los tokens junto con el perfil público del usuario, sin credenciales.")
 code('''authRouter.post("/auth/login", (req, res) => {
   const { email, password } = parsed.data;
   const user = store.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
@@ -3276,10 +3189,11 @@ code('''authRouter.post("/auth/login", (req, res) => {
     token_type: "Bearer", expires_in: config.accessTtlSec, user: publicUser(user) });
 });''')
 
-h2("11.7 Middleware de sesión y RBAC")
-para("La sesión se aplica de forma transversal con middlewares: requireAuth valida el token (rechazando "
-     "un refresh usado como access) y carga al usuario; requireDoctor restringe una ruta al rol médico. "
-     "El control falla de forma segura (401/403) ante tokens ausentes, inválidos o de tipo incorrecto:")
+h2("11.7 Middleware de sesión y control de acceso")
+para("La sesión se comprueba de forma transversal con dos middlewares. El primero valida el token, "
+     "rechaza un token de refresco usado como token de acceso y carga al usuario; el segundo restringe "
+     "una ruta al rol médico. Ambos fallan de forma segura, con 401 o 403, ante tokens ausentes, "
+     "inválidos o del tipo equivocado.")
 code('''export function requireAuth(req, res, next) {
   const header = req.header("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
@@ -3294,9 +3208,10 @@ code('''export function requireAuth(req, res, next) {
 }''')
 
 h2("11.8 Ciclo de vida de la sesión")
-para("El **access token** tiene vida corta (15 minutos por defecto) para limitar el daño si se filtra; el "
-     "**refresh token** (7 días) permite renovar el acceso sin volver a introducir credenciales. Cuando "
-     "el access expira, el cliente llama a /auth/refresh; el logout cierra la sesión:")
+para("El token de acceso dura quince minutos por defecto, para limitar el daño si llegara a filtrarse, "
+     "y el de refresco siete días, con los que se renueva el acceso sin volver a pedir credenciales. "
+     "Cuando el primero expira, el cliente llama a la ruta de refresco; el cierre de sesión termina la "
+     "sesión activa.")
 code('''authRouter.post("/auth/refresh", (req, res) => {
   const payload = verify(req.body.refresh_token);
   if (payload.type !== "refresh") return res.status(401).json({ message: "Tipo inválido." });
@@ -3307,10 +3222,11 @@ code('''authRouter.post("/auth/refresh", (req, res) => {
 authRouter.post("/auth/logout", (_req, res) => res.status(204).send());''')
 
 h2("11.9 Autenticación en el frontend")
-para("En el cliente, un **contexto de autenticación** (auth.tsx) mantiene el usuario y expone login y "
-     "logout. Al iniciar, si hay token guardado, obtiene el perfil (GET /me); el token se conserva en "
-     "localStorage y se adjunta a cada petición como Bearer. Las rutas privadas se envuelven en Protected, "
-     "que redirige a /login sin sesión (ver el capítulo Frontend):")
+para("En el cliente, un contexto de autenticación mantiene al usuario y expone las operaciones de "
+     "entrada y salida. Al arrancar, si hay un token guardado, recupera el perfil del usuario; el token "
+     "se conserva en el almacenamiento local del navegador y se adjunta a cada petición. Las rutas "
+     "privadas se envuelven en un componente que redirige al acceso cuando no hay sesión, según se "
+     "describió en el capítulo de frontend.")
 code('''export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   useEffect(() => {
@@ -3327,15 +3243,16 @@ code('''export function AuthProvider({ children }) {
 image("fe-login.png", 15.5, "Pantalla de acceso del especialista (login).")
 
 h2("11.10 Firma de recetas: autenticación reforzada")
-para("Firmar una receta exige un **segundo factor dedicado y separado** del MFA de login (máxima "
-     "separación de factores): un **TOTP de firma** que el médico registra como una entrada independiente "
-     "en su app autenticadora. Al firmar, re-ingresa el código (step-up); el backend valida el TOTP "
-     "(ventana ±1, anti-replay), comprueba que la **cédula esté verificada** y aplica **bloqueo temporal** "
-     "tras varios intentos (423 Locked). El **no repudio** se logra ligando la firma a doctor + cédula + "
-     "hash del contenido + timestamp en la bitácora append-only.")
+para("Firmar una receta exige un segundo factor dedicado, distinto del que protege el inicio de sesión, "
+     "para conseguir la máxima separación entre factores: un código temporal de firma que el médico "
+     "registra como una entrada independiente en su aplicación autenticadora. Al firmar vuelve a "
+     "introducirlo y el backend lo valida con una ventana de tolerancia y protección contra reutilización, "
+     "comprueba que la cédula esté verificada y aplica un bloqueo temporal tras varios intentos fallidos. "
+     "El no repudio se consigue ligando la firma al médico, su cédula, el hash del contenido y la marca "
+     "temporal dentro de la bitácora de sólo inserción.")
 image("fe-firma.png", 15.5, "Modal de firma electrónica con autenticación reforzada (07-firma-modal).")
-para("El TOTP de firma se implementa con una librería estándar (RFC 6238), sin credenciales externas. El "
-     "secreto se guarda **cifrado** (Key Vault), nunca en claro:")
+para("El código temporal de firma se implementa con una biblioteca estándar, sin credenciales externas. "
+     "Su secreto se guarda cifrado en Key Vault, nunca en claro.")
 code('''import { authenticator } from "otplib";
 // Enrolamiento (una vez): el médico escanea el QR
 const secret = authenticator.generateSecret();          // guardar CIFRADO (Key Vault)
@@ -3345,47 +3262,47 @@ const ok = authenticator.verify({ token: req.body.signature_totp, secret });
 // ok -> registrar firma (doctor + cédula + hash receta + timestamp) en audit_log''')
 
 h2("11.11 Verificación de cédula profesional")
-para("La cédula profesional se verifica **manualmente por un administrador**: el médico la captura al "
-     "darse de alta (estado pendiente), un usuario con rol admin la consulta en el Registro Nacional de "
-     "Profesionistas / SEP y la marca verificada, registrando quién y cuándo. **Regla dura:** sólo los "
-     "médicos con la cédula verificada pueden firmar recetas (pueden usar el resto de la plataforma "
-     "antes). Toda verificación queda en la bitácora.")
+para("La cédula profesional se verifica manualmente. El médico la captura al darse de alta y queda "
+     "pendiente; un usuario con rol de administrador la consulta en el Registro Nacional de "
+     "Profesionistas y la marca como verificada, dejando constancia de quién lo hizo y cuándo. La regla "
+     "es estricta: sólo los médicos con la cédula verificada pueden firmar recetas, aunque puedan usar "
+     "antes el resto de la plataforma. Toda verificación queda en la bitácora.")
 
-h2("11.12 Anti-abuso")
-para("Los puntos sensibles de autenticación —login, verificación TOTP y firma— están protegidos con "
-     "**rate limiting** y protección de fuerza bruta, de modo que un atacante no pueda probar "
-     "credenciales o códigos de forma masiva. Tras N intentos fallidos de firma, la cuenta se bloquea "
-     "temporalmente (423 Locked). Estos controles forman parte del cumplimiento OWASP.")
+h2("11.12 Protección frente al abuso")
+para("Los puntos sensibles de la autenticación —el acceso, la verificación del código temporal y la "
+     "firma— están protegidos con límites de tasa y con defensas contra la fuerza bruta, de modo que "
+     "nadie pueda probar credenciales o códigos de forma masiva. Tras varios intentos fallidos de firma, "
+     "la cuenta se bloquea temporalmente. Son controles recogidos en las recomendaciones de OWASP.")
 
 h2("11.13 Cifrado y secretos")
-bullets([
-    "**En tránsito:** TLS 1.2+ en todos los extremos, con HSTS.",
-    "**Secretos de autenticación:** claves de cifrado, **secretos TOTP de firma**, la X-Service-Key de la "
-    "IA y las cadenas de conexión viven en **Key Vault**, accedidos vía Managed Identity.",
-    "**Cero secretos en el repositorio** (sólo .env.example); los del entorno de demostración son "
-    "credenciales locales cambiables por variables de entorno.",
-])
+para("En tránsito se emplea TLS 1.2 o superior en todos los extremos, con HSTS. Las claves de cifrado, "
+     "los secretos de los códigos temporales de firma, la clave de servicio de la IA y las cadenas de "
+     "conexión residen en Key Vault y se recuperan mediante una identidad administrada. El repositorio no "
+     "guarda ningún secreto, sólo el archivo de ejemplo; las credenciales del entorno de demostración son "
+     "locales y se sustituyen por variables de entorno.")
 
-h2("11.14 Auditoría de autenticación")
-para("Cada evento de autenticación relevante se registra en la bitácora inmutable: **login** y "
-     "**login fallido**, cambios de MFA (mfa_enrolled), verificación de cédula (license_verified) y firma "
-     "de recetas (prescription_signed). Esto permite reconstruir quién intentó o realizó cada acción "
-     "sensible. En la interfaz, un intento fallido produce un mensaje claro y accesible, sin revelar si "
-     "el fallo fue del correo o de la contraseña:")
+h2("11.14 Auditoría de la autenticación")
+para("Cada evento relevante queda registrado en la bitácora inmutable: los accesos, los intentos "
+     "fallidos, los cambios en el segundo factor, la verificación de la cédula y la firma de recetas. Con "
+     "ese registro puede reconstruirse quién intentó o realizó cada acción sensible. En la interfaz, un "
+     "intento fallido produce un mensaje claro y accesible que no revela si el error estuvo en el correo "
+     "o en la contraseña.")
 image("fe-login-error.png", 14.0, "Estado de error de autenticación: credenciales inválidas (08-login-error).")
 
 h2("11.15 Impacto en la arquitectura")
-para("El modelo de autenticación introduce un **componente lógico nuevo** —el tenant de Azure Entra "
-     "External ID como proveedor de identidad— y el rol **admin**. El backend deja de emitir tokens de "
-     "login y pasa a **validarlos**, y añade módulos de enrolamiento/validación del TOTP de firma, el "
-     "gate de cédula y la verificación por administrador. Los clientes integran el flujo OIDC (MSAL).")
+para("El modelo de autenticación incorpora un componente lógico nuevo, el tenant del proveedor de "
+     "identidad, y un tercer rol, el de administrador. El backend deja de emitir tokens de acceso y pasa "
+     "a validarlos, y suma los módulos de enrolamiento y validación del código de firma, la comprobación "
+     "de la cédula y su verificación por un administrador. Los clientes integran el flujo estándar de "
+     "OpenID Connect.")
 
 h2("11.16 Pruebas de autenticación")
-para("La autenticación se cubre con pruebas específicas: el login exige MFA (no se emite sesión sin "
-     "segundo factor); el backend rechaza JWT inválido, expirado o con aud incorrecto; la firma con TOTP "
-     "correcto marca la receta firmada, la incorrecta responde 401 y N fallos 423; un médico sin cédula "
-     "verificada no puede firmar (403); y no hay secretos en el repositorio (escaneo en CI). En el "
-     "frontend, la suite del Login verifica el envío de credenciales y el mensaje de error ante un 401:")
+para("La autenticación está cubierta por pruebas específicas. El acceso exige el segundo factor y no "
+     "emite sesión sin él. El backend rechaza los tokens inválidos, expirados o con una audiencia "
+     "incorrecta. Una firma con el código correcto marca la receta como firmada, una incorrecta responde "
+     "401 y varios fallos consecutivos provocan el bloqueo temporal. Un médico sin cédula verificada no "
+     "puede firmar. Y un escaneo en la integración continua comprueba que no haya secretos en el "
+     "repositorio.")
 code('''it("muestra error si las credenciales son inválidas", async () => {
   loginMock.mockRejectedValueOnce({ status: 401 });
   renderLogin();
@@ -3394,29 +3311,28 @@ code('''it("muestra error si las credenciales son inválidas", async () => {
 });''')
 
 h2("11.17 Estado de implementación y ruta")
-para("El backend implementa hoy un login propio con JWT + scrypt, RBAC paciente/médico, "
-     "refresh y firma con segunda credencial, todo verificado con pruebas. La **ruta a producción** "
-     "sustituye el login propio por el flujo OIDC de **Entra con MFA**, cambia la contraseña de firma por "
-     "**signature_totp**, y añade el rol admin, el gate de cédula y el 423. Estos cambios sobre los "
-     "contratos congelados (openapi.yaml, schema.sql) se gestionan por control de cambios antes de "
-     "aplicarse.")
+para("El backend implementa hoy un acceso propio con token firmado y contraseñas derivadas con scrypt, "
+     "control de acceso para paciente y médico, renovación de sesión y firma con segunda credencial, todo "
+     "verificado con pruebas. La ruta a producción sustituye ese acceso por el flujo delegado con segundo "
+     "factor, cambia la contraseña de firma por un código temporal y añade el rol de administrador, la "
+     "comprobación de la cédula y el bloqueo por intentos. Estos cambios afectan a los contratos "
+     "congelados, así que pasan por el control de cambios antes de aplicarse.")
 
 # =====================================================================
 # 12. CRUD (DESARROLLO)
 # =====================================================================
 page_break()
 h1(12, "CRUD")
-para("CRUD —crear, leer, actualizar y borrar (Create, Read, Update, Delete)— son las operaciones básicas "
-     "sobre los datos. En CardioDetect, sin embargo, el CRUD tiene un carácter **clínico** que lo aparta "
-     "del patrón habitual: muchas entidades son **inmutables o de sólo-inserción** (append-only), las "
-     "actualizaciones se modelan como **transiciones de estado** con trazabilidad, y el **borrado está "
-     "deliberadamente restringido** para preservar la integridad del expediente y la auditoría. Este "
-     "capítulo describe y justifica cómo se implementa cada operación, a través de las tres capas "
-     "(frontend → API → base de datos).")
+para("Crear, leer, actualizar y borrar son las cuatro operaciones básicas sobre los datos. En "
+     "CardioDetect adoptan un carácter clínico que las aparta del patrón habitual: buena parte de las "
+     "entidades son inmutables o admiten sólo inserciones, las actualizaciones se modelan como "
+     "transiciones de estado con su trazabilidad, y el borrado está restringido a propósito para "
+     "preservar la integridad del expediente y la auditoría. Los apartados siguientes describen cómo se "
+     "implementa cada operación a través de las tres capas del sistema.")
 
-h2("12.1 Entidades y matriz CRUD")
-para("La siguiente matriz resume qué operaciones existen sobre cada entidad y cuáles se omiten a "
-     "propósito. La ausencia de una operación es tan intencionada como su presencia:")
+h2("12.1 Entidades y matriz de operaciones")
+para("La matriz siguiente resume qué operaciones existen sobre cada entidad y cuáles se omiten a "
+     "propósito. La ausencia de una operación es tan deliberada como su presencia.")
 table(
     ["Entidad", "Crear", "Leer", "Actualizar", "Borrar"],
     [
@@ -3433,14 +3349,14 @@ table(
 )
 image("diag-erd.png", 16.6, "Entidades sobre las que operan las acciones CRUD (diagrama entidad-relación).")
 
-h2("12.2 La “D” restringida: borrado e integridad clínica")
-para("En un sistema clínico no se **borra** un estudio, una predicción o una validación: hacerlo "
-     "destruiría la historia del paciente y rompería la auditoría exigida por la normativa. Por eso el "
-     "diseño evita el borrado como operación de usuario y lo sustituye por **estados** (por ejemplo, un "
-     "estudio pasa a validado, no se elimina) y por **bitácora append-only**. El borrado físico sólo "
-     "aparece a nivel de base de datos como **integridad referencial** en cascada: al eliminar un usuario "
-     "o un paciente, sus registros dependientes se limpian de forma consistente, no como una acción "
-     "clínica cotidiana:")
+h2("12.2 El borrado restringido y la integridad clínica")
+para("En un sistema clínico no se borra un estudio, una predicción ni una validación: hacerlo "
+     "destruiría la historia del paciente y rompería la auditoría que exige la normativa. Por eso el "
+     "diseño renuncia al borrado como operación de usuario y lo sustituye por transiciones de estado —un "
+     "estudio pasa a validado en lugar de eliminarse— y por la bitácora de sólo inserción. El borrado "
+     "físico aparece únicamente en la base de datos como integridad referencial en cascada: al eliminar "
+     "un usuario o un paciente, sus registros dependientes se limpian de forma consistente, y no como "
+     "parte de la operativa clínica diaria.")
 code('''CREATE TABLE studies (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     patient_id UUID NOT NULL REFERENCES patients(id) ON DELETE CASCADE,   -- integridad
@@ -3457,9 +3373,9 @@ para("Cada operación CRUD atraviesa tres capas con responsabilidades separadas:
      "IA la persistencia.")
 
 h2("12.4 Leer — listados")
-para("La lectura de listados alimenta el triaje y la gestión de pacientes. La lista de pacientes "
-     "incorpora **búsqueda con antirrebote (debounce)** para no consultar en cada tecla, y resuelve el "
-     "estado vacío cuando no hay coincidencias:")
+para("La lectura de listados alimenta el triaje y la gestión de pacientes. La lista incorpora búsqueda "
+     "con antirrebote, para no lanzar una consulta con cada tecla, y resuelve el estado vacío cuando no "
+     "hay coincidencias.")
 image("fe-pacientes.png", 16.0, "Leer: lista de pacientes con búsqueda (03-pacientes).")
 code('''// frontend: cliente tipado
 patients: (search = "") => req("GET", `/patients?search=${encodeURIComponent(search)}`),
@@ -3471,9 +3387,9 @@ para("En producción, la consulta se apoya en índices por doctor_id y fecha, si
      "escaneos completos de tabla.")
 
 h2("12.5 Leer — detalle")
-para("La lectura de detalle abre el expediente (ficha, antecedentes, alergias e historial de estudios) y "
-     "el estudio (predicción y validación). El acceso se verifica en cada lectura: sólo el médico "
-     "responsable o el paciente dueño pueden leer un estudio:")
+para("La lectura de detalle abre el expediente, con su ficha, antecedentes, alergias e historial de "
+     "estudios, y el estudio en sí, con su predicción y su validación. El acceso se comprueba en cada "
+     "lectura: sólo el médico responsable o el propio paciente pueden leer un estudio.")
 image("fe-expediente.png", 16.0, "Leer: expediente del paciente con su historial (04-expediente).")
 code('''// backend: lectura de un estudio con control de acceso
 studiesRouter.get("/studies/:id", requireAuth, (req, res) => {
@@ -3487,10 +3403,10 @@ studiesRouter.get("/studies/:id", requireAuth, (req, res) => {
 });''')
 
 h2("12.6 Crear — estudio")
-para("La creación más importante es la de un **estudio**: subir la imagen del ECG. Es una operación "
-     "compuesta —crea el registro, almacena el binario y dispara la inferencia de la IA— pero para el "
-     "usuario es un solo acto. El cliente envía multipart; el backend resuelve el paciente (RBAC), crea "
-     "el estudio y persiste la predicción:")
+para("La creación más importante es la de un estudio, es decir la subida de la imagen del ECG. Por "
+     "dentro es una operación compuesta —crea el registro, almacena el binario y dispara la inferencia—, "
+     "pero para el usuario es un solo acto. El cliente envía la petición multipart, el backend resuelve a "
+     "qué paciente corresponde según los permisos, crea el estudio y persiste la predicción.")
 code('''// frontend: crear estudio (multipart)
 createStudy: (patientId, file) => {
   const fd = new FormData();
@@ -3498,14 +3414,14 @@ createStudy: (patientId, file) => {
   fd.append("image", file);
   return req("POST", "/studies", fd, true);
 },''')
-para("El estudio nace en estado procesando y transita a prediagnosticado (o no_procesado si la IA falla), "
-     "quedando registrado en la bitácora. La creación se diseñó para **no duplicar** registros ante "
-     "reintentos.")
+para("El estudio nace en estado de procesamiento y pasa a prediagnosticado, o a no procesado si la "
+     "inferencia falla, y la transición queda registrada en la bitácora. La creación se diseñó para no "
+     "duplicar registros ante un reintento.")
 
 h2("12.7 Crear — receta")
-para("La creación de una **receta** produce un borrador (draft) compuesto **sólo con claves del catálogo "
-     "oficial** (sin texto libre, NOM-024). El backend rechaza cualquier clave de medicamento que no "
-     "exista en el Cuadro Básico:")
+para("Crear una receta produce un borrador compuesto únicamente con claves del catálogo oficial, sin "
+     "texto libre, tal como exige la NOM-024. El backend rechaza cualquier clave de medicamento que no "
+     "exista en el Cuadro Básico.")
 image("fe-receta.png", 16.0, "Crear: receta estructurada contra el catálogo (06-receta).")
 code('''const invalid = data.items.filter(
   (it) => !store.medications.some((m) => m.key === it.medication_key));
@@ -3516,15 +3432,15 @@ const rx = { id: randomUUID(), doctor_id: req.user!.id, patient_id: data.patient
 store.prescriptions.push(rx);''')
 
 h2("12.8 Crear — nota clínica")
-para("Las **notas clínicas** del expediente son de **sólo-inserción**: se crean, no se editan ni "
-     "borran, y guardan de forma automática el médico autor, la fecha y la hora. Así, el historial de "
-     "anotaciones es trazable y no repudiable, y su creación queda además reflejada en la auditoría.")
+para("Las notas clínicas del expediente sólo admiten inserción: se crean, pero no se editan ni se "
+     "borran, y guardan automáticamente el médico que las escribe, la fecha y la hora. El historial de "
+     "anotaciones resulta así trazable y no repudiable, y cada creación queda reflejada en la auditoría.")
 
-h2("12.9 Actualizar — validación HITL")
-para("La actualización central del sistema es la **validación** de un estudio: la decisión del médico "
-     "(autorizar, denegar o corregir) que **transiciona el estado** del estudio a validado. No se "
-     "sobrescribe la predicción de la IA —que permanece inmutable con su versión de modelo— sino que se "
-     "añade la validación y se actualiza el estado:")
+h2("12.9 Actualizar — validación del estudio")
+para("La actualización central del sistema es la validación de un estudio, es decir la decisión del "
+     "médico de autorizar, denegar o corregir, que lleva el estado a validado. La predicción del modelo "
+     "no se sobrescribe: permanece inmutable junto con la versión que la produjo, y lo que ocurre es que "
+     "se añade la validación y se actualiza el estado.")
 image("fe-estudio.png", 16.0, "Actualizar: validación HITL que transiciona el estado del estudio (05-estudio-ia).")
 code('''const finalClass =
   action === "correct" ? corrected_class! :
@@ -3535,19 +3451,19 @@ s.status = "validado";
 store.log(req.user!.email, `validate:${action}`, `study:${s.id}`);''')
 
 h2("12.10 Actualizar — firma de receta")
-para("La otra actualización relevante es la **firma** de una receta: su estado pasa de draft a signed y "
-     "se sella el momento (signed_at). No se modifica el contenido al firmar; el cambio es de estado y "
-     "queda ligado al médico y a la bitácora. En el modelo de seguridad, la firma exige el segundo factor "
-     "(TOTP) descrito en el capítulo de Autenticación:")
+para("La otra actualización relevante es la firma de una receta: su estado pasa de borrador a firmada y "
+     "se sella el momento en que ocurre. El contenido no se modifica al firmar; el cambio es de estado y "
+     "queda ligado al médico y a la bitácora. En el modelo de seguridad, la firma exige además el segundo "
+     "factor descrito en el capítulo de autenticación.")
 code('''rx.status = "signed";
 rx.signed_at = new Date().toISOString();
 store.log(req.user!.email, "prescription_signed", `rx:${rx.id}`);''')
 
 h2("12.11 Persistencia: memoria (demo) → PostgreSQL")
-para("Las operaciones CRUD se apoyan en una **interfaz de almacenamiento** (store). La demostración usa "
-     "una implementación en memoria, sembrada con datos de ejemplo; en producción se sustituye por "
-     "**PostgreSQL** implementando el mismo esquema, sin cambiar la lógica de las rutas. Las lecturas de "
-     "listados y detalle se traducen a consultas indexadas:")
+para("Las operaciones se apoyan en una interfaz de almacenamiento. La demostración usa una "
+     "implementación en memoria, sembrada con datos de ejemplo, y en producción se sustituye por "
+     "PostgreSQL con el mismo esquema, sin tocar la lógica de las rutas. Las lecturas de listado y de "
+     "detalle se traducen a consultas indexadas.")
 code('''-- Leer: últimos estudios de un paciente (expediente / triaje)
 SELECT s.id, s.status, s.created_at, p.predicted_class
 FROM studies s
@@ -3557,10 +3473,11 @@ ORDER BY s.created_at DESC
 LIMIT 20;''')
 
 h2("12.12 Consistencia y estados")
-para("En lugar de actualizaciones libres, las entidades siguen **máquinas de estado** deterministas que "
-     "garantizan consistencia. El estudio transita procesando → prediagnosticado → validado (o "
-     "no_procesado ante fallo, reintentable); la receta, draft → signed. Cada transición es una "
-     "operación acotada, registrada en la auditoría, lo que evita estados intermedios inválidos.")
+para("En lugar de admitir actualizaciones libres, las entidades siguen máquinas de estado "
+     "deterministas. Un estudio recorre el camino de procesando a prediagnosticado y de ahí a validado, "
+     "con la desviación a no procesado cuando la inferencia falla, desde donde puede reintentarse; una "
+     "receta va de borrador a firmada. Cada transición es una operación acotada y registrada en la "
+     "auditoría, lo que impide estados intermedios inválidos.")
 table(
     ["Entidad", "Estados", "Transición"],
     [
@@ -3570,9 +3487,9 @@ table(
     widths=[2.4, 5.6, 3.0],
 )
 
-h2("12.13 RBAC en cada operación")
-para("Toda operación CRUD comprueba permisos por rol y por propiedad del recurso. La siguiente matriz "
-     "resume quién puede realizar cada acción:")
+h2("12.13 Control de acceso en cada operación")
+para("Toda operación comprueba los permisos por rol y por propiedad del recurso. La matriz siguiente "
+     "resume quién puede realizar cada acción.")
 table(
     ["Operación", "Paciente", "Médico"],
     [
@@ -3586,47 +3503,46 @@ table(
 )
 
 h2("12.14 Reflejo en la interfaz")
-para("Tras una escritura, el frontend **recarga** el recurso afectado para mostrar el estado real (por "
-     "ejemplo, tras validar, el estudio se vuelve a cargar y aparece como validado), en lugar de asumir "
-     "el resultado. Las lecturas resuelven sus estados de carga, vacío y error, de modo que la "
-     "experiencia es predecible incluso cuando una operación tarda o falla.")
+para("Tras una escritura, el frontend recarga el recurso afectado para mostrar su estado real en lugar "
+     "de darlo por supuesto: después de validar, por ejemplo, el estudio se vuelve a cargar y aparece "
+     "como validado. Las lecturas resuelven sus estados de carga, vacío y error, con lo que la "
+     "experiencia sigue siendo predecible aunque una operación tarde o falle.")
 
 h2("12.15 Idempotencia y errores")
-para("Las lecturas son idempotentes por naturaleza. En las escrituras, la creación de estudios evita "
-     "duplicados ante reintentos, y los errores se propagan con su código para que la interfaz reaccione "
-     "(por ejemplo, un 422 de clave de medicamento inválida se muestra junto al campo, y un 503 de IA "
-     "inaccesible deja el estudio reintentable). Este manejo consistente hace que las operaciones sean "
-     "seguras de reintentar.")
+para("Las lecturas son idempotentes por naturaleza. Entre las escrituras, la creación de estudios evita "
+     "duplicados ante un reintento, y los errores se propagan con su código para que la interfaz "
+     "reaccione: un 422 por una clave de medicamento inválida se muestra junto al campo, y un 503 por IA "
+     "inalcanzable deja el estudio listo para reintentar. Ese tratamiento consistente vuelve seguras las "
+     "operaciones repetidas.")
 
 h2("12.16 Estado de implementación")
-para("Están implementadas y verificadas las operaciones de lectura (pacientes, expediente, estudio), la "
-     "creación de estudios con orquestación de la IA y la actualización por validación HITL. La creación "
-     "de recetas y su firma están implementadas en el backend y su cliente; su interfaz completa y las "
-     "notas clínicas son el siguiente paso. El borrado permanece intencionadamente fuera del alcance de "
-     "usuario, coherente con la integridad clínica y la auditoría.")
+para("Están implementadas y verificadas las lecturas de pacientes, expediente y estudio, la creación de "
+     "estudios con su orquestación de la IA y la actualización por validación médica. La creación de "
+     "recetas y su firma existen en el backend y en su cliente; completar su interfaz y añadir las notas "
+     "clínicas son los siguientes pasos. El borrado permanece fuera del alcance de usuario, de forma "
+     "coherente con la integridad clínica y la auditoría.")
 
 # =====================================================================
 # 13. VALIDACIONES (DESARROLLO)
 # =====================================================================
 page_break()
 h1(13, "Validaciones")
-para("Las validaciones son el mecanismo por el que el sistema se protege de datos incorrectos, "
-     "incompletos o malintencionados. En CardioDetect no se concentran en un único punto: se aplican en "
-     "**cinco capas** —interfaz, API, reglas de negocio, base de datos y modelo de IA— siguiendo el "
-     "principio de **defensa en profundidad**. Este capítulo describe qué se valida en cada capa, con qué "
-     "herramienta, qué se responde ante un fallo y por qué esa repetición aparente es deliberada.")
+para("Las validaciones protegen al sistema de datos incorrectos, incompletos o malintencionados. En "
+     "CardioDetect no se concentran en un solo punto: actúan en cinco capas —interfaz, API, reglas de "
+     "negocio, base de datos y modelo de IA— siguiendo el principio de defensa en profundidad. Los "
+     "apartados siguientes recorren qué se valida en cada capa, con qué herramienta, qué se responde ante "
+     "un fallo y por qué esa repetición aparente resulta deliberada.")
 
-h2("13.1 Principio: validar en profundidad")
-para("Una misma regla puede comprobarse varias veces a lo largo del recorrido de un dato. Por ejemplo, "
-     "que la edad de un paciente sea plausible se valida en el formulario, en el esquema de la API y en "
-     "una restricción CHECK de la base de datos. Esta redundancia **no es un descuido**: cada capa "
-     "protege frente a un vector distinto. La validación de la interfaz mejora la experiencia pero es "
-     "trivialmente evitable (basta con llamar a la API directamente); la de la API protege la lógica de "
-     "negocio; y la de la base de datos es la última garantía de integridad, incluso ante un error de "
-     "programación en las capas superiores.")
-para("La regla práctica que sigue el proyecto es: **la interfaz valida para ayudar, el servidor valida "
-     "para proteger, y la base de datos valida para garantizar**. Ninguna capa confía en que la anterior "
-     "ya haya hecho el trabajo.")
+h2("13.1 Validar en profundidad")
+para("Una misma regla puede comprobarse varias veces a lo largo del recorrido de un dato. Que la edad "
+     "de un paciente sea plausible, por ejemplo, se valida en el formulario, en el esquema de la API y en "
+     "una restricción de la base de datos. Esa redundancia es intencionada, porque cada capa protege "
+     "frente a un vector distinto: la validación de la interfaz mejora la experiencia pero se evita con "
+     "sólo llamar a la API directamente, la de la API protege la lógica de negocio y la de la base de "
+     "datos garantiza la integridad incluso ante un error de programación en las capas superiores.")
+para("La regla práctica del proyecto se resume así: la interfaz valida para ayudar, el servidor valida "
+     "para proteger y la base de datos valida para garantizar. Ninguna capa da por hecho que la anterior "
+     "ya hizo el trabajo.")
 
 h2("13.2 Mapa de validaciones por capa")
 table(
@@ -3640,16 +3556,16 @@ table(
     ],
     widths=[2.2, 4.0, 2.4, 2.8],
 )
-para("El diagrama del ciclo de vida de una petición (§7.2) sitúa la validación de la API como el cuarto "
-     "paso: después de autenticar y autorizar, y antes de ejecutar la lógica de dominio. Ese orden es "
-     "intencionado: no se gasta esfuerzo validando el cuerpo de una petición que ni siquiera está "
-     "autorizada.")
+para("El diagrama del ciclo de vida de una petición, en el apartado 7.2, sitúa la validación de la API "
+     "en el cuarto paso: después de autenticar y autorizar, y antes de ejecutar la lógica de dominio. El "
+     "orden es intencionado, porque no tiene sentido invertir esfuerzo en validar el cuerpo de una "
+     "petición que ni siquiera está autorizada.")
 
 h2("13.3 Validación en la interfaz")
-para("El frontend valida para **guiar al usuario y evitar viajes inútiles al servidor**. Usa la "
-     "validación nativa del navegador (campos required, type=\"email\"), deshabilita los botones mientras "
-     "una operación está en curso —evitando envíos duplicados— y muestra los errores de forma accesible "
-     "con role=\"alert\", de modo que un lector de pantalla los anuncie:")
+para("El frontend valida para guiar al usuario y evitar viajes inútiles al servidor. Se apoya en la "
+     "validación nativa del navegador, deshabilita los botones mientras una operación está en curso —lo "
+     "que evita los envíos duplicados— y muestra los errores con el rol de alerta, de modo que un lector "
+     "de pantalla los anuncie.")
 code('''<input id="email" className="input" type="email" required
        placeholder="doctor@hospital.mx"
        value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -3657,15 +3573,15 @@ code('''<input id="email" className="input" type="email" required
   {busy ? "Ingresando…" : "Ingresar al panel"}
 </button>
 {error && <div className="alert alert-error" role="alert">{error}</div>}''')
-para("Los mensajes se redactan para ser accionables y **sin filtrar información sensible**: ante "
-     "credenciales incorrectas no se revela si el fallo fue del correo o de la contraseña, lo que evitaría "
-     "enumerar cuentas válidas:")
+para("Los mensajes se redactan para que el usuario pueda actuar sobre ellos sin filtrar información "
+     "sensible: ante unas credenciales incorrectas no se revela si el fallo estuvo en el correo o en la "
+     "contraseña, lo que impide enumerar cuentas válidas.")
 image("fe-login-error.png", 14.5, "Validación en la interfaz: error de credenciales, claro y sin revelar qué campo falló.")
 
 h2("13.4 Validación de entrada en la API")
-para("Toda petición con cuerpo se valida contra un **esquema zod** antes de tocar la lógica de negocio. "
-     "El esquema declara tipos, campos obligatorios y enumeraciones permitidas; una petición que no "
-     "encaja se rechaza con 422 y el detalle por campo, sin llegar nunca a la base de datos ni a la IA:")
+para("Toda petición con cuerpo se valida contra un esquema de zod antes de tocar la lógica de negocio. "
+     "El esquema declara tipos, campos obligatorios y enumeraciones permitidas; una petición que no encaja "
+     "se rechaza con 422 y el detalle campo por campo, sin llegar nunca a la base de datos ni a la IA.")
 code('''const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
@@ -3684,30 +3600,28 @@ const parsed = validateSchema.safeParse(req.body);
 if (!parsed.success)
   return res.status(422).json({ message: "Datos inválidos.",
     errors: parsed.error.flatten().fieldErrors });''')
-para("Declarar el esquema por separado de la lógica tiene una ventaja añadida: el esquema **documenta** "
-     "el contrato de entrada y se mantiene alineado con el OpenAPI.")
+para("Declarar el esquema aparte de la lógica aporta algo más: documenta el contrato de entrada y se "
+     "mantiene alineado con la especificación OpenAPI.")
 
 h2("13.5 Límites de carga")
-para("Las validaciones de tamaño protegen frente al agotamiento de recursos. La subida de imágenes se "
-     "limita a **15 MB** en el middleware de multipart, y el cuerpo JSON a 2 MB. Superar el límite "
-     "produce un 413 antes de procesar el contenido:")
+para("Las validaciones de tamaño protegen frente al agotamiento de recursos. La subida de imágenes está "
+     "limitada a 15 MB en el middleware de multipart y el cuerpo JSON a 2 MB. Rebasar cualquiera de los "
+     "dos produce un 413 antes de procesar el contenido.")
 code('''const upload = multer({ storage: multer.memoryStorage(),
                         limits: { fileSize: 15 * 1024 * 1024 } });   // 15 MB
 app.use(express.json({ limit: "2mb" }));''')
-para("Además se comprueba la presencia del archivo: una petición de estudio sin imagen se rechaza de "
-     "inmediato, y un tipo de archivo no soportado produce un 415.")
+para("También se comprueba que el archivo esté presente: una petición de estudio sin imagen se rechaza "
+     "de inmediato, y un formato no soportado produce un 415.")
 
 h2("13.6 Validación de reglas de negocio")
-para("Por encima de la forma de los datos están las **reglas del dominio**, que expresan lo que es válido "
-     "en el contexto clínico. Las más relevantes son:")
-bullets([
-    "**Catálogo cerrado de medicamentos:** cada ítem de una receta debe referenciar una clave existente "
-    "del Cuadro Básico; no se admite texto libre (NOM-024).",
-    "**Coherencia de la validación HITL:** si la acción es corregir, la clase corregida es obligatoria.",
-    "**Acceso al recurso (RBAC):** el paciente indicado debe existir y pertenecer al médico que realiza "
-    "la operación; en caso contrario se rechaza.",
-    "**Gate de cédula:** sólo un médico con la cédula verificada puede firmar recetas.",
-])
+para("Por encima de la forma de los datos están las reglas del dominio, que expresan qué es válido en "
+     "el contexto clínico. Cuatro destacan sobre las demás. El catálogo de medicamentos es cerrado: cada "
+     "ítem de una receta debe referenciar una clave existente del Cuadro Básico y no se admite texto "
+     "libre. La decisión clínica debe ser coherente: si la acción es corregir, la clase corregida resulta "
+     "obligatoria.")
+para("El acceso al recurso también se comprueba: el paciente indicado debe existir y estar vinculado al "
+     "médico que realiza la operación, y en caso contrario se rechaza. Por último, sólo un médico con la "
+     "cédula verificada puede firmar recetas.")
 code('''// Catálogo cerrado: ninguna clave inventada entra en una receta
 const invalid = data.items.filter(
   (it) => !store.medications.some((m) => m.key === it.medication_key));
@@ -3721,10 +3635,10 @@ if (action === "correct" && !corrected_class)
 image("fe-receta-error.png", 15.5, "Validación de negocio: la receta señala los datos inválidos antes de permitir su emisión (13-receta-error).")
 
 h2("13.7 Validación en la base de datos")
-para("La base de datos es la **última línea de defensa**, y la única que garantiza la integridad aunque "
-     "una capa superior falle. El esquema declara tipos enumerados para los dominios cerrados, "
-     "restricciones CHECK para los rangos, UNIQUE para lo que no puede repetirse y claves foráneas para "
-     "la coherencia referencial:")
+para("La base de datos es la última línea de defensa y la única capa que preserva la integridad aunque "
+     "falle una superior. El esquema declara tipos enumerados para los dominios cerrados, restricciones "
+     "de rango, unicidad para lo que no puede repetirse y claves foráneas para la coherencia "
+     "referencial.")
 code('''CREATE TYPE ecg_class AS ENUM ('MI', 'HB', 'PMI', 'Normal');   -- dominio cerrado
 
 CREATE TABLE patients (
@@ -3735,16 +3649,16 @@ CREATE TABLE patients (
     sex           CHAR(1) CHECK (sex IN ('M', 'F'))
 );
 -- email CITEXT UNIQUE: unicidad insensible a mayúsculas''')
-para("Estas restricciones convierten una regla de negocio en una **garantía estructural**: no existe "
-     "ruta —ni un error de programación, ni una migración de datos— que pueda introducir un estudio con "
-     "una clase inexistente o un expediente duplicado.")
+para("Esas restricciones convierten una regla de negocio en una garantía estructural: ninguna vía, ni un "
+     "error de programación ni una migración de datos, puede introducir un estudio con una clase "
+     "inexistente o un expediente duplicado.")
 
-h2("13.8 Validación de la señal (compuerta de la IA)")
-para("La validación más específica del proyecto es la que decide si una imagen **es realmente un ECG**. "
-     "Antes de clasificar, el microservicio evalúa la señal extraída con umbrales calibrados sobre datos "
-     "reales frente a no-ECG; si no supera la compuerta, responde **422 signal_not_detected** con las "
-     "causas, en lugar de emitir un prediagnóstico sin fundamento. Es una validación de **seguridad "
-     "clínica**, no sólo de formato:")
+h2("13.8 Validación de la señal")
+para("La validación más específica del proyecto es la que decide si una imagen contiene realmente un "
+     "electrocardiograma. Antes de clasificar, el microservicio evalúa la señal extraída con umbrales "
+     "calibrados comparando datos reales con entradas que no son ECG; si no supera la compuerta responde "
+     "422 con las causas, en lugar de emitir un prediagnóstico sin fundamento. Se trata de una validación "
+     "de seguridad clínica y no sólo de formato.")
 table(
     ["Criterio", "Umbral", "Motivo"],
     [
@@ -3754,30 +3668,32 @@ table(
     ],
     widths=[3.0, 3.2, 4.8],
 )
-para("El resultado se comunica al usuario con una pantalla propia que explica las causas probables y "
-     "ofrece una salida (reprocesar o solicitar una nueva foto). Obsérvese el mensaje clave: **sin señal "
-     "válida no se ejecuta el clasificador**, por lo que no hay prediagnóstico que validar:")
+para("El resultado se comunica con una pantalla propia que explica las causas probables y ofrece una "
+     "salida, ya sea reprocesar la imagen o pedir una fotografía nueva. El mensaje central es que sin "
+     "señal válida no se ejecuta el clasificador, de modo que no llega a existir un prediagnóstico que "
+     "validar.")
 image("fe-estudio-error.png", 16.0, "Validación de la señal: respuesta 422 del microservicio traducida a una pantalla accionable (12-estudio-ia-error).")
 
 h2("13.9 Validación de autenticación y firma")
-para("El acceso y la firma tienen sus propias validaciones, descritas en el capítulo de Autenticación y "
-     "resumidas aquí por completitud: el token se valida en cada petición (firma, tipo, expiración y, en "
-     "el modelo objetivo, emisor y audiencia); la firma de una receta exige un **código TOTP** válido "
-     "(ventana ±1, anti-replay) más la cédula verificada; y tras varios intentos fallidos se aplica un "
-     "**bloqueo temporal (423)** para frenar la fuerza bruta:")
+para("El acceso y la firma tienen sus propias validaciones, descritas en el capítulo de autenticación y "
+     "resumidas aquí. El token se valida en cada petición: su firma, su tipo, su expiración y, en el "
+     "modelo objetivo, también su emisor y su audiencia. Firmar una receta exige un código temporal "
+     "válido, con ventana de tolerancia y protección contra reutilización, además de la cédula "
+     "verificada. Tras varios intentos fallidos se aplica un bloqueo temporal para frenar la fuerza "
+     "bruta.")
 image("fe-firma-error.png", 15.5, "Validación de la firma: código incorrecto, con aviso de bloqueo tras intentos fallidos (14-firma-error).")
 
 h2("13.10 Validación del contrato")
-para("Los contratos también se validan. Al ser **machine-readable** (OpenAPI 3.0.3), el contrato de la "
-     "API y el del microservicio de IA permiten generar mocks y ejecutar **pruebas de contrato**: si la "
+para("Los contratos también se validan. Al ser legibles por máquina, tanto el de la API como el del "
+     "microservicio de IA permiten generar simulaciones y ejecutar pruebas de contrato: si una "
      "implementación deja de ajustarse a la forma acordada, las pruebas lo detectan antes de que el "
-     "cambio llegue a otro componente. El contrato de la IA fija, por ejemplo, que predicted_class debe "
-     "ser el argmax de confidence y que las cuatro clases suman ≈ 1.0.")
+     "cambio alcance a otro componente. El contrato de la IA fija, por ejemplo, que la clase predicha sea "
+     "la de mayor confianza y que las cuatro clases sumen aproximadamente uno.")
 
 h2("13.11 Respuestas de error uniformes")
-para("Una validación sólo es útil si comunica bien el problema. El sistema mantiene cuerpos de error "
-     "uniformes y códigos con significado, de modo que la interfaz pueda ubicar el error en el campo "
-     "correcto o mostrar la pantalla adecuada:")
+para("Una validación sólo sirve si comunica bien el problema. El sistema mantiene cuerpos de error "
+     "uniformes y códigos con significado, de manera que la interfaz pueda situar el error en el campo "
+     "correcto o mostrar la pantalla adecuada.")
 code('''// 422 — validación de datos del backend (detalle por campo)
 { "message": "Datos inválidos.", "errors": { "action": ["Invalid enum value"] } }
 
@@ -3787,24 +3703,25 @@ code('''// 422 — validación de datos del backend (detalle por campo)
   "detail": "few_valid_leads, low_signal_amplitude" }''')
 
 h2("13.12 Las validaciones como pruebas")
-para("Cada regla de validación relevante tiene su prueba automatizada, de modo que no se degrade con el "
-     "tiempo. Las suites cubren, entre otros casos: login con credenciales inválidas (401), validación "
-     "HITL con acción no permitida (422), receta con clave de medicamento inexistente (422), imagen en "
-     "blanco o con ruido rechazada por la compuerta (422) y acceso a un recurso ajeno (403). En el "
-     "módulo de IA, la compuerta cuenta con pruebas unitarias específicas además de las de servicio:")
+para("Cada regla de validación relevante tiene su prueba automatizada, para que no se degrade con el "
+     "tiempo. Las suites cubren el acceso con credenciales inválidas, la validación con una acción no "
+     "permitida, la receta con una clave de medicamento inexistente, la imagen en blanco o con ruido que "
+     "la compuerta rechaza y el acceso a un recurso ajeno. En el módulo de IA, la compuerta cuenta con "
+     "pruebas unitarias propias además de las del servicio.")
 code('''# Casos reproducibles de la compuerta de validez (pytest)
 def test_blanco_no_es_ecg():      # imagen en blanco  -> 422
 def test_ruido_no_es_ecg():       # ruido aleatorio   -> 422
 def test_ecg_real_es_valido():    # ECG del dataset   -> 200 con quality''')
 
 h2("13.13 Validación y seguridad")
-para("La validación de entrada es además un control de seguridad de primer orden dentro del OWASP Top "
-     "10: previene inyección, limita el tamaño de las cargas y restringe los valores admitidos a "
-     "dominios cerrados (enumeraciones y catálogos). Al rechazar temprano lo que no encaja, se reduce la "
-     "superficie de ataque y se evita que datos no confiables alcancen la base de datos, el "
-     "almacenamiento o el modelo de IA.")
+para("La validación de entrada es además un control de seguridad de primer orden entre los que recoge "
+     "OWASP: previene la inyección, limita el tamaño de las cargas y restringe los valores admitidos a "
+     "dominios cerrados. Al rechazar pronto lo que no encaja, reduce la superficie de ataque y evita que "
+     "datos no confiables alcancen la base de datos, el almacenamiento o el modelo.")
 
 h2("13.14 Resumen de validaciones críticas")
+para("La tabla siguiente reúne las validaciones cuyo incumplimiento detiene una operación, indicando "
+     "en qué capa actúa cada una y qué respuesta recibe el cliente.")
 table(
     ["Validación", "Dónde", "Consecuencia si falla"],
     [
@@ -3821,13 +3738,14 @@ table(
 )
 
 h2("13.15 Estado y trabajo futuro")
-para("Están implementadas y probadas las validaciones de interfaz, las de esquema en la API (zod), las "
-     "reglas de negocio (catálogo, coherencia HITL, RBAC), los límites de carga y la compuerta de validez "
-     "de la señal. Las restricciones de base de datos están declaradas en el esquema de referencia y se "
-     "aplicarán con las migraciones de producción. Queda como trabajo futuro reforzar la detección de "
-     "entradas no válidas más sutiles —imágenes que son documentos pero no ECG de 12 derivaciones— "
-     "mediante la detección automática de layout, y sustituir la contraseña de firma por el TOTP "
-     "dedicado en el contrato.")
+para("Están implementadas y probadas las validaciones de la interfaz, las de esquema en la API, las "
+     "reglas de negocio sobre el catálogo, la coherencia de la decisión clínica y el control de acceso, "
+     "los límites de carga y la compuerta de validez de la señal. Las restricciones de la base de datos "
+     "están declaradas en el esquema de referencia y se aplicarán con las migraciones de producción.")
+para("Queda como trabajo futuro reforzar la detección de entradas no válidas más sutiles, como las "
+     "imágenes que son documentos pero no electrocardiogramas de doce derivaciones, mediante la "
+     "detección automática de la disposición del trazado; y sustituir en el contrato la contraseña de "
+     "firma por el código temporal dedicado.")
 
 # =====================================================================
 # 14. REFERENCIAS
