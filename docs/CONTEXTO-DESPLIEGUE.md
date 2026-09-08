@@ -199,7 +199,7 @@ generados, sin código del proyecto.
 
 | # | Pendiente | Por qué bloquea |
 |---|---|---|
-| **P0-M1** | **No hay build distribuible.** `app.json` no declara `android.package` ni versión de aplicación, y no hay configuración de EAS. | Sin esto no se genera un APK ni un enlace estable de Expo Go. Los evaluadores no pueden instalarla. |
+| **P0-M1** | **No hay build distribuible.** Falta `eas.json` y una cuenta de Expo. | Sin esto no se genera el APK. La identidad de la app (`mx.ceti.cardiodetect`) ya quedó declarada. |
 | **P0-M2** | **La app apunta a `localhost` / `10.0.2.2`.** El valor por defecto sirve para el emulador de Android, no para un teléfono real. | En un dispositivo físico no encuentra el backend. Hay que fijar `EXPO_PUBLIC_API_URL` al backend desplegado; depende de P0-4. |
 | **P0-M3** | **La sesión no persiste.** El token vive en una variable de módulo (`let token`). | Al cerrar o recargar la app el evaluador vuelve al login y pierde el hilo de la prueba. Falta guardarlo en SecureStore. |
 
@@ -208,12 +208,58 @@ generados, sin código del proyecto.
 | # | Pendiente | Detalle |
 |---|---|---|
 | P1-M4 | **El paciente nunca ve su ECG** | `StudyDetailScreen` muestra clase, confianza y hallazgos, pero no la imagen del trazado. Además `image_url` ahora es una ruta relativa con token firmado, así que al añadir la imagen habrá que anteponer el host de la API. |
-| P1-M5 | **Sin cámara** | Sólo se abre la galería (`launchImageLibraryAsync`). Para cerrar el riesgo R-05 conviene que el paciente pueda tomar la foto en el momento. |
+| ~~P1-M5~~ | ~~Sin cámara ni recorte~~ | ✅ Resuelto: cámara y galería, ambas con recorte 4:3. Queda pendiente el escáner de documento. |
 | P1-M6 | **Pantallas diseñadas sin implementar** | Faltan registro (`02-registro`), detalle de receta (`07-receta-detalle`) y bienvenida (`25-inicio-bienvenida`). |
 | P1-M7 | **Estados de error, carga y vacío** | Hay 16 diseños de estados; la app resuelve pocos. |
 | P1-M8 | **Botón atrás de Android** | La navegación es un `useState` sin `BackHandler`: el botón físico cierra la app en lugar de volver. |
 | P1-M9 | **Kotlin sin decidir** | El scaffold está vacío. Hay que decidir si se presenta Expo o se migra, porque la documentación menciona ambos. |
 | P1-M10 | **Cobertura mínima** | 6 pruebas, ninguna sobre pantallas ni sobre el flujo de subida. |
+
+### Captura de la imagen — corregido (2026-09-08)
+
+La subida abría **sólo la galería y sin recorte**: `launchImageLibraryAsync` se llamaba sin
+`allowsEditing`, así que el paciente elegía una foto y se enviaba tal cual. Ni recorte, ni
+enderezado, ni encuadre. Para un pipeline que espera un ECG de 12 derivaciones completo, eso es
+justo lo contrario de lo que conviene.
+
+Ahora la pantalla ofrece **tomar foto** o **elegir de galería**, ambas con el recorte del sistema
+operativo activado y proporción 4:3, que es la de un ECG impreso. Sin fijar la proporción, el recorte
+de Android sale cuadrado y corta derivaciones. Se añadieron también los textos de permiso de cámara y
+fotos, y una indicación de encuadre en la propia pantalla.
+
+Sigue siendo una ayuda manual. El objetivo del plan es el **escáner de documento** (ML Kit), que
+detecta los bordes del papel y lo endereza solo; eso es lo que de verdad cierra el riesgo R-05, y
+sólo existe en nativo.
+
+### Distribución: APK o aplicación web instalable
+
+Las dos vías son viables desde el mismo código, porque la app usa React Native con soporte web.
+
+| | **APK (EAS Build)** | **PWA (export web)** |
+|---|---|---|
+| Cómo se entrega | Enlace al archivo `.apk` | Una URL; Chrome ofrece "Instalar" |
+| Recorte de la imagen | Sí, el del sistema | **No**: `allowsEditing` se ignora en web |
+| Cámara | Nativa, con control | Vía `<input capture>`; peor en iOS |
+| Escáner de documento (ML Kit) | Posible más adelante | **Imposible**, es nativo |
+| Sesión | SecureStore (cifrado) | Almacenamiento del navegador |
+| Publicar una corrección | Build nuevo, 10–20 min, reinstalar | Subir estáticos; el usuario recarga |
+| Fricción para el evaluador | Debe permitir "orígenes desconocidos" | Ninguna |
+| Requisitos | Cuenta de Expo y `eas.json` | Ninguno nuevo; va con el frontend |
+
+**Recomendación: APK como vía principal**, y el export web como respaldo. El trabajo central de la
+app es fotografiar bien un electrocardiograma, y ahí es donde gana lo nativo: el recorte ya funciona
+y deja abierta la puerta al escáner automático. El export web cuesta casi nada porque se publica
+junto al frontend, así que conviene tenerlo igualmente para que alguien pueda probar sin instalar.
+
+**Matiz sobre el almacenamiento local:** en ninguna de las dos vías se guardan datos clínicos en el
+dispositivo. Los expedientes, los estudios y las predicciones viven en PostgreSQL, en el servidor. Lo
+único que se guarda en el aparato es el token de sesión. La diferencia real entre APK y PWA no es la
+seguridad de los datos, sino la calidad de la captura.
+
+**Qué falta para el APK:** una cuenta de Expo, un `eas.json` con perfil de *preview* (que produce APK
+en vez de AAB) y definir `EXPO_PUBLIC_API_URL` en el build apuntando al backend desplegado. La
+identidad de la aplicación ya está puesta (`mx.ceti.cardiodetect`, versión 1.0.0), que era lo que
+impedía cualquier build.
 
 ### Orden sugerido
 

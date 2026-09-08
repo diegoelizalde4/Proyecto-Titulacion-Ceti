@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from "react-native";
 import { colors } from "../theme";
 import { api } from "../api";
-import { pickAndUploadEcg } from "../upload";
+import { pickAndUploadEcg, type FuenteImagen } from "../upload";
 import { ClassBadge } from "../components/ClassBadge";
 
 export function HomeScreen({ user, navigate }: { user: any; navigate: (s: string, p?: any) => void }) {
@@ -13,10 +13,10 @@ export function HomeScreen({ user, navigate }: { user: any; navigate: (s: string
   function load() { api.studies().then(setStudies).catch(() => {}).finally(() => setLoading(false)); }
   useEffect(load, []);
 
-  async function upload() {
+  async function upload(fuente: FuenteImagen) {
     setUploading(true);
     try {
-      const study = await pickAndUploadEcg();
+      const study = await pickAndUploadEcg(fuente);
       if (study) { load(); navigate("studyDetail", { id: study.id }); }
     } catch (e: any) {
       Alert.alert("Error", e.message ?? "No se pudo subir el ECG.");
@@ -35,13 +35,28 @@ export function HomeScreen({ user, navigate }: { user: any; navigate: (s: string
       {/* CTA subir ECG */}
       <View style={{ backgroundColor: colors.navy, borderRadius: 16, padding: 20, marginBottom: 18 }}>
         <Text style={{ color: "#fff", fontSize: 18, fontWeight: "800" }}>Analiza tu ECG</Text>
-        <Text style={{ color: colors.muted, marginTop: 4, marginBottom: 14 }}>
+        <Text style={{ color: colors.muted, marginTop: 4, marginBottom: 4 }}>
           Toma o sube una foto de tu electrocardiograma.</Text>
-        <TouchableOpacity testID="upload-btn" onPress={upload} disabled={uploading}
-          style={{ backgroundColor: colors.blue, borderRadius: 10, padding: 13, alignItems: "center", opacity: uploading ? 0.6 : 1 }}>
-          {uploading ? <ActivityIndicator color="#fff" /> :
-            <Text style={{ color: "#fff", fontWeight: "700" }}>Subir ECG</Text>}
-        </TouchableOpacity>
+        <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 14 }}>
+          Colócalo sobre una superficie plana, con buena luz y sin reflejos. Después podrás
+          recortar la imagen para que se vea todo el trazado.</Text>
+
+        {uploading ? (
+          <View style={{ backgroundColor: colors.blue, borderRadius: 10, padding: 13, alignItems: "center", opacity: 0.6 }}>
+            <ActivityIndicator color="#fff" />
+          </View>
+        ) : (
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <TouchableOpacity testID="upload-camera" onPress={() => upload("camara")}
+              style={{ flex: 1, backgroundColor: colors.blue, borderRadius: 10, padding: 13, alignItems: "center" }}>
+              <Text style={{ color: "#fff", fontWeight: "700" }}>Tomar foto</Text>
+            </TouchableOpacity>
+            <TouchableOpacity testID="upload-btn" onPress={() => upload("galeria")}
+              style={{ flex: 1, backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 10, padding: 13, alignItems: "center" }}>
+              <Text style={{ color: "#fff", fontWeight: "700" }}>Elegir de galería</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
 
       {/* Último estudio */}
