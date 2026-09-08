@@ -33,7 +33,7 @@ persistente, así que la identidad de pacientes reales no debe entrar al sistema
 | IA (`ai/`) | Pipeline completo, 84 pruebas verdes | 🟢 imagen Docker corregida y verificada; modelo versionado |
 | Backend (`web/backend`) | Node/Express/TS (**decisión definitiva**), 27 pruebas + 3 BDD verdes | 🟢 imágenes, PostgreSQL y configuración segura verificados |
 | Frontend (`web/frontend`) | Login, panel, pacientes, expediente, estudio/HITL | 🔴 falta UI de recetas y firma (en alcance de pruebas) |
-| Móvil | Prototipo Expo; scaffold Kotlin vacío | 🔴 en alcance; falta definir distribución |
+| Móvil | Expo con 6 pantallas y 6 pruebas verdes; Kotlin vacío | 🟡 funciona, pero no es distribuible ni persiste la sesión (§4b) |
 | Infraestructura | Dockerfiles listos; **sin IaC y sin pasos de deploy** | 🔴 |
 | Seguridad | Modelo definido y documentado; **no implementado** | 🔴 |
 
@@ -177,6 +177,50 @@ interfaz. Los diseños sí existen (`06-receta.svg`, `07-firma-modal.svg`, y sus
 | P1-8 | **R-05 sin cerrar** | El modelo **no se ha validado con fotos reales de celular**. Las métricas (CV 0.949 / holdout 0.978) provienen de un dataset "limpio". Si en las pruebas se suben fotos de móvil, el rendimiento puede caer y hay que interpretarlo con esa advertencia, no como un fallo del despliegue. |
 | P1-9 | **Sin observabilidad** | No hay Application Insights ni logging estructurado. Si algo falla en pruebas, no habrá trazas para diagnosticar. |
 | P1-10 | **Sin respaldos ni política de retención** | Nada definido para los datos de prueba. |
+
+---
+
+## 4b. Módulo móvil — auditoría (2026-09-08)
+
+Revisión del estado real de `mobile/` frente a lo que exige el despliegue de pruebas, ahora que la
+app entra en el alcance (decisión 4).
+
+### Lo que ya funciona
+
+La app en Expo está más avanzada de lo que sugería el semáforo. Tiene seis pantallas —acceso,
+inicio, estudios, detalle de estudio, recetas y perfil— con navegación por pestañas, un cliente de
+API completo y la subida de imágenes desde la galería. El `typecheck` pasa limpio, las 6 pruebas
+(Jest) están en verde y el job `mobile` corre en cada Pull Request.
+
+El scaffold de Kotlin (`mobile/app/`) sigue siendo la plantilla de Android Studio: 6 archivos, todos
+generados, sin código del proyecto.
+
+### Bloqueantes para que los evaluadores puedan usarla
+
+| # | Pendiente | Por qué bloquea |
+|---|---|---|
+| **P0-M1** | **No hay build distribuible.** `app.json` no declara `android.package` ni versión de aplicación, y no hay configuración de EAS. | Sin esto no se genera un APK ni un enlace estable de Expo Go. Los evaluadores no pueden instalarla. |
+| **P0-M2** | **La app apunta a `localhost` / `10.0.2.2`.** El valor por defecto sirve para el emulador de Android, no para un teléfono real. | En un dispositivo físico no encuentra el backend. Hay que fijar `EXPO_PUBLIC_API_URL` al backend desplegado; depende de P0-4. |
+| **P0-M3** | **La sesión no persiste.** El token vive en una variable de módulo (`let token`). | Al cerrar o recargar la app el evaluador vuelve al login y pierde el hilo de la prueba. Falta guardarlo en SecureStore. |
+
+### Importantes durante las pruebas
+
+| # | Pendiente | Detalle |
+|---|---|---|
+| P1-M4 | **El paciente nunca ve su ECG** | `StudyDetailScreen` muestra clase, confianza y hallazgos, pero no la imagen del trazado. Además `image_url` ahora es una ruta relativa con token firmado, así que al añadir la imagen habrá que anteponer el host de la API. |
+| P1-M5 | **Sin cámara** | Sólo se abre la galería (`launchImageLibraryAsync`). Para cerrar el riesgo R-05 conviene que el paciente pueda tomar la foto en el momento. |
+| P1-M6 | **Pantallas diseñadas sin implementar** | Faltan registro (`02-registro`), detalle de receta (`07-receta-detalle`) y bienvenida (`25-inicio-bienvenida`). |
+| P1-M7 | **Estados de error, carga y vacío** | Hay 16 diseños de estados; la app resuelve pocos. |
+| P1-M8 | **Botón atrás de Android** | La navegación es un `useState` sin `BackHandler`: el botón físico cierra la app en lugar de volver. |
+| P1-M9 | **Kotlin sin decidir** | El scaffold está vacío. Hay que decidir si se presenta Expo o se migra, porque la documentación menciona ambos. |
+| P1-M10 | **Cobertura mínima** | 6 pruebas, ninguna sobre pantallas ni sobre el flujo de subida. |
+
+### Orden sugerido
+
+P0-M3 (persistir la sesión) es barato y mejora mucho la experiencia de prueba. P0-M2 se resuelve solo
+en cuanto exista la URL del backend desplegado. P0-M1 es el que tiene más incertidumbre: conviene
+decidir pronto la vía de distribución, porque un build de EAS puede tardar y depende de una cuenta
+de Expo.
 
 ---
 
