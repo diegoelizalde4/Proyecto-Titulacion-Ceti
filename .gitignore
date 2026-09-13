@@ -29,6 +29,11 @@ ai/**/visualizations/
 !ai/samples/**
 # Imagen del estudio de ejemplo que va dentro de la imagen Docker del backend
 !web/backend/samples/**
+# Imágenes del pipeline de IA que la web muestra en "¿Cómo se obtiene la señal?"
+!web/frontend/public/pipeline/**
+# Logo, mascota e íconos de la app
+!shared/brand/**
+!mobile/expo-app/assets/**
 # Excepción: imágenes del pipeline usadas por el documento técnico. Su fuente
 # (tesina/Recursos/pipeline/) no está versionada, así que no son regenerables
 # con docs/proyecto-doc/make_assets.py. El resto de assets/png/ SÍ se regenera.

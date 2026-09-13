@@ -6,6 +6,8 @@ import { Dashboard } from "./pages/Dashboard";
 import { Patients } from "./pages/Patients";
 import { Record } from "./pages/Record";
 import { Study } from "./pages/Study";
+import { Calendar } from "./pages/Calendar";
+import { Profile } from "./pages/Profile";
 import type { ReactNode } from "react";
 
 function Protected({ children }: { children: ReactNode }) {
@@ -23,6 +25,8 @@ export function App() {
       <Route path="/pacientes" element={<Protected><Patients /></Protected>} />
       <Route path="/pacientes/:id" element={<Protected><Record /></Protected>} />
       <Route path="/estudios/:id" element={<Protected><Study /></Protected>} />
+      <Route path="/calendario" element={<Protected><Calendar /></Protected>} />
+      <Route path="/perfil" element={<Protected><Profile /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

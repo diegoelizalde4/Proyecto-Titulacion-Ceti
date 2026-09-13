@@ -10,7 +10,9 @@ export function setToken(t: string | null) {
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public errors: Record<string, string[]> = {}) {
+    super(message);
+  }
 }
 
 async function req<T>(method: string, path: string, body?: unknown, isForm = false): Promise<T> {
@@ -24,8 +26,14 @@ async function req<T>(method: string, path: string, body?: unknown, isForm = fal
   const res = await fetch(`/api${path}`, { method, headers, body: payload });
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, (data as any).message ?? "Error de red");
+  if (!res.ok) throw new ApiError(res.status, (data as any).message ?? "Error de red", (data as any).errors);
   return data as T;
+}
+
+function form(fields: Record<string, string | Blob | undefined>): FormData {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(fields)) if (v !== undefined) fd.append(k, v);
+  return fd;
 }
 
 export const api = {
@@ -46,4 +54,25 @@ export const api = {
   createPrescription: (body: any) => req<any>("POST", "/prescriptions", body),
   signPrescription: (id: string, signature_password: string) =>
     req<any>("POST", `/prescriptions/${id}/sign`, { signature_password }),
+  prescriptions: (patientId: string) => req<any[]>("GET", `/patients/${patientId}/prescriptions`),
+
+  // Datos y expediente del paciente
+  updatePatient: (id: string, body: any) => req<any>("PUT", `/patients/${id}`, body),
+  notes: (patientId: string) => req<any[]>("GET", `/patients/${patientId}/notes`),
+  addNote: (patientId: string, body: string) => req<any>("POST", `/patients/${patientId}/notes`, { body }),
+  files: (patientId: string) => req<any[]>("GET", `/patients/${patientId}/files`),
+  uploadFile: (patientId: string, file: File, description?: string) =>
+    req<any>("POST", `/patients/${patientId}/files`, form({ file, description: description || undefined }), true),
+
+  // Perfil del médico
+  doctorProfile: () => req<any>("GET", "/doctor/profile"),
+  updateDoctorProfile: (body: any) => req<any>("PUT", "/doctor/profile", body),
+  uploadDoctorPhoto: (photo: File) => req<any>("POST", "/doctor/profile/photo", form({ photo }), true),
+
+  // Horario y citas
+  schedule: () => req<any>("GET", "/doctor/schedule"),
+  saveSchedule: (body: any) => req<any>("PUT", "/doctor/schedule", body),
+  appointments: (from: string, to: string) => req<any[]>("GET", `/appointments?from=${from}&to=${to}`),
+  createAppointment: (body: any) => req<any>("POST", "/appointments", body),
+  cancelAppointment: (id: string) => req<any>("POST", `/appointments/${id}/cancel`),
 };

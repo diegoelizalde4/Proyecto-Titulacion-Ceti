@@ -52,4 +52,55 @@ a { color: var(--blue); text-decoration: none; }
 .alert { padding: 12px 14px; border-radius: 10px; font-size: 14px; }
 .alert-error { background: var(--red-soft); color: var(--red); }
 .muted { color: var(--text-2); }
+.small { font-size: 13px; }
 h1, h2, h3 { color: var(--navy); }
+
+.alert-success { background: var(--green-soft); color: var(--green); }
+.field-error { color: var(--red); font-size: 12px; margin-top: 4px; }
+textarea.input { resize: vertical; min-height: 96px; }
+
+/* Pestañas del expediente */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid #E1E7F0; margin: 18px 0; }
+.tab {
+  background: none; border: none; padding: 10px 16px; font: 600 14px var(--font);
+  color: var(--text-2); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+.list-row { border-top: 1px solid #EEF2F8; padding: 12px 0; }
+.chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: var(--blue-soft); color: var(--blue); }
+.chip-green { background: var(--green-soft); color: var(--green); }
+.chip-amber { background: var(--amber-soft); color: #B7791F; }
+.chip-muted { background: #EEF2F8; color: var(--text-2); }
+
+.avatar {
+  width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--blue-soft);
+  color: var(--blue); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;
+}
+
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(20, 35, 58, 0.45); z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+}
+.modal { width: min(440px, 92vw); }
+
+/* Galería de ECG del expediente */
+.ecg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.ecg-thumb { border: 1px solid #E4EAF2; border-radius: 10px; overflow: hidden; color: var(--navy); background: #fff; }
+.ecg-thumb img { width: 100%; height: 130px; object-fit: cover; display: block; background: #F0F3F8; }
+
+/* Calendario semanal */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.day { background: #F7F9FC; border-radius: 10px; padding: 8px; min-height: 280px; }
+.day.today { outline: 2px solid var(--blue-soft); background: #F1F6FF; }
+.appt { background: #fff; border-left: 3px solid var(--blue); border-radius: 8px; padding: 7px 8px;
+  margin-bottom: 6px; font-size: 12px; box-shadow: var(--shadow); }
+.appt.cancelled { border-left-color: var(--muted); opacity: 0.6; text-decoration: line-through; }
+
+/* Pasos del pipeline de la señal */
+.pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.pipeline figure { margin: 0; border: 1px solid #E4EAF2; border-radius: 10px; overflow: hidden; background: #fff; }
+.pipeline img { width: 100%; height: 180px; object-fit: contain; background: #F7F9FC; display: block; }
+.pipeline figcaption { padding: 10px 12px; font-size: 13px; line-height: 1.5; }

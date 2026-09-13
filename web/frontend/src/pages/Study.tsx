@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { ClassBadge } from "../components/ClassBadge";
 import { SignalChart } from "../components/SignalChart";
@@ -15,6 +15,7 @@ export function Study() {
   const [correctTo, setCorrectTo] = useState("Normal");
   const [imgSize, setImgSize] = useState<{ w: number; h: number } | null>(null);
   const [activeAnomaly, setActiveAnomaly] = useState(0);
+  const [imageMissing, setImageMissing] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
 
   function load() { api.study(id!).then(setStudy).catch(() => setError("No se pudo cargar el estudio.")); }
@@ -36,7 +37,13 @@ export function Study() {
 
   return (
     <div>
-      <h1>Estudio de ECG</h1>
+      <Link to={`/pacientes/${study.patient_id}`} className="muted">← Expediente del paciente</Link>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
+        <h1>Estudio de ECG</h1>
+        <Link className="btn btn-primary" to={`/pacientes/${study.patient_id}?tab=recetas&study=${study.id}`}>
+          Crear receta
+        </Link>
+      </div>
       <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 16 }}>
         {/* Imagen del ECG con overlay de anomalías */}
         <div className="card">
@@ -45,7 +52,7 @@ export function Study() {
             <img ref={imgRef} src={study.image_url} alt="ECG"
               style={{ width: "100%", borderRadius: 8, background: "#f0f0f0" }}
               onLoad={(e) => { const t = e.currentTarget; setImgSize({ w: t.naturalWidth, h: t.naturalHeight }); }}
-              onError={(e) => ((e.target as HTMLImageElement).style.opacity = "0.3")} />
+              onError={(e) => { (e.target as HTMLImageElement).style.opacity = "0.3"; setImageMissing(true); }} />
             {/* Cuadros que marcan DÓNDE está la anomalía */}
             {imgSize && anomalies.map((a, i) => a.bbox && (
               <div key={i}
@@ -67,6 +74,8 @@ export function Study() {
               </div>
             ))}
           </div>
+          {imageMissing && <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+            La foto ya no está disponible: las imágenes de ECG se conservan 90 días. El resultado sigue en el expediente.</p>}
           {hasFindings && <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
             Los recuadros señalan la derivación y la región donde la señal se aleja de lo normal.</p>}
         </div>
@@ -126,6 +135,48 @@ export function Study() {
       {pred && (
         <AnalysisPanel pred={pred} anomalies={anomalies} active={activeAnomaly} setActive={setActiveAnomaly} />
       )}
+
+      <SignalPipeline />
+    </div>
+  );
+}
+
+// Pasos reales del pipeline, con capturas del propio procesamiento (ai/).
+const PIPELINE_STEPS = [
+  { img: "/pipeline/input.jpg", title: "1. Foto del ECG impreso",
+    text: "Se parte de la fotografía o el escaneo del electrocardiograma de 12 derivaciones en papel (25 mm/s, 10 mm/mV)." },
+  { img: "/pipeline/capas.jpg", title: "2. Estructura de la hoja",
+    text: "Se detectan el cuadriculado, la línea base de cada fila y las divisiones entre filas y columnas para ubicar cada derivación." },
+  { img: "/pipeline/mi-overlay.jpg", title: "3. Derivaciones y pulso patrón",
+    text: "Cada una de las 13 derivaciones (12 más la tira de ritmo) queda recortada por separado y se localiza su pulso de calibración." },
+  { img: "/pipeline/calibracion.jpg", title: "4. Calibración física",
+    text: "El pulso patrón mide 1 mV × 200 ms. Con él se calcula cuántos píxeles equivalen a un milivoltio y a un milisegundo." },
+];
+
+function SignalPipeline() {
+  return (
+    <div className="card" style={{ marginTop: 16 }}>
+      <h3 style={{ marginTop: 0 }}>¿Cómo se obtiene la señal?</h3>
+      <p className="muted small" style={{ marginTop: -6 }}>
+        La IA no «mira» la foto como una imagen: primero la convierte en señales eléctricas medidas en milivoltios y
+        segundos, igual que las registró el electrocardiógrafo. Las gráficas de <b>Señales obtenidas</b> de este estudio
+        son el resultado del paso 5.
+      </p>
+      <div className="pipeline">
+        {PIPELINE_STEPS.map((s) => (
+          <figure key={s.img}>
+            <a href={s.img} target="_blank" rel="noreferrer"><img src={s.img} alt={s.title} loading="lazy" /></a>
+            <figcaption><b>{s.title}</b><br />{s.text}</figcaption>
+          </figure>
+        ))}
+        <figure>
+          <div style={{ height: 180, display: "flex", alignItems: "center", justifyContent: "center",
+            background: "#F7F9FC", color: "var(--blue)", fontSize: 44, fontWeight: 800 }}>mV · s</div>
+          <figcaption><b>5. Señal digital</b><br />
+            Cada derivación se convierte en 500 muestras de voltaje contra tiempo. Sobre esa señal se miden los rasgos
+            clínicos (frecuencia, QRS, desnivel ST…) que usa el modelo.</figcaption>
+        </figure>
+      </div>
     </div>
   );
 }

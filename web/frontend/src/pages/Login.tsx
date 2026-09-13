@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
+import { Logo, Mascot } from "../components/Logo";
 
 export function Login() {
   const { login } = useAuth();
@@ -25,11 +26,16 @@ export function Login() {
     <div style={{ display: "flex", minHeight: "100vh" }}>
       <div style={{ flex: 1, background: "var(--navy)", color: "#fff", padding: 56,
         display: "flex", flexDirection: "column", justifyContent: "center" }}>
-        <div style={{ fontWeight: 800, fontSize: 28 }}>❤ CardioDetect</div>
-        <h1 style={{ color: "#fff", fontSize: 34, marginTop: 24, lineHeight: 1.2 }}>
-          Panel clínico<br />para especialistas</h1>
-        <p style={{ color: "#9AA8BC", maxWidth: 380 }}>
-          Prediagnóstico de ECG asistido por IA bajo revisión médica (Human-in-the-Loop).</p>
+        <Logo size={40} light />
+        <div style={{ display: "flex", alignItems: "center", gap: 28, marginTop: 24, flexWrap: "wrap" }}>
+          <div>
+            <h1 style={{ color: "#fff", fontSize: 34, lineHeight: 1.2 }}>
+              Panel clínico<br />para especialistas</h1>
+            <p style={{ color: "#9AA8BC", maxWidth: 380 }}>
+              Prediagnóstico de ECG asistido por IA bajo revisión médica (Human-in-the-Loop).</p>
+          </div>
+          <Mascot size={170} />
+        </div>
       </div>
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
         <form className="card" style={{ width: 380 }} onSubmit={submit}>
