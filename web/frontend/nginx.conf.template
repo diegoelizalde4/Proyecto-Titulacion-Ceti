@@ -1,0 +1,31 @@
+server {
+  listen 80;
+  server_name _;
+  root /usr/share/nginx/html;
+  index index.html;
+
+  # Fotos de ECG: el backend acepta hasta 15 MB (multer); el default de nginx es 1 MB.
+  client_max_body_size 15m;
+
+  # SPA: cualquier ruta desconocida sirve index.html (React Router).
+  location / {
+    try_files $uri $uri/ /index.html;
+  }
+
+  # Proxy al backend. ${BACKEND_URL} lo sustituye la imagen oficial de nginx al
+  # arrancar: http://backend:4000 en docker-compose, https://<fqdn> en Azure.
+  # No se fuerza la cabecera Host: nginx envia la del upstream, que es la que
+  # Azure Container Apps usa para enrutar al backend. HTTP/1.1 es obligatorio:
+  # con el HTTP/1.0 por defecto de nginx el ingress responde 426 Upgrade Required.
+  location /api/ {
+    proxy_pass ${BACKEND_URL}/api/;
+    proxy_http_version 1.1;
+    proxy_ssl_server_name on;
+    proxy_read_timeout 120s;   # la inferencia de la IA puede tardar
+  }
+  location /samples/ {
+    proxy_pass ${BACKEND_URL}/samples/;
+    proxy_http_version 1.1;
+    proxy_ssl_server_name on;
+  }
+}

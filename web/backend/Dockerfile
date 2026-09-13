@@ -13,6 +13,11 @@ ENV NODE_ENV=production
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
+# Imagen del estudio de ejemplo sembrado en memoria (store/memory.ts). En local se
+# sirve desde ai/samples, carpeta que este contexto de build no alcanza.
+# docker-compose la sobreescribe montando ai/samples en /samples.
+COPY samples ./samples
+ENV SAMPLES_DIR=/app/samples
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
   CMD node -e "fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

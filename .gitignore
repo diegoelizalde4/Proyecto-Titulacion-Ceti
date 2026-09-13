@@ -27,6 +27,8 @@ ai/**/visualizations/
 *.png
 # Excepción: conservar imágenes de muestra pequeñas para pruebas
 !ai/samples/**
+# Imagen del estudio de ejemplo que va dentro de la imagen Docker del backend
+!web/backend/samples/**
 
 # ── CSVs generados por el pipeline (regenerables) ──
 ai/outputs/**/*.csv

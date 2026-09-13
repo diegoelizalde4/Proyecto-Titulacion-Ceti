@@ -26,6 +26,7 @@ USO:
   python build_features.py
   python build_features.py --signals outputs/dataset_v3/ecg_dataset_physical.csv \
                            --output-dir outputs/model --limit 20   # debug
+  python build_features.py --baseline-from outputs/model/features.csv  # solo baseline.json
 
 DEPENDENCIAS: numpy, pandas, scipy, neurokit2
 """
@@ -286,10 +287,16 @@ def build(signals_csv: Path, out_dir: Path, limit: int | None) -> None:
     n_feat = len(cols) - 2
     print(f"[3/4] Guardado {feat_path}  ->  {len(feat_df)} filas x {n_feat} features")
 
-    # baseline.json: media/desv por feature de la clase Normal
+    write_baseline(feat_df, out_dir)
+    print(f"\nListo en {time.time()-t0:.0f}s. "
+          f"Distribucion de clases:\n{feat_df['label'].value_counts().to_string()}")
+
+
+def write_baseline(feat_df: pd.DataFrame, out_dir: Path) -> Path:
+    """baseline.json: media/desv por feature de la clase Normal."""
     print("[4/4] Calculando baseline (clase Normal) -> baseline.json")
     normal = feat_df[feat_df["label"] == "Normal"]
-    feat_cols = [c for c in cols if c not in ("image", "label")]
+    feat_cols = [c for c in feat_df.columns if c not in ("image", "label")]
     if len(normal) == 0:
         print("      AVISO: no hay filas 'Normal'; baseline vacio.")
         baseline = {}
@@ -303,12 +310,12 @@ def build(signals_csv: Path, out_dir: Path, limit: int | None) -> None:
                 for c in feat_cols
             },
         }
+    out_dir.mkdir(parents=True, exist_ok=True)
     base_path = out_dir / "baseline.json"
     base_path.write_text(json.dumps(baseline, indent=2, ensure_ascii=False),
                          encoding="utf-8")
     print(f"      Guardado {base_path}")
-    print(f"\nListo en {time.time()-t0:.0f}s. "
-          f"Distribucion de clases:\n{feat_df['label'].value_counts().to_string()}")
+    return base_path
 
 
 def main() -> None:
@@ -320,7 +327,15 @@ def main() -> None:
                     help="Carpeta de salida (features.csv, baseline.json).")
     ap.add_argument("--limit", type=int, default=None,
                     help="Procesar solo N imagenes (debug).")
+    ap.add_argument("--baseline-from", type=Path, default=None,
+                    help="Solo genera baseline.json desde un features.csv existente, "
+                         "sin extraer senales (lo usa el Dockerfile de la IA).")
     args = ap.parse_args()
+    if args.baseline_from:
+        if not args.baseline_from.exists():
+            sys.exit(f"ERROR: no existe {args.baseline_from}")
+        write_baseline(pd.read_csv(args.baseline_from), args.output_dir)
+        return
     if not args.signals.exists():
         sys.exit(f"ERROR: no existe {args.signals}")
     if not HAVE_NK:

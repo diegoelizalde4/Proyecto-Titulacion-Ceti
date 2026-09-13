@@ -1,0 +1,7 @@
+# Contexto de build de la IA: solo codigo, dependencias y la matriz de features
+# (el modelo se entrena dentro del build). Sin esta lista blanca se subirian
+# .venv (~1.6 GB) y data/ (~3.1 GB) a Docker / Azure Container Registry.
+*
+!*.py
+!requirements.txt
+!outputs/model/features.csv

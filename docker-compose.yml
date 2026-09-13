@@ -29,10 +29,9 @@ services:
     build: ./ai
     image: cardiodetect/ia:dev
     environment:
-      SERVICE_KEY: ${IA_SERVICE_KEY:-dev-service-key}
-      MODEL_PATH: /app/models/model.onnx
+      ECG_SERVICE_KEY: ${IA_SERVICE_KEY:-dev-service-key}
     ports:
-      - "8001:8001"
+      - "8001:8000"   # serve.py escucha en 8000; .env.example usa localhost:8001
     profiles: ["ia"]   # arranca con: docker compose --profile ia up
 
   # backend:
