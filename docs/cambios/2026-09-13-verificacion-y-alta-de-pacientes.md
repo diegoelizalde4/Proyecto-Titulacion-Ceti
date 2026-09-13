@@ -139,6 +139,9 @@ mitad de una prueba. Las demás pruebas del backend parten de una sesión firmad
 un código TOTP no se puede reutilizar dentro de su periodo. En el navegador revisamos la página de
 alta, la ficha del paciente con su cuenta pendiente y el visor de imágenes.
 
+Después de instalar el APK nuevo, Diego escaneó un electrocardiograma con la app en su Galaxy M35 y la
+subida funcionó. Con eso quedó confirmado en el teléfono el arreglo de la sección 1.
+
 ## 7. Despliegue
 
 El mismo 13 de septiembre construimos las imágenes `cardio-back:v3` y `cardio-front:v4` y las
@@ -154,7 +157,8 @@ respondió 401, igual que el alta de paciente sin sesión. La web publicada ya i
 La verificación del script no completa el segundo paso con ninguna cuenta real: si lo hiciera, el
 autenticador del médico quedaría ligado a un secreto que sólo conoce el script. Comprueba que la
 contraseña sola ya no abre sesión y que las rutas nuevas responden. La prueba de punta a punta
-(`infra/azure/e2e-v2.ps1`) ahora pide el código del autenticador del médico como parámetro.
+(`infra/azure/e2e-v2.ps1`) ahora pide el código del autenticador del médico como parámetro. Diego
+decidió dejar esa prueba para más adelante, cuando configure su autenticador.
 
 ## 8. Pendientes
 

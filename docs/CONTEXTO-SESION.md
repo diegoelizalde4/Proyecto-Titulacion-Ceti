@@ -10,7 +10,10 @@
 ## 1. Dónde estamos
 
 El sistema está **desplegado y funcionando en Azure**, y la app móvil está instalada en el teléfono de
-Diego (Galaxy M35, Android 16). Todo lo pedido en la última ronda está implementado y verificado:
+Diego (Galaxy M35, Android 16). Hubo dos rondas de pedidos, la del 2026-09-12 y la del 2026-09-13.
+Las dos están implementadas, desplegadas y subidas a `origin/master`.
+
+### Ronda 2026-09-12
 
 | Pedido | Dónde quedó |
 |---|---|
@@ -28,11 +31,13 @@ Diego (Galaxy M35, Android 16). Todo lo pedido en la última ronda está impleme
 | Solicitar cita desde la app con autorización automática | Pestaña **Citas**: sólo huecos libres; la cita se confirma al momento |
 | Editar información del doctor, foto, correo, teléfono, emergencia | Menú **Mi perfil** · `GET/PUT /api/doctor/profile`, `POST /api/doctor/profile/photo` |
 
-### Ronda 2026-09-13 (commit `f4325b8`, desplegada en Azure el mismo día)
+### Ronda 2026-09-13 (código `f4325b8`, documentación `860a194`; desplegada y subida a GitHub el mismo día)
+
+Detalle en [`cambios/2026-09-13-verificacion-y-alta-de-pacientes.md`](cambios/2026-09-13-verificacion-y-alta-de-pacientes.md).
 
 | Pedido | Dónde quedó |
 |---|---|
-| Error crítico al subir el ECG escaneado ("Unsupported FormDataPart implementation") | Causa: desde el SDK 52 el `fetch` global es `expo/fetch`, que no acepta las partes `{uri,name,type}` de React Native. `mobile/expo-app/src/api.ts` → `postForm` usa `XMLHttpRequest` (el de RN) para multipart |
+| Error crítico al subir el ECG escaneado ("Unsupported FormDataPart implementation") | Causa: desde el SDK 52 el `fetch` global es `expo/fetch`, que no acepta las partes `{uri,name,type}` de React Native. `mobile/expo-app/src/api.ts` → `postForm` usa `XMLHttpRequest` (el de RN) para multipart. **Diego lo verificó en su teléfono el 2026-09-13: escanear y subir funciona** |
 | Verificación en dos pasos del médico (Google Authenticator) | Web: `pages/Login.tsx` (QR + clave la primera vez, código en cada acceso). Backend: `auth/totp.ts` (RFC 6238 sin dependencias), `routes/auth.ts` (`/auth/mfa/verify`) |
 | App móvil: segundo factor sólo en teléfono nuevo | Tras el código, el servidor entrega un `device_token` (se guarda su SHA-256 en `trusted_devices`); el teléfono lo guarda en SecureStore (`src/deviceTrust.ts`) |
 | Visor de las imágenes de "¿Cómo se obtiene la señal?" dentro de la página | `components/ImageViewer.tsx` (botón ×, Esc o clic fuera) |
@@ -52,9 +57,9 @@ tiene 1 réplica). El código de activación existe para que nadie active la cue
    el alta de paciente sin sesión responde 401; la web publicada ya muestra «Nuevo paciente».
 3. **Diego** configura Google Authenticator en su siguiente acceso a la web (QR en pantalla). **María**
    (paciente de prueba) lo configura en su siguiente acceso desde la app.
-4. La prueba de punta a punta con sesión (`e2e-v2.ps1 -CodigoMedico …`) queda para después de que Diego
-   configure su autenticador: el agente no puede completar el segundo paso con la cuenta de Diego sin
-   quedarse con su secreto.
+4. La prueba de punta a punta con sesión (`e2e-v2.ps1 -CodigoMedico …`) necesita el código del autenticador
+   de Diego: el agente no puede completar el segundo paso con su cuenta sin quedarse con su secreto.
+   **Diego decidió posponerla** (2026-09-13); no insistir hasta que él la retome.
 5. APK nuevo compilado con `prebuild --clean` + `assembleRelease` (16 min, 31 MB) e instalado por USB en
    el Galaxy M35 el 2026-09-13 a las 10:38 (`mx.ceti.cardiodetect`, versionName 1.0.0, versionCode 1).
    Apunta al backend de Azure ya desplegado.
@@ -174,14 +179,31 @@ Pasos a mano para una versión nueva:
 
 **Móvil** (`mobile/expo-app`): `screens/AppointmentsScreen.tsx`, `upload.ts` (escáner ML Kit), `components/{Brand,Icon}.tsx`, `App.tsx` (barra), `screens/LoginScreen.tsx`.
 
+### Ronda 2026-09-13
+
+**Backend**
+- `auth/totp.ts` (TOTP RFC 6238 con `node:crypto`), `auth/secretBox.ts` (AES-256-GCM), `auth/jwt.ts` (tokens intermedios `mfa` y `activation`).
+- `services/mfa.ts` (sesión, dispositivos de confianza, QR, códigos de activación) y `services/attempts.ts` (bloqueo tras 5 fallos).
+- `routes/auth.ts`: `/auth/login` en dos pasos, `/auth/mfa/verify`, `/auth/activation/start` y `/complete`.
+- `routes/patients.ts`: `POST /patients` (ficha completa), `POST /patients/:id/activation-code`, `account_status` en el expediente.
+- `store/schema.sql`: columnas TOTP y de activación en `users`, ficha en `patients`, tabla `trusted_devices`.
+
+**Web:** `pages/Login.tsx` + `auth.tsx` (segundo paso con QR), `pages/NewPatient.tsx`, `pages/record/patientForm.tsx`, `pages/record/PatientData.tsx` (ficha y cuenta de la app), `components/ImageViewer.tsx`.
+
+**Móvil:** `src/api.ts` (`postForm` con XMLHttpRequest), `src/deviceTrust.ts` (SecureStore), `screens/SecondFactor.tsx`, `screens/ActivateScreen.tsx`, `screens/LoginScreen.tsx`.
+
 **Pruebas (todas en verde):** IA 84 · backend 53 + 3 BDD · frontend 8 · móvil 6 · PostgresStore contra PostgreSQL 16 real (16 comprobaciones) · prueba de punta a punta en Azure.
-Tras la ronda del 2026-09-13: backend 63 + 3 BDD · frontend 13 · móvil 10 · métodos nuevos de PostgresStore contra PostgreSQL 16 (27 comprobaciones). En Azure se verificó el despliegue sin sesión (§1); la prueba de punta a punta con sesión espera a que Diego configure su autenticador.
+Tras la ronda del 2026-09-13: backend 63 + 3 BDD · frontend 13 · móvil 10 · métodos nuevos de PostgresStore contra PostgreSQL 16 (27 comprobaciones). En Azure se verificó el despliegue sin sesión (§1). Diego verificó en su teléfono que escanear y subir el ECG funciona. La prueba de punta a punta con sesión la pospuso Diego.
 
 ---
 
 ## 7. Pendientes
 
-1. ~~Subir a GitHub los commits de esta sesión~~ — hecho el 2026-09-12 (`master` en GitHub al día). Baca y Roman deben hacer `git pull`.
+1. ~~Subir a GitHub los commits~~ — hecho el 2026-09-12 y otra vez el 2026-09-13 (`master` en GitHub al día).
+   Baca y Roman deben hacer `git pull` y después `npm install` en `web/backend` (se agregó `qrcode`) y en
+   `mobile/expo-app` (se agregó `expo-secure-store`).
+1b. **Prueba de punta a punta con sesión** (`infra/azure/e2e-v2.ps1 -CodigoMedico …`): pospuesta por Diego el
+   2026-09-13. Requiere que Diego configure antes su Google Authenticator en la web.
 2. **Datos de verificación en Azure:** el expediente de *María López Hernández* tiene una nota, un PDF y un ECG de prueba. Las notas no se pueden borrar desde la app (por diseño).
 3. **`docs/api/openapi.yaml`** (0.2.0) documenta el segundo paso del login, la activación y el alta de
    pacientes. Siguen sin documentar notas, archivos, perfil, horario y citas (sección 6).
@@ -191,6 +213,8 @@ Tras la ronda del 2026-09-13: backend 63 + 3 BDD · frontend 13 · móvil 10 · 
    Falta una pantalla para restablecer un autenticador perdido (hoy es SQL, en ese mismo apartado),
    la firma de recetas con TOTP y la verificación de cédula.
 6. **Móvil:** la sesión no persiste al cerrar la app (P0-M3); el paciente no ve la foto de su ECG (P1-M4).
+6b. **Correo del paciente:** si el médico cambia el correo de un paciente con cuenta activa, cambia el dato del
+   expediente pero no el correo con el que el paciente entra a la app.
 7. **IA en Azure** corre `cardio-ia:v1` (modelo entrenado en el build, mismas métricas). El `ai/Dockerfile` actual usa el modelo versionado; redesplegar la IA es opcional.
 8. **Documentación pendiente** del equipo en [`Agregar.txt`](../Agregar.txt) (escalamiento 7PM-7AM, SLA, Docker, fuentes APA, manuales).
 9. `web/backend/data/` y `FALTANTES.txt` están sin versionar (datos locales y la lista de pedidos de Diego, ya atendida).

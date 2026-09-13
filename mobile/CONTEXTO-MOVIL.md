@@ -44,7 +44,8 @@ Job **mobile** en `.github/workflows/ci.yml` (npm ci → typecheck → jest). In
 Detalle completo en [`../docs/cambios/2026-09-13-verificacion-y-alta-de-pacientes.md`](../docs/cambios/2026-09-13-verificacion-y-alta-de-pacientes.md).
 - **Subida del ECG:** `src/api.ts` → `postForm` usa `XMLHttpRequest`. El `fetch` global de Expo SDK 57
   (`expo/fetch`) rechaza las partes `{uri,name,type}` con «Unsupported FormDataPart implementation».
-  No volver a subir archivos con `fetch` en nativo.
+  No volver a subir archivos con `fetch` en nativo. Diego lo verificó en su Galaxy M35 el 2026-09-13.
+- **APK instalado** el 2026-09-13 (31 MB, `prebuild --clean` por `expo-secure-store`); apunta al backend de Azure.
 - **Login:** `screens/LoginScreen.tsx` pide el código del autenticador sólo en un teléfono nuevo. El
   token del teléfono se guarda en SecureStore (`src/deviceTrust.ts`, módulo nativo `expo-secure-store`:
   exige `prebuild`). Piezas compartidas en `screens/SecondFactor.tsx` (abre `otpauth://` en Google
