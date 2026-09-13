@@ -1,6 +1,7 @@
 # Contexto de sesión — App Móvil (CardioDetect)
 
-> **Propósito:** handoff del prototipo móvil (paciente). Última actualización: **2026-07-03**.
+> **Propósito:** handoff del prototipo móvil (paciente). Última actualización: **2026-09-13**.
+> Cómo compilar e instalar el APK: [`../docs/CONTEXTO-SESION.md`](../docs/CONTEXTO-SESION.md) §5.
 > Ver también: [`expo-app/README.md`](expo-app/README.md), [`../web/CONTEXTO-WEB.md`](../web/CONTEXTO-WEB.md).
 
 ## 0. Qué se construyó
@@ -39,9 +40,23 @@ Login del paciente en la app (web) → `POST /api/auth/login 200` + `GET /api/me
 ## 5. CI/CD
 Job **mobile** en `.github/workflows/ci.yml` (npm ci → typecheck → jest). Incluido en `needs` del deploy.
 
+## 5b. Acceso con segundo factor y activación de cuenta (2026-09-13)
+Detalle completo en [`../docs/cambios/2026-09-13-verificacion-y-alta-de-pacientes.md`](../docs/cambios/2026-09-13-verificacion-y-alta-de-pacientes.md).
+- **Subida del ECG:** `src/api.ts` → `postForm` usa `XMLHttpRequest`. El `fetch` global de Expo SDK 57
+  (`expo/fetch`) rechaza las partes `{uri,name,type}` con «Unsupported FormDataPart implementation».
+  No volver a subir archivos con `fetch` en nativo.
+- **Login:** `screens/LoginScreen.tsx` pide el código del autenticador sólo en un teléfono nuevo. El
+  token del teléfono se guarda en SecureStore (`src/deviceTrust.ts`, módulo nativo `expo-secure-store`:
+  exige `prebuild`). Piezas compartidas en `screens/SecondFactor.tsx` (abre `otpauth://` en Google
+  Authenticator; si no está instalado ofrece Play Store).
+- **Activar mi cuenta:** `screens/ActivateScreen.tsx` (código de activación → contraseña → autenticador)
+  para pacientes que dio de alta su médico.
+- **Pruebas:** `src/api.test.ts` cubre la subida con XHR y los cuerpos de login/verificación. **10 pass.**
+  Las pruebas de render con React 19 siguen sin ser estables, por eso las pantallas no tienen prueba propia.
+
 ## 6. Pendientes / siguientes pasos
-1. Registro de paciente (pantalla `02-registro`), estados error/carga/vacío de los diseños.
-2. Captura por **cámara** (además de galería) + recorte del documento (escáner).
+1. ~~Registro de paciente~~ (lo hace el médico en la web; el paciente activa su cuenta en la app).
+2. ~~Cámara y recorte~~ (escáner ML Kit, 2026-09-12).
 3. Notificaciones cuando el médico valida el estudio.
-4. Build nativo (EAS) para APK; y decisión final Kotlin vs Expo para producción.
-5. Cuando haya credenciales: desplegar backend en Azure y apuntar `EXPO_PUBLIC_API_URL`.
+4. La sesión no persiste al cerrar la app (sólo el token del teléfono de confianza).
+5. Pantalla para cambiar contraseña o restablecer el autenticador.

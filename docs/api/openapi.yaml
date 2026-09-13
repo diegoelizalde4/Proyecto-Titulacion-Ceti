@@ -1,12 +1,14 @@
 openapi: 3.0.3
 info:
   title: CardioDetect API
-  version: 0.1.0
+  version: 0.2.0
   description: >
-    Contrato de la API REST central (Laravel) de CardioDetect.
+    Contrato de la API REST central de CardioDetect (implementada en Node/Express, `web/backend`).
     Orquesta la comunicación entre la app móvil (paciente), la web (médico),
     la base de datos PostgreSQL y el microservicio de IA.
     **Congelado en Sprint 0** — los cambios se gestionan vía control de cambios del proyecto.
+    0.2.0 (2026-09-13): verificación en dos pasos, activación de cuentas y alta de pacientes
+    (ver docs/cambios/2026-09-13-verificacion-y-alta-de-pacientes.md).
   contact:
     name: Equipo CardioDetect
 servers:
@@ -29,7 +31,12 @@ paths:
   /auth/login:
     post:
       tags: [Auth]
-      summary: Inicia sesión (paciente o médico)
+      summary: Primer paso del acceso (correo y contraseña)
+      description: >
+        La contraseña sola no abre sesión. El médico siempre continúa en `/auth/mfa/verify`.
+        El paciente entra directo sólo si envía el `device_token` de un teléfono donde ya pasó el
+        segundo paso. Si el usuario todavía no tiene autenticador, la respuesta trae el secreto y el
+        QR para darlo de alta.
       security: []
       requestBody:
         required: true
@@ -41,14 +48,111 @@ paths:
               properties:
                 email: { type: string, format: email }
                 password: { type: string, format: password }
+                device_token: { type: string, description: Token del teléfono de confianza (sólo app móvil). }
+      responses:
+        '200':
+          description: Sesión iniciada o segundo paso pendiente
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/AuthTokens'
+                  - $ref: '#/components/schemas/MfaRequired'
+                  - $ref: '#/components/schemas/MfaSetupRequired'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /auth/mfa/verify:
+    post:
+      tags: [Auth]
+      summary: Segundo paso del acceso (código de la app autenticadora)
+      description: >
+        Si el `mfa_token` trae un secreto propuesto, el código confirma el alta del autenticador.
+        Un código aceptado no vuelve a servir. Tras 5 códigos incorrectos la cuenta queda bloqueada
+        15 minutos. Los pacientes reciben además `device_token`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mfa_token, code]
+              properties:
+                mfa_token: { type: string, description: Token intermedio de /auth/login (10 min). }
+                code: { type: string, pattern: '^\d{6}$', example: '287082' }
+                device_name: { type: string, maxLength: 80, example: samsung SM-M356B }
       responses:
         '200':
           description: Sesión iniciada
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/AuthTokens' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
+              schema: { $ref: '#/components/schemas/SessionWithDevice' }
+        '401': { description: Código incorrecto o ya usado, o mfa_token vencido }
+        '409': { description: El autenticador ya estaba configurado; hay que iniciar sesión de nuevo }
         '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyAttempts' }
+
+  /auth/activation/start:
+    post:
+      tags: [Auth]
+      summary: Activación de cuenta, paso 1 (correo y código de activación)
+      description: Para pacientes dados de alta por su médico. Devuelve el secreto del autenticador.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email: { type: string, format: email }
+                code: { type: string, example: GBWD-54AH, description: Se ignoran guiones, espacios y mayúsculas. }
+      responses:
+        '200':
+          description: Código válido
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/AuthenticatorSetup'
+                  - type: object
+                    properties:
+                      activation_token: { type: string, description: Vale 10 minutos. }
+                      full_name: { type: string }
+        '401': { description: Correo o código incorrectos, código vencido o cuenta ya activa }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyAttempts' }
+
+  /auth/activation/complete:
+    post:
+      tags: [Auth]
+      summary: Activación de cuenta, paso 2 (contraseña y autenticador)
+      description: Guarda contraseña y autenticador en una sola operación y marca el teléfono como de confianza.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activation_token, password, code]
+              properties:
+                activation_token: { type: string }
+                password: { type: string, format: password, minLength: 8, description: Al menos una letra y un número. }
+                code: { type: string, pattern: '^\d{6}$' }
+                device_name: { type: string, maxLength: 80 }
+      responses:
+        '200':
+          description: Cuenta activada y sesión iniciada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionWithDevice' }
+        '401': { description: Código del autenticador incorrecto o activation_token vencido }
+        '409': { description: La cuenta ya estaba activada }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyAttempts' }
 
   /auth/refresh:
     post:
@@ -114,6 +218,48 @@ paths:
                         type: array
                         items: { $ref: '#/components/schemas/Patient' }
         '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Pacientes]
+      summary: Alta de paciente por su médico
+      description: >
+        Asigna el número de expediente y crea la cuenta de la app pendiente de activar. La respuesta
+        trae el código de activación una sola vez; el servidor guarda sólo su hash.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewPatientInput' }
+      responses:
+        '201':
+          description: Paciente registrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PatientCreated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Ya existe una cuenta con ese correo }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /patients/{id}/activation-code:
+    post:
+      tags: [Pacientes]
+      summary: Genera un código de activación nuevo (invalida el anterior)
+      description: Si el paciente no tenía cuenta, la crea con el correo del expediente.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Código emitido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account_status: { type: string, enum: [pendiente] }
+                  activation_expires_at: { type: string, format: date-time }
+                  activation: { $ref: '#/components/schemas/ActivationCode' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: El paciente ya activó su cuenta, o el correo pertenece a otra cuenta }
+        '422': { description: El paciente no tiene correo registrado }
 
   /patients/{id}:
     get:
@@ -310,6 +456,11 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
+    TooManyAttempts:
+      description: Bloqueo de 15 minutos tras 5 códigos incorrectos
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
     EcgClass:
@@ -325,6 +476,75 @@ components:
         token_type: { type: string, example: Bearer }
         expires_in: { type: integer, example: 900 }
         user: { $ref: '#/components/schemas/User' }
+
+    SessionWithDevice:
+      allOf:
+        - $ref: '#/components/schemas/AuthTokens'
+        - type: object
+          properties:
+            device_token:
+              type: string
+              description: Sólo pacientes. La app lo guarda y lo envía en /auth/login para no repetir el código.
+
+    MfaRequired:
+      type: object
+      properties:
+        mfa_required: { type: boolean, enum: [true] }
+        mfa_token: { type: string }
+
+    AuthenticatorSetup:
+      type: object
+      properties:
+        secret: { type: string, example: JBSWY3DPEHPK3PXP, description: Secreto TOTP en Base32 (160 bits). }
+        otpauth_url: { type: string, example: 'otpauth://totp/CardioDetect:diego%40cardiodetect.local?secret=...&issuer=CardioDetect' }
+        qr_data_url: { type: string, description: PNG del QR como data URL. }
+
+    MfaSetupRequired:
+      allOf:
+        - $ref: '#/components/schemas/AuthenticatorSetup'
+        - type: object
+          properties:
+            mfa_setup_required: { type: boolean, enum: [true] }
+            mfa_token: { type: string }
+
+    ActivationCode:
+      type: object
+      properties:
+        code: { type: string, example: GBWD-54AH }
+        expires_at: { type: string, format: date-time }
+
+    NewPatientInput:
+      type: object
+      required: [full_name, sex, birth_date, email, phone]
+      properties:
+        full_name: { type: string, minLength: 3 }
+        sex: { type: string, enum: [M, F] }
+        birth_date: { type: string, format: date }
+        email: { type: string, format: email }
+        phone: { type: string, example: 33 1234 5678 }
+        curp: { type: string, nullable: true, example: MAXR710520MJLRMSA4 }
+        blood_type: { type: string, nullable: true, enum: [A+, A-, B+, B-, AB+, AB-, O+, O-] }
+        marital_status: { type: string, nullable: true, enum: [Soltero(a), Casado(a), Unión libre, Divorciado(a), Viudo(a)] }
+        occupation: { type: string, nullable: true }
+        address: { type: string, nullable: true }
+        emergency_contact_name: { type: string, nullable: true }
+        emergency_contact_relationship: { type: string, nullable: true }
+        emergency_contact_phone: { type: string, nullable: true }
+        weight_kg: { type: number, nullable: true, example: 68.5 }
+        height_cm: { type: integer, nullable: true, example: 160 }
+        background: { type: array, items: { type: string }, description: Antecedentes personales patológicos. }
+        family_history: { type: array, items: { type: string }, description: Antecedentes heredofamiliares. }
+        allergies: { type: array, items: { type: string } }
+        current_medications: { type: array, items: { type: string } }
+
+    PatientCreated:
+      allOf:
+        - $ref: '#/components/schemas/Patient'
+        - $ref: '#/components/schemas/NewPatientInput'
+        - type: object
+          properties:
+            account_status: { type: string, enum: [pendiente] }
+            activation: { $ref: '#/components/schemas/ActivationCode' }
 
     User:
       type: object
@@ -348,10 +568,14 @@ components:
     PatientRecord:
       allOf:
         - $ref: '#/components/schemas/Patient'
+        - $ref: '#/components/schemas/NewPatientInput'
         - type: object
           properties:
-            background: { type: array, items: { type: string } }
-            allergies: { type: array, items: { type: string } }
+            account_status:
+              type: string
+              enum: [sin_cuenta, pendiente, activa]
+              description: Estado de la cuenta de la app móvil del paciente.
+            activation_expires_at: { type: string, format: date-time, nullable: true }
             studies: { type: array, items: { $ref: '#/components/schemas/Study' } }
 
     Study:

@@ -18,6 +18,39 @@
 
 Hosting: **Microsoft Azure** (App Service, Container Apps, PostgreSQL Flexible Server, Blob Storage, Key Vault).
 
+## 0.1 Estado implementado (2026-09-13)
+
+El 13 de septiembre implementamos el segundo factor del inicio de sesión dentro del backend propio,
+sin Azure Entra External ID. El tenant de Entra no se había creado, y pasar a OIDC obligaba a rehacer
+el acceso en la web y en la app. El backend sigue emitiendo sus JWT, pero ya no los entrega con la
+contraseña sola. El detalle está en
+[`cambios/2026-09-13-verificacion-y-alta-de-pacientes.md`](cambios/2026-09-13-verificacion-y-alta-de-pacientes.md).
+
+| Control del modelo | Estado |
+|---|---|
+| MFA TOTP al iniciar sesión, médico | Implementado. Se pide en cada acceso a la web. |
+| MFA TOTP al iniciar sesión, paciente | Implementado con un ajuste pedido por Diego: sólo en un teléfono nuevo. El teléfono verificado queda de confianza (`trusted_devices`). |
+| Secreto TOTP cifrado | AES-256-GCM en la aplicación. La clave está en el secreto `mfa-key` de la Container App, todavía no en Key Vault. |
+| Ventana ±1 y anti-replay | Implementados (`users.totp_last_step`). |
+| Bloqueo por intentos | 5 códigos incorrectos bloquean 15 minutos (HTTP 429). El contador vive en memoria y sólo es válido con una réplica del backend. |
+| Bitácora | Se registran `login`, `login_failed`, `mfa_setup_started`, `mfa_enrolled`, `mfa_failed`, `activation_failed`, `account_activated`, `activation_code_issued` y `patient_created`. |
+| Alta de cuentas de paciente | El médico crea la cuenta; el paciente la activa con un código de un solo uso que vence en 7 días. |
+| TOTP de firma de recetas | Pendiente. La firma sigue con la contraseña de firma. |
+| Verificación de cédula y rol `admin` | Pendientes. |
+| Rate limiting del paso de contraseña | Pendiente. |
+
+**Restablecer un autenticador.** Todavía no hay pantalla para hacerlo. Si alguien pierde el
+teléfono, un administrador de la base borra el secreto y los teléfonos de confianza; en su siguiente
+acceso el usuario configura el autenticador de nuevo:
+
+```sql
+UPDATE users SET totp_secret = NULL, totp_last_step = NULL WHERE email = 'correo@ejemplo.mx';
+DELETE FROM trusted_devices WHERE user_id = (SELECT id FROM users WHERE email = 'correo@ejemplo.mx');
+```
+
+La clave `MFA_ENCRYPTION_KEY` no debe cambiar una vez desplegada: con otra clave los secretos
+guardados no se pueden descifrar y todos los usuarios tendrían que restablecer su autenticador.
+
 ---
 
 ## 1. Autenticación e identidad (login) — modelo híbrido
@@ -97,7 +130,9 @@ Segundo factor **dedicado y separado** del MFA de login (máxima separación de 
 
 ## 6. Cambios a gestionar en los contratos (control de cambios)
 
-> Pendiente de PR sobre cada contrato — **no aplicados todavía**.
+> Pendiente de PR sobre cada contrato — **no aplicados todavía**, salvo lo anotado en §0.1: el
+> 2026-09-13 se documentaron en `openapi.yaml` (versión 0.2.0) el segundo paso del login
+> (`/auth/mfa/verify`), la activación de cuentas y el alta de pacientes.
 
 **`docs/api/openapi.yaml`**
 - Sustituir `/auth/login`, `/auth/refresh` propios por el **flujo OIDC de Entra**

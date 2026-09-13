@@ -58,7 +58,8 @@ if (-not $ok) {
 $ok = $false
 for ($i = 0; $i -lt 40; $i++) {
   $html = curl.exe -s --max-time 15 "https://$front/"
-  $js = [regex]::Match($html, '/assets/index-[^"]+\.js').Value
+  # Mientras cambia la revisión la respuesta puede llegar vacía.
+  $js = if ($html) { [regex]::Match("$html", '/assets/index-[^"]+\.js').Value } else { "" }
   if ($js -and ((curl.exe -s --max-time 30 "https://$front$js") -match 'Nuevo paciente')) { $ok = $true; break }
   Start-Sleep 10
 }

@@ -1,7 +1,8 @@
 # Contexto de sesión — Plataforma Web (CardioDetect)
 
 > **Propósito:** handoff del componente web (backend + frontend) por si cortamos a media sesión.
-> Responsable: **Diego Elizalde** (construido como demo/referencia). Última actualización: **2026-07-02**.
+> Responsable: **Diego Elizalde** (construido como demo/referencia). Última actualización: **2026-09-13**.
+> El estado actual del despliegue está en [`../docs/CONTEXTO-SESION.md`](../docs/CONTEXTO-SESION.md).
 > Ver también: [`../ai/CONTEXTO-IA.md`](../ai/CONTEXTO-IA.md), [`README.md`](README.md),
 > [`../docs/api/openapi.yaml`](../docs/api/openapi.yaml).
 
@@ -60,9 +61,26 @@ La pantalla `Study.tsx` **localiza y explica** los hallazgos:
   campos por anomalía (`feature, value, normal_mean, normal_std, direction`). Aditivo al contrato.
   El backend (`iaClient.ts`, `types.ts`) los pasa; el estudio sembrado los trae sintéticos para la demo.
 
+## 4c. Verificación en dos pasos y alta de pacientes (2026-09-13)
+Detalle completo en [`../docs/cambios/2026-09-13-verificacion-y-alta-de-pacientes.md`](../docs/cambios/2026-09-13-verificacion-y-alta-de-pacientes.md).
+- **Login del médico:** contraseña y después código de Google Authenticator en cada acceso. La primera
+  vez `Login.tsx` muestra el QR y la clave. Backend: `auth/totp.ts`, `auth/secretBox.ts`,
+  `services/mfa.ts`, `services/attempts.ts`, `routes/auth.ts`.
+- **Nuevo paciente:** menú lateral → `pages/NewPatient.tsx` (`POST /api/patients`). Al terminar muestra
+  el código de activación de la app; se regenera en «Datos del paciente» (`pages/record/PatientData.tsx`).
+  Formulario compartido en `pages/record/patientForm.tsx`.
+- **Visor de imágenes** del pipeline dentro de la página: `components/ImageViewer.tsx`.
+- **Pruebas:** los helpers (`tests/helpers.ts`) firman la sesión directo; el flujo con TOTP está en
+  `tests/auth.test.ts` y `tests/altaPaciente.test.ts`.
+- **Preview local:** en Windows `tsx watch` se colgó sin salida; usar `web-backend-sinwatch` de
+  `.claude/launch.json`.
+- **Usuario especial:** en local, `diego@cardiodetect.local` configura su autenticador en el primer
+  acceso (el almacén en memoria lo olvida al reiniciar).
+
 ## 5. Pendientes / siguientes pasos
-1. **Desplegar en Azure** cuando lleguen credenciales (job `deploy` ya listo; completar `az containerapp up`).
-2. **PostgreSQL** en lugar del store en memoria (interfaz ya aislada en `store/memory.ts`).
-3. Completar pantallas faltantes de los diseños (receta/firma con más detalle, estados de error/carga/vacío).
-4. **Móvil (Kotlin)** — reutiliza el mismo contrato/cliente.
-5. Endurecer seguridad (rate limiting, Key Vault, refresh token store) antes de prod.
+1. ~~Desplegar en Azure~~ (hecho el 2026-09-12; ver `docs/CONTEXTO-SESION.md`).
+2. ~~PostgreSQL~~ (hecho: `store/postgres.ts`).
+3. Pantalla para restablecer el autenticador de un usuario (hoy se hace en la base, ver `docs/SEGURIDAD.md` §0.1).
+4. Firma de recetas con TOTP y verificación de cédula (modelo de `docs/SEGURIDAD.md`).
+5. Completar pantallas faltantes de los diseños (estados de error/carga/vacío).
+6. Endurecer seguridad (rate limiting del paso de contraseña, Key Vault, refresh token store).

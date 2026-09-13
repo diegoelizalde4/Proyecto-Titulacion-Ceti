@@ -1,6 +1,7 @@
 # Contexto para continuar — CardioDetect
 
-> Estado al **2026-09-12**. Léelo al empezar una sesión nueva.
+> Estado al **2026-09-13**. Léelo al empezar una sesión nueva.
+> Los cambios de cada ronda se describen en [`cambios/`](cambios/).
 > **Aquí no hay contraseñas:** están en `C:\Users\diego\.cardiodetect\` (fuera del repo, que es público).
 > `azure-secrets.env` guarda los secretos que usa Azure; `credenciales.txt`, los accesos en claro.
 
@@ -27,6 +28,37 @@ Diego (Galaxy M35, Android 16). Todo lo pedido en la última ronda está impleme
 | Solicitar cita desde la app con autorización automática | Pestaña **Citas**: sólo huecos libres; la cita se confirma al momento |
 | Editar información del doctor, foto, correo, teléfono, emergencia | Menú **Mi perfil** · `GET/PUT /api/doctor/profile`, `POST /api/doctor/profile/photo` |
 
+### Ronda 2026-09-13 (commit `f4325b8`, desplegada en Azure el mismo día)
+
+| Pedido | Dónde quedó |
+|---|---|
+| Error crítico al subir el ECG escaneado ("Unsupported FormDataPart implementation") | Causa: desde el SDK 52 el `fetch` global es `expo/fetch`, que no acepta las partes `{uri,name,type}` de React Native. `mobile/expo-app/src/api.ts` → `postForm` usa `XMLHttpRequest` (el de RN) para multipart |
+| Verificación en dos pasos del médico (Google Authenticator) | Web: `pages/Login.tsx` (QR + clave la primera vez, código en cada acceso). Backend: `auth/totp.ts` (RFC 6238 sin dependencias), `routes/auth.ts` (`/auth/mfa/verify`) |
+| App móvil: segundo factor sólo en teléfono nuevo | Tras el código, el servidor entrega un `device_token` (se guarda su SHA-256 en `trusted_devices`); el teléfono lo guarda en SecureStore (`src/deviceTrust.ts`) |
+| Visor de las imágenes de "¿Cómo se obtiene la señal?" dentro de la página | `components/ImageViewer.tsx` (botón ×, Esc o clic fuera) |
+| Alta de paciente desde la barra lateral, con correo | Menú **Nuevo paciente** → `pages/NewPatient.tsx` · `POST /api/patients` (ficha: CURP, tipo de sangre, peso/talla, antecedentes heredofamiliares, medicamentos…) |
+| Primer acceso del paciente registrado por el médico: contraseña + autenticador | Al dar de alta se muestra **una vez** un código de activación (vence en 7 días; se regenera en «Datos del paciente»). App: «Activar mi cuenta» → código → contraseña → autenticador (`screens/ActivateScreen.tsx`) · `/auth/activation/start` y `/complete` |
+
+Decisiones: el secreto TOTP se guarda cifrado (AES-256-GCM, clave `MFA_ENCRYPTION_KEY` o derivada de `JWT_SECRET`);
+un código no se acepta dos veces; 5 códigos erróneos bloquean 15 min (contador en memoria: vale porque el backend
+tiene 1 réplica). El código de activación existe para que nadie active la cuenta de otro sólo con conocer su correo.
+
+**Despliegue (2026-09-13, `infra/azure/redeploy-v3.ps1`):**
+1. Backend `cardio-back:v3` y frontend `cardio-front:v4` en Azure. El esquema de PostgreSQL se amplió
+   solo al arrancar (columnas en `users` y `patients`, tabla `trusted_devices`); `/health` respondió
+   `ia_connected: true`.
+2. Verificación sin sesión, todo correcto: el login del médico y el del paciente ya no dan sesión con la
+   contraseña sola (ambos piden configurar el autenticador); la activación con código falso responde 401;
+   el alta de paciente sin sesión responde 401; la web publicada ya muestra «Nuevo paciente».
+3. **Diego** configura Google Authenticator en su siguiente acceso a la web (QR en pantalla). **María**
+   (paciente de prueba) lo configura en su siguiente acceso desde la app.
+4. La prueba de punta a punta con sesión (`e2e-v2.ps1 -CodigoMedico …`) queda para después de que Diego
+   configure su autenticador: el agente no puede completar el segundo paso con la cuenta de Diego sin
+   quedarse con su secreto.
+5. APK nuevo compilado con `prebuild --clean` + `assembleRelease` (16 min, 31 MB) e instalado por USB en
+   el Galaxy M35 el 2026-09-13 a las 10:38 (`mx.ceti.cardiodetect`, versionName 1.0.0, versionCode 1).
+   Apunta al backend de Azure ya desplegado.
+
 **Ramas:** sólo existe `master`. La rama `docs/documento-tecnico-expandido` tenía código (PostgreSQL,
 imagen del ECG, cámara) y se fusionó el 2026-09-12. **No volver a trabajar código en ramas de documentación.**
 
@@ -42,8 +74,8 @@ Región **Mexico Central** (`mexicocentral`); la directiva de la suscripción s�
 | Container Registry | `crcardiodetect2026` (Basic) | usuario admin desactivado; las apps descargan con identidad administrada |
 | Entorno Container Apps | `cae-cardio` | **modo WorkloadProfiles** (perfil `Consumption`). Dominio `bluerock-fffacad9.mexicocentral.azurecontainerapps.io` |
 | IA | `ca-cardio-ia` | ingress **interno** :8000, 1 réplica fija, imagen `cardio-ia:v1` |
-| Backend | `ca-cardio-back` | externo :4000, 1 réplica, imagen `cardio-back:v2` |
-| Frontend | `ca-cardio-front` | externo :80, 0-2 réplicas, imagen `cardio-front:v3` |
+| Backend | `ca-cardio-back` | externo :4000, 1 réplica, imagen `cardio-back:v3` (revisión `ca-cardio-back--0000003`, 2026-09-13) |
+| Frontend | `ca-cardio-front` | externo :80, 0-2 réplicas, imagen `cardio-front:v4` (revisión `ca-cardio-front--0000004`, 2026-09-13) |
 | PostgreSQL | `psql-cardiodetect` | Flexible Server B1ms, PG 16, base `cardiodetect`, usuario `cardioadmin`, `azure.extensions=PGCRYPTO,CITEXT` |
 | Storage | `stcardiodetect2026` | contenedores privados `ecg` (se borran a los 90 días) y `expedientes` (sin caducidad) |
 | Log Analytics | `workspace-rgcardiodetectKHOz` | |
@@ -57,7 +89,8 @@ Región **Mexico Central** (`mexicocentral`); la directiva de la suscripción s�
 `PORT`, `NODE_ENV=production`, `IA_URL=http://ca-cardio-ia`, `IA_SERVICE_KEY` (secreto `ia-key`),
 `JWT_SECRET` (`jwt`), `SPECIAL_USER_PASSWORD` (`admin-pass`), `SPECIAL_USER_SIGNATURE` (`admin-sign`),
 `PATIENT_USER_PASSWORD` (`patient-pass`), `DATABASE_URL` (`db-url`, con `sslmode=require`),
-`CORS_ORIGINS=https://ca-cardio-front…`, `AZURE_STORAGE_ACCOUNT=stcardiodetect2026`.
+`CORS_ORIGINS=https://ca-cardio-front…`, `AZURE_STORAGE_ACCOUNT=stcardiodetect2026`,
+`MFA_ENCRYPTION_KEY` (secreto `mfa-key`, desde 2026-09-13; **no cambiarlo**).
 La IA lee `ECG_SERVICE_KEY` (secreto `ia-key`, mismo valor). El frontend lee `BACKEND_URL`.
 La identidad del backend tiene el rol **Storage Blob Data Contributor** sobre la cuenta de Storage.
 
@@ -73,8 +106,13 @@ Scripts en [`infra/azure/`](../infra/azure/) (leen los secretos de `azure-secret
 | Script | Qué hace |
 |---|---|
 | `deploy-apps.ps1` | Creación inicial de las tres apps (ya ejecutado; referencia) |
-| `redeploy-v2.ps1` | Sube imágenes, configura PostgreSQL/Blob en el backend, actualiza front y prueba |
-| `e2e-v2.ps1` | Prueba de punta a punta contra Azure (login, paciente, nota, PDF, ECG, cita) |
+| `redeploy-v2.ps1` | Despliegue del 2026-09-12 (PostgreSQL/Blob). Referencia: su prueba final inicia sesión sólo con contraseña y ya no funciona |
+| `redeploy-v3.ps1` | Despliegue del 2026-09-13: backend `v3`, frontend `v4`, secreto `mfa-key`. Verifica sin completar el segundo paso de nadie |
+| `e2e-v2.ps1` | Prueba de punta a punta. Pide el código del autenticador: `.\e2e-v2.ps1 -CodigoMedico 123456 [-CodigoPaciente 654321]` |
+
+Para la siguiente versión, copia `redeploy-v3.ps1` y sube las etiquetas (`$backTag`, `$frontTag`).
+**`MFA_ENCRYPTION_KEY` (secreto `mfa-key`) no se debe cambiar nunca**: con otra clave, todos los
+autenticadores configurados dejan de servir.
 
 Pasos a mano para una versión nueva:
 1. `docker compose build backend frontend` en `web/` (imágenes `web-backend`, `web-frontend`).
@@ -95,6 +133,11 @@ Pasos a mano para una versión nueva:
 | `prebuild --clean` → `EBUSY` al borrar `android/` | Una terminal tenía `android/` como directorio actual | Ejecutar desde `mobile/expo-app` y usar `Push-Location`/`Pop-Location` |
 | APK: `Inconsistent JVM-target (17) and (21)` en el escáner | El módulo no fija Kotlin 17 con AGP 8+ | Plugin `mobile/expo-app/plugins/with-kotlin-jvm-17.js` |
 | Contraseña rechazada en la web | El navegador autocompletó otra | Pegar la de `credenciales.txt` |
+| App: subir el ECG escaneado → «Unsupported FormDataPart implementation» | En Expo SDK 57 el `fetch` global es `expo/fetch`, que no acepta partes `{uri,name,type}` | Multipart con `XMLHttpRequest` (`postForm` en `mobile/expo-app/src/api.ts`) |
+| Preview `web-backend` se queda en "starting" sin imprimir nada | `tsx watch` se cuelga en esta PC | Usar la configuración `web-backend-sinwatch` de `.claude/launch.json` |
+| `redeploy-v3.ps1` → «Falta MFA_ENCRYPTION_KEY» aunque se había agregado | `azure-secrets.env` no terminaba en salto de línea y `Add-Content` pegó la clave al final de `POSTGRES_ADMIN_PASSWORD` | Se separó la línea (copia en `azure-secrets.env.bak-20260913`). Al agregar un secreto, comprobar antes el salto de línea final |
+| Comandos con `cd "D:\Proyecto Ceti"` bloqueados por el agente («Remove-Item on system path») | El filtro de seguridad malinterpreta la ruta con espacio | Usar `git -C "D:\Proyecto Ceti"`, `Push-Location` o rutas absolutas |
+| `adb devices` → `unauthorized` | El teléfono no aceptó la huella de depuración USB | Desbloquear el teléfono y aceptar «Permitir depuración USB» |
 
 ---
 
@@ -110,6 +153,10 @@ Pasos a mano para una versión nueva:
   ```
   En el PATH sólo hay Java 8; hay que usar el JDK 21 de Android Studio. Primer build ~20 min, APK ~30 MB.
 - El teléfono necesita depuración USB, cable de datos, driver USB de Samsung y aceptar la huella RSA.
+- Desde el 2026-09-13 la app usa `expo-secure-store` (módulo nativo). Cada vez que cambie una
+  dependencia nativa hay que repetir `prebuild --clean`; con cambios sólo de JavaScript basta `assembleRelease`.
+- Con `EXPO_PUBLIC_API_URL` apuntando a Azure, la app habla con el backend desplegado: una versión nueva
+  de la app que use rutas nuevas necesita el backend nuevo desplegado antes.
 - Íconos PNG generados desde `shared/brand/app-icon.svg` con PyMuPDF (`ai/.venv`). PyMuPDF no dibuja degradados.
 
 ---
@@ -128,6 +175,7 @@ Pasos a mano para una versión nueva:
 **Móvil** (`mobile/expo-app`): `screens/AppointmentsScreen.tsx`, `upload.ts` (escáner ML Kit), `components/{Brand,Icon}.tsx`, `App.tsx` (barra), `screens/LoginScreen.tsx`.
 
 **Pruebas (todas en verde):** IA 84 · backend 53 + 3 BDD · frontend 8 · móvil 6 · PostgresStore contra PostgreSQL 16 real (16 comprobaciones) · prueba de punta a punta en Azure.
+Tras la ronda del 2026-09-13: backend 63 + 3 BDD · frontend 13 · móvil 10 · métodos nuevos de PostgresStore contra PostgreSQL 16 (27 comprobaciones). En Azure se verificó el despliegue sin sesión (§1); la prueba de punta a punta con sesión espera a que Diego configure su autenticador.
 
 ---
 
@@ -135,10 +183,15 @@ Pasos a mano para una versión nueva:
 
 1. ~~Subir a GitHub los commits de esta sesión~~ — hecho el 2026-09-12 (`master` en GitHub al día). Baca y Roman deben hacer `git pull`.
 2. **Datos de verificación en Azure:** el expediente de *María López Hernández* tiene una nota, un PDF y un ECG de prueba. Las notas no se pueden borrar desde la app (por diseño).
-3. **`docs/api/openapi.yaml`** no documenta aún los endpoints nuevos (sección 6).
+3. **`docs/api/openapi.yaml`** (0.2.0) documenta el segundo paso del login, la activación y el alta de
+   pacientes. Siguen sin documentar notas, archivos, perfil, horario y citas (sección 6).
 4. **CI/CD:** el job `deploy` de `.github/workflows/ci.yml` sigue como TODO; no hay IaC (P0-4 de `CONTEXTO-DESPLIEGUE.md`).
-5. **Seguridad:** secretos en *secrets* de Container Apps, no en Key Vault; sin rate limiting ni helmet (P1-2); MFA/Entra sólo diseñado.
+5. **Seguridad:** secretos en *secrets* de Container Apps, no en Key Vault; sin rate limiting ni helmet (P1-2).
+   El segundo factor está implementado en el backend propio, no con Entra (ver `docs/SEGURIDAD.md` §0.1).
+   Falta una pantalla para restablecer un autenticador perdido (hoy es SQL, en ese mismo apartado),
+   la firma de recetas con TOTP y la verificación de cédula.
 6. **Móvil:** la sesión no persiste al cerrar la app (P0-M3); el paciente no ve la foto de su ECG (P1-M4).
 7. **IA en Azure** corre `cardio-ia:v1` (modelo entrenado en el build, mismas métricas). El `ai/Dockerfile` actual usa el modelo versionado; redesplegar la IA es opcional.
 8. **Documentación pendiente** del equipo en [`Agregar.txt`](../Agregar.txt) (escalamiento 7PM-7AM, SLA, Docker, fuentes APA, manuales).
-9. `web/backend/data/` y `FALTANTES.txt` están sin versionar (datos locales y un archivo vacío de Diego).
+9. `web/backend/data/` y `FALTANTES.txt` están sin versionar (datos locales y la lista de pedidos de Diego, ya atendida).
+10. Contenedor Docker detenido `cd-pgcheck-100330` (PostgreSQL 16 usado para probar el store): se puede borrar.
