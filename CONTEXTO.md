@@ -2,6 +2,9 @@
 
 > Resumen de referencia rápida. El documento formal y completo está en
 > [`docs/CardioDetect_Proyecto.md`](docs/CardioDetect_Proyecto.md).
+>
+> **Para continuar el trabajo** (despliegue en Azure, funciones implementadas, pendientes):
+> [`docs/CONTEXTO-SESION.md`](docs/CONTEXTO-SESION.md).
 
 ## ¿Qué es?
 
@@ -24,13 +27,14 @@ Proyecto de titulación — Ingeniería en Desarrollo de Software (Guadalajara, 
 
 | Componente | Tecnología | Carpeta | Usuario |
 |---|---|---|---|
-| Microservicio de IA | Python (FastAPI + ONNX) | [`ai/`](ai/) | — |
-| Backend / API REST | Laravel (PHP) + PostgreSQL | *(pendiente)* | — |
-| Plataforma web | React (SPA) | [`web/`](web/) | Médicos |
-| App móvil | Kotlin (Android) | [`mobile/`](mobile/) | Pacientes |
+| Microservicio de IA | Python (FastAPI + XGBoost) | [`ai/`](ai/) | — |
+| Backend / API REST | Node/Express/TypeScript + PostgreSQL | [`web/backend/`](web/backend/) | — |
+| Plataforma web | React + Vite (SPA) | [`web/frontend/`](web/frontend/) | Médicos |
+| App móvil | React Native / Expo (Android) | [`mobile/expo-app/`](mobile/expo-app/) | Pacientes |
 
-Despliegue en **Microsoft Azure**: Container Apps (IA), App Service (Laravel),
-PostgreSQL Flexible Server, Blob Storage (imágenes), Key Vault (secretos).
+Desplegado en **Microsoft Azure** (Mexico Central): Container Apps (IA interna, backend y web),
+PostgreSQL Flexible Server, Blob Storage (fotos de ECG con retención de 90 días y expedientes) y
+Container Registry. Detalle en [`docs/CONTEXTO-SESION.md`](docs/CONTEXTO-SESION.md).
 
 ## Núcleo de IA (pipeline por capas)
 
