@@ -4,8 +4,8 @@ server {
   root /usr/share/nginx/html;
   index index.html;
 
-  # Fotos de ECG: el backend acepta hasta 15 MB (multer); el default de nginx es 1 MB.
-  client_max_body_size 15m;
+  # La subida de un ECG puede llegar a 15 MB (multer); nginx limita a 1 MB por defecto.
+  client_max_body_size 20m;
 
   # SPA: cualquier ruta desconocida sirve index.html (React Router).
   location / {

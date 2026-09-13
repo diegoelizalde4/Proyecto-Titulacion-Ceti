@@ -1,11 +1,13 @@
-// Almacenamiento en memoria (demo local). En producción se sustituye por
-// PostgreSQL detrás de la misma interfaz. Se siembra con el usuario especial,
-// pacientes de ejemplo y el Cuadro Básico de medicamentos (mínimo).
+// Almacenamiento en memoria (desarrollo local y pruebas). Implementa la misma
+// interfaz que PostgresStore, por lo que las rutas no distinguen entre uno y otro.
+// Se siembra con el usuario especial, pacientes de ejemplo y el Cuadro Básico.
 import { randomUUID } from "node:crypto";
 import { config } from "../config.js";
 import { hashPassword } from "../auth/password.js";
+import type { Store } from "./store.js";
 import type {
-  UserAuth, Patient, Study, Medication, Prescription, AuditEntry, LeadSignal,
+  UserAuth, Patient, Study, Prediction, Validation,
+  Medication, Prescription, AuditEntry, EcgClass, StudyStatus, LeadSignal,
 } from "../types.js";
 
 // Genera una señal tipo ECG (PQRST repetido) para la demo del estudio sembrado.
@@ -16,30 +18,26 @@ function synthEcg(seconds = 2.5, fs = 200, hr = 75, abnormalST = 0): LeadSignal 
   const t: number[] = [], v: number[] = [];
   for (let i = 0; i < n; i++) {
     const ti = i / fs;
-    const phase = (ti % rr) / rr; // 0..1 dentro del latido
+    const phase = (ti % rr) / rr;
     let y = 0;
-    // Onda P
-    y += 0.1 * Math.exp(-Math.pow((phase - 0.15) / 0.03, 2));
-    // Complejo QRS
-    y -= 0.15 * Math.exp(-Math.pow((phase - 0.28) / 0.012, 2));
+    y += 0.1 * Math.exp(-Math.pow((phase - 0.15) / 0.03, 2));      // Onda P
+    y -= 0.15 * Math.exp(-Math.pow((phase - 0.28) / 0.012, 2));    // QRS
     y += 1.0 * Math.exp(-Math.pow((phase - 0.31) / 0.012, 2));
     y -= 0.25 * Math.exp(-Math.pow((phase - 0.35) / 0.014, 2));
-    // Segmento ST (elevado/deprimido si abnormalST != 0)
-    if (phase > 0.36 && phase < 0.5) y += abnormalST;
-    // Onda T
-    y += 0.25 * Math.exp(-Math.pow((phase - 0.55) / 0.04, 2));
-    y += 0.02 * Math.sin(2 * Math.PI * 0.7 * ti); // deriva basal leve
+    if (phase > 0.36 && phase < 0.5) y += abnormalST;              // Segmento ST
+    y += 0.25 * Math.exp(-Math.pow((phase - 0.55) / 0.04, 2));     // Onda T
+    y += 0.02 * Math.sin(2 * Math.PI * 0.7 * ti);                  // deriva basal
     t.push(Number(ti.toFixed(3)));
     v.push(Number(y.toFixed(4)));
   }
   return { t, v };
 }
 
-class Store {
+export class MemoryStore implements Store {
   users: UserAuth[] = [];
   patients: Patient[] = [];
   studies: Study[] = [];
-  medications: Medication[] = [];
+  medicationList: Medication[] = [];
   prescriptions: Prescription[] = [];
   audit: AuditEntry[] = [];
 
@@ -47,12 +45,72 @@ class Store {
     this.seed();
   }
 
-  log(actor: string, action: string, entity: string) {
-    this.audit.push({ actor, action, entity, at: new Date().toISOString() });
+  async init(): Promise<void> { /* la siembra ocurre en el constructor */ }
+  async close(): Promise<void> { /* nada que liberar */ }
+
+  // ---- usuarios ----
+  async findUserByEmail(email: string) {
+    return this.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+  }
+  async findUserById(id: string) {
+    return this.users.find((u) => u.id === id);
   }
 
-  seed() {
-    // --- Usuario especial (médico) ---
+  // ---- pacientes ----
+  async patientsOf(doctorId: string) {
+    return this.patients.filter((p) => p.doctor_id === doctorId);
+  }
+  async findPatient(id: string) {
+    return this.patients.find((p) => p.id === id);
+  }
+  async patientByUser(userId: string) {
+    return this.patients.find((p) => p.user_id === userId);
+  }
+  async updatePatientLastResult(patientId: string, cls: EcgClass, at: string) {
+    const p = this.patients.find((x) => x.id === patientId);
+    if (p) { p.last_result = cls; p.last_study_at = at; }
+  }
+
+  // ---- estudios ----
+  async createStudy(study: Study) { this.studies.push(study); }
+  async findStudy(id: string) { return this.studies.find((s) => s.id === id); }
+  async studiesOf(patientId: string) {
+    return this.studies
+      .filter((s) => s.patient_id === patientId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  async setStudyPrediction(studyId: string, prediction: Prediction | null, status: StudyStatus) {
+    const s = this.studies.find((x) => x.id === studyId);
+    if (s) { s.prediction = prediction; s.status = status; }
+  }
+  async setStudyValidation(studyId: string, validation: Validation) {
+    const s = this.studies.find((x) => x.id === studyId);
+    if (s) { s.validation = validation; s.status = "validado"; }
+  }
+
+  // ---- catálogo ----
+  async medications() { return this.medicationList; }
+  async hasMedication(key: string) { return this.medicationList.some((m) => m.key === key); }
+
+  // ---- recetas ----
+  async createPrescription(rx: Prescription) { this.prescriptions.push(rx); }
+  async findPrescription(id: string) { return this.prescriptions.find((r) => r.id === id); }
+  async prescriptionsOf(patientId: string) {
+    return this.prescriptions.filter((r) => r.patient_id === patientId);
+  }
+  async markPrescriptionSigned(id: string, signedAt: string) {
+    const rx = this.prescriptions.find((r) => r.id === id);
+    if (rx) { rx.status = "signed"; rx.signed_at = signedAt; }
+  }
+
+  // ---- auditoría ----
+  async log(actor: string, action: string, entity: string) {
+    this.audit.push({ actor, action, entity, at: new Date().toISOString() });
+  }
+  async auditEntries(limit = 100) { return this.audit.slice(-limit).reverse(); }
+
+  // ---- siembra ----
+  private seed() {
     const doctorId = randomUUID();
     this.users.push({
       id: doctorId,
@@ -63,7 +121,6 @@ class Store {
       signatureHash: hashPassword(config.specialUser.signaturePassword),
     });
 
-    // --- Pacientes de ejemplo ---
     const seedPatients: Array<Partial<Patient>> = [
       { full_name: "María López Hernández", record_number: "EXP-001023", age: 58, sex: "F",
         background: ["Hipertensión", "Diabetes tipo 2"], allergies: ["Penicilina"],
@@ -83,7 +140,6 @@ class Store {
       });
     }
 
-    // --- Usuario paciente (app móvil), vinculado al primer expediente ---
     const patientUserId = randomUUID();
     this.users.push({
       id: patientUserId, role: "patient",
@@ -93,10 +149,11 @@ class Store {
     });
     this.patients[0].user_id = patientUserId;
 
-    // Un estudio ya prediagnosticado para la paciente 1 (para demo del HITL)
+    // Estudio ya prediagnosticado (permite probar el HITL sin depender de la IA).
     this.studies.push({
       id: randomUUID(), patient_id: this.patients[0].id,
-      image_url: "/samples/dataset_MI_ejemplo.jpg", status: "prediagnosticado",
+      image_url: "/samples/dataset_MI_ejemplo.jpg", image_key: null,
+      status: "prediagnosticado",
       created_at: new Date(Date.now() - 3600e3).toISOString(),
       prediction: {
         model_version: "1.0.0", predicted_class: "MI",
@@ -120,8 +177,7 @@ class Store {
       validation: null,
     });
 
-    // --- Cuadro Básico de Medicamentos (subconjunto de ejemplo) ---
-    this.medications.push(
+    this.medicationList.push(
       { key: "0501", name: "Losartán", presentation: "Tableta 50 mg" },
       { key: "0502", name: "Enalapril", presentation: "Tableta 10 mg" },
       { key: "0101", name: "Ácido acetilsalicílico", presentation: "Tableta 100 mg" },
@@ -130,16 +186,4 @@ class Store {
       { key: "0106", name: "Clopidogrel", presentation: "Tableta 75 mg" },
     );
   }
-
-  patientsOf(doctorId: string) {
-    return this.patients.filter((p) => p.doctor_id === doctorId);
-  }
-  studiesOf(patientId: string) {
-    return this.studies.filter((s) => s.patient_id === patientId);
-  }
-  patientByUser(userId: string) {
-    return this.patients.find((p) => p.user_id === userId);
-  }
 }
-
-export const store = new Store();

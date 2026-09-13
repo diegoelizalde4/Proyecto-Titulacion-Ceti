@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="700" viewBox="0 0 1240 700" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1240" height="700" fill="#F3F6FB"/>
+  <text x="40" y="46" font-size="25" font-weight="bold" fill="#0B4F6C">Mapa de la API REST — endpoints por dominio</text>
+  <text x="40" y="72" font-size="14" fill="#6A7A93">OpenAPI 3.0.3 · autenticación JWT (Bearer) · autorización por rol (RBAC).</text>
+
+  <!-- AUTH -->
+  <rect x="40" y="100" width="380" height="180" rx="12" fill="#FFFFFF" stroke="#2F6BED" stroke-width="2"/>
+  <text x="60" y="130" font-size="17" font-weight="bold" fill="#0B4F6C">Autenticación</text>
+  <text x="60" y="158" font-size="13" fill="#14233A">POST /auth/login</text>
+  <text x="60" y="180" font-size="13" fill="#14233A">POST /auth/refresh</text>
+  <text x="60" y="202" font-size="13" fill="#14233A">POST /auth/logout</text>
+  <text x="60" y="224" font-size="13" fill="#14233A">GET  /me</text>
+  <text x="60" y="256" font-size="12" fill="#9AA8BC">público (login) · resto requiere token</text>
+
+  <!-- PACIENTES -->
+  <rect x="440" y="100" width="380" height="180" rx="12" fill="#FFFFFF" stroke="#16A34A" stroke-width="2"/>
+  <text x="460" y="130" font-size="17" font-weight="bold" fill="#0B4F6C">Pacientes y expediente</text>
+  <text x="460" y="158" font-size="13" fill="#14233A">GET /patients</text>
+  <text x="460" y="180" font-size="13" fill="#14233A">GET /patients/{id}</text>
+  <text x="460" y="202" font-size="13" fill="#14233A">GET /patients/{id}/prescriptions</text>
+  <text x="460" y="234" font-size="12" fill="#9AA8BC">rol médico · aislamiento por doctor_id</text>
+
+  <!-- ESTUDIOS -->
+  <rect x="840" y="100" width="360" height="180" rx="12" fill="#FFFFFF" stroke="#E5484D" stroke-width="2"/>
+  <text x="860" y="130" font-size="17" font-weight="bold" fill="#0B4F6C">Estudios (HITL)</text>
+  <text x="860" y="158" font-size="13" fill="#14233A">POST /studies</text>
+  <text x="860" y="180" font-size="13" fill="#14233A">GET  /studies/{id}</text>
+  <text x="860" y="202" font-size="13" fill="#14233A">POST /studies/{id}/validate</text>
+  <text x="860" y="234" font-size="12" fill="#9AA8BC">subida multipart ≤ 15 MB · validar = médico</text>
+
+  <!-- RECETAS -->
+  <rect x="40" y="304" width="380" height="164" rx="12" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2"/>
+  <text x="60" y="334" font-size="17" font-weight="bold" fill="#0B4F6C">Recetas (NOM-024)</text>
+  <text x="60" y="362" font-size="13" fill="#14233A">POST /prescriptions</text>
+  <text x="60" y="384" font-size="13" fill="#14233A">POST /prescriptions/{id}/sign</text>
+  <text x="60" y="416" font-size="12" fill="#9AA8BC">firma: segundo factor (TOTP)</text>
+  <text x="60" y="440" font-size="12" fill="#9AA8BC">requiere cédula verificada</text>
+
+  <!-- CATALOGO -->
+  <rect x="440" y="304" width="380" height="164" rx="12" fill="#FFFFFF" stroke="#6A7A93" stroke-width="1.6"/>
+  <text x="460" y="334" font-size="17" font-weight="bold" fill="#0B4F6C">Catálogo</text>
+  <text x="460" y="362" font-size="13" fill="#14233A">GET /medications</text>
+  <text x="460" y="394" font-size="12" fill="#9AA8BC">Cuadro Básico · sólo lectura</text>
+  <text x="460" y="418" font-size="12" fill="#9AA8BC">las recetas sólo usan estas claves</text>
+
+  <!-- SALUD -->
+  <rect x="840" y="304" width="360" height="164" rx="12" fill="#FFFFFF" stroke="#6A7A93" stroke-width="1.6"/>
+  <text x="860" y="334" font-size="17" font-weight="bold" fill="#0B4F6C">Salud</text>
+  <text x="860" y="362" font-size="13" fill="#14233A">GET /health</text>
+  <text x="860" y="394" font-size="12" fill="#9AA8BC">estado + ia_connected</text>
+  <text x="860" y="418" font-size="12" fill="#9AA8BC">sonda para el balanceador</text>
+
+  <!-- CODIGOS -->
+  <rect x="40" y="492" width="1160" height="170" rx="12" fill="#0B4F6C"/>
+  <text x="62" y="524" font-size="17" font-weight="bold" fill="#FFFFFF">Códigos de respuesta con significado</text>
+  <text x="62" y="554" font-size="13.5" fill="#CFE0EA">401 unauthorized — token ausente, inválido o expirado</text>
+  <text x="62" y="578" font-size="13.5" fill="#CFE0EA">403 — autenticado pero sin permiso sobre el recurso (RBAC)</text>
+  <text x="62" y="602" font-size="13.5" fill="#CFE0EA">413 payload_too_large — imagen mayor a 15 MB</text>
+  <text x="640" y="554" font-size="13.5" fill="#CFE0EA">422 signal_not_detected — la imagen no es un ECG plausible</text>
+  <text x="640" y="578" font-size="13.5" fill="#CFE0EA">422 — validación de datos (detalle por campo)</text>
+  <text x="640" y="602" font-size="13.5" fill="#CFE0EA">503 — modelo no cargado o IA inaccesible</text>
+  <text x="62" y="634" font-size="12.5" fill="#9FD0A6">Cuerpo uniforme: {error, message, detail?} en la IA · {message, errors?} en el backend</text>
+</svg>

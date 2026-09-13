@@ -1,10 +1,6 @@
 # Servicio de IA de CardioDetect (FastAPI + XGBoost)
 # Build:  docker build -t cardiodetect-ai .
 # Run:    docker run -p 8000:8000 cardiodetect-ai
-#
-# El modelo no se copia: outputs/ no se versiona y el pickle de XGBoost depende de
-# la version de la libreria. Se entrena aqui, con las mismas versiones que usa el
-# servicio, a partir de outputs/model/features.csv (unico archivo local requerido).
 FROM python:3.12-slim
 
 # Dependencias de sistema para OpenCV (headless)
@@ -15,25 +11,25 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # Instalar dependencias primero (mejor cache de capas).
-# opencv-python se quita ANTES de instalar la variante headless: ambas escriben en
-# el mismo paquete cv2 y desinstalarla despues borraria los archivos de headless.
 COPY requirements.txt .
+# En el contenedor no hay entorno grafico, asi que se usa opencv-python-headless.
+# El orden importa: opencv-python y opencv-python-headless comparten el paquete
+# `cv2`, de modo que desinstalar el primero DESPUES de instalar el segundo borra
+# los archivos compartidos y deja la imagen sin cv2 (el servicio no arrancaba).
+# Por eso se desinstala antes, se reinstala headless y se comprueba el import.
 RUN pip install --no-cache-dir -r requirements.txt \
-    && pip uninstall -y opencv-python \
-    && pip install --no-cache-dir opencv-python-headless
+    && pip uninstall -y opencv-python opencv-contrib-python \
+    && pip install --no-cache-dir --force-reinstall opencv-python-headless \
+    && python -c "import cv2; print('cv2 OK', cv2.__version__)"
 
 # Codigo del pipeline + servicio
 COPY *.py ./
 
-# Modelo + baseline. Mismos parametros que las metricas reportadas
-# (class_weight=balanced); --min-accuracy corta el build si el modelo sale mal y la
-# ultima linea carga el predictor completo (cv2 incluido) para fallar aqui y no al arrancar.
-COPY outputs/model/features.csv ./outputs/model/features.csv
-RUN python train_model.py --features outputs/model/features.csv --output-dir outputs/model \
-        --class-weight balanced --min-accuracy 0.90 \
-    && python build_features.py --baseline-from outputs/model/features.csv \
-        --output-dir outputs/model \
-    && python -c "from predict import EcgPredictor; print('Modelo', EcgPredictor().model_version, 'listo')"
+# Modelo entrenado + baseline, versionados en el repo (ver .gitignore): fijan el
+# modelo exacto que produce las metricas documentadas. La ultima linea carga el
+# predictor completo para que un artefacto roto falle en el build y no al arrancar.
+COPY outputs/model/model.pkl outputs/model/baseline.json ./outputs/model/
+RUN python -c "from predict import EcgPredictor; print('Modelo', EcgPredictor().model_version, 'listo')"
 
 ENV ECG_MODEL_PATH=outputs/model/model.pkl \
     ECG_BASELINE_PATH=outputs/model/baseline.json \

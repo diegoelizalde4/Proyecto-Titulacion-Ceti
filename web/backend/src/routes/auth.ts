@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { store } from "../store/memory.js";
+import { store } from "../store/index.js";
 import { verifyPassword } from "../auth/password.js";
 import { signAccess, signRefresh, verify } from "../auth/jwt.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -18,18 +18,18 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-authRouter.post("/auth/login", (req, res) => {
+authRouter.post("/auth/login", async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(422).json({ message: "Datos inválidos.", errors: parsed.error.flatten().fieldErrors });
 
   const { email, password } = parsed.data;
-  const user = store.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+  const user = await store.findUserByEmail(email);
   if (!user || !verifyPassword(password, user.passwordHash)) {
-    store.log(email, "login_failed", "auth");
+    await store.log(email, "login_failed", "auth");
     return res.status(401).json({ message: "Correo o contraseña incorrectos." });
   }
-  store.log(user.email, "login", "auth");
+  await store.log(user.email, "login", "auth");
   res.json({
     access_token: signAccess(user),
     refresh_token: signRefresh(user),
@@ -39,13 +39,13 @@ authRouter.post("/auth/login", (req, res) => {
   });
 });
 
-authRouter.post("/auth/refresh", (req, res) => {
+authRouter.post("/auth/refresh", async (req, res) => {
   const token = req.body?.refresh_token;
   if (!token) return res.status(401).json({ message: "Falta refresh_token." });
   try {
     const payload = verify(token);
     if (payload.type !== "refresh") throw new Error("bad type");
-    const user = store.users.find((u) => u.id === payload.sub);
+    const user = await store.findUserById(payload.sub);
     if (!user) throw new Error("no user");
     res.json({
       access_token: signAccess(user),

@@ -1,7 +1,8 @@
-# Contexto de build de la IA: solo codigo, dependencias y la matriz de features
-# (el modelo se entrena dentro del build). Sin esta lista blanca se subirian
-# .venv (~1.6 GB) y data/ (~3.1 GB) a Docker / Azure Container Registry.
+# Contexto de build de la IA: solo codigo, dependencias y el modelo versionado
+# (model.pkl + baseline.json). Sin esta lista blanca se subirian .venv (~1.6 GB)
+# y data/ (~3.1 GB) a Docker / Azure Container Registry.
 *
 !*.py
 !requirements.txt
-!outputs/model/features.csv
+!outputs/model/model.pkl
+!outputs/model/baseline.json

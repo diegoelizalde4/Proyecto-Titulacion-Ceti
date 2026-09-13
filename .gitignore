@@ -29,6 +29,13 @@ ai/**/visualizations/
 !ai/samples/**
 # Imagen del estudio de ejemplo que va dentro de la imagen Docker del backend
 !web/backend/samples/**
+# Excepción: imágenes del pipeline usadas por el documento técnico. Su fuente
+# (tesina/Recursos/pipeline/) no está versionada, así que no son regenerables
+# con docs/proyecto-doc/make_assets.py. El resto de assets/png/ SÍ se regenera.
+!docs/proyecto-doc/assets/png/ia-capas.jpg
+!docs/proyecto-doc/assets/png/ia-calibracion.jpg
+!docs/proyecto-doc/assets/png/ia-waveforms.jpg
+!docs/proyecto-doc/assets/png/ia-mi-overlay.jpg
 
 # ── CSVs generados por el pipeline (regenerables) ──
 ai/outputs/**/*.csv
@@ -38,6 +45,21 @@ ai/outputs/**/*.csv
 *.pkl
 *.joblib
 *.h5
+
+# Excepcion: artefactos que consume ai/Dockerfile para construir el servicio.
+# Son pequenos (~1.7 MB) y versionarlos hace el build reproducible en cualquier
+# clon, ademas de fijar el modelo exacto que produce las metricas documentadas.
+# Al reentrenar, publicar la version nueva en vez de acumular blobs.
+#
+# Dos detalles de .gitignore: (1) esto va DESPUES de *.pkl porque gana la ultima
+# regla que coincide; (2) para rescatar un archivo hay que desexcluir cada
+# directorio de su ruta, y volver a excluir el contenido que no queremos.
+!ai/outputs/
+ai/outputs/*
+!ai/outputs/model/
+ai/outputs/model/*
+!ai/outputs/model/model.pkl
+!ai/outputs/model/baseline.json
 
 # ── Android / Gradle (mobile) ──
 mobile/build/

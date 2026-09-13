@@ -26,7 +26,7 @@ Laravel detrás del mismo contrato sin tocar el frontend. Ver ADR-006 en la tesi
 - **`frontend/`** — React + Vite + TS. Paleta extraída de `diseno-figma/*.svg` (`src/theme.css`).
   - Páginas: `Login`, `Dashboard`, `Patients`, `Record` (expediente + subir ECG), `Study` (**HITL**).
   - `src/api.ts` (cliente), `src/auth.tsx` (contexto JWT). TDD: `Login.test.tsx` (**3 pass**). Build OK (178 KB).
-  - `Dockerfile` (nginx) + `nginx.conf` (proxy `/api` y `/samples` → backend).
+  - `Dockerfile` (nginx) + `nginx.conf.template` (proxy `/api` y `/samples` → `${BACKEND_URL}`; HTTP/1.1, 20 MB).
 - **`docker-compose.yml`** — IA + backend + frontend (el entorno local).
 - **`README.md`** — cómo levantar (Docker o 3 terminales), usuario especial, pruebas, notas Azure.
 - **`.github/workflows/ci.yml`** (en raíz) — jobs: IA pytest, backend TDD+BDD, frontend test+build,

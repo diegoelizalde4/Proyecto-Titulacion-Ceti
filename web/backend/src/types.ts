@@ -65,7 +65,10 @@ export type StudyStatus = "procesando" | "prediagnosticado" | "validado" | "no_p
 export interface Study {
   id: string;
   patient_id: string;
+  /** URL que consume el cliente. Para estudios subidos se firma en cada lectura. */
   image_url: string;
+  /** Clave en el almacen de objetos. Interna: no se expone en las respuestas. */
+  image_key?: string | null;
   status: StudyStatus;
   created_at: string;
   prediction?: Prediction | null;

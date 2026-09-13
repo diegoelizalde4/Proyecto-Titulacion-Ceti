@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="700" viewBox="0 0 1240 700" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1240" height="700" fill="#F3F6FB"/>
+  <text x="40" y="46" font-size="25" font-weight="bold" fill="#0B4F6C">Backend — módulos y ciclo de vida de una petición</text>
+  <text x="40" y="72" font-size="14" fill="#6A7A93">Toda petición atraviesa las mismas capas: sesión, autorización, validación, dominio y auditoría.</text>
+
+  <!-- MODULOS -->
+  <text x="40" y="112" font-size="17" font-weight="bold" fill="#2F6BED">Módulos</text>
+  <rect x="40" y="130" width="300" height="46" rx="9" fill="#FFFFFF" stroke="#2F6BED" stroke-width="1.6"/>
+  <text x="58" y="159" font-size="14" fill="#14233A">routes/ — endpoints por dominio</text>
+  <rect x="40" y="186" width="300" height="46" rx="9" fill="#FFFFFF" stroke="#2F6BED" stroke-width="1.6"/>
+  <text x="58" y="215" font-size="14" fill="#14233A">middleware/ — auth + RBAC</text>
+  <rect x="40" y="242" width="300" height="46" rx="9" fill="#FFFFFF" stroke="#2F6BED" stroke-width="1.6"/>
+  <text x="58" y="271" font-size="14" fill="#14233A">auth/ — JWT + scrypt</text>
+  <rect x="40" y="298" width="300" height="46" rx="9" fill="#FFFFFF" stroke="#E5484D" stroke-width="1.6"/>
+  <text x="58" y="327" font-size="14" fill="#14233A">services/iaClient — POST /predict</text>
+  <rect x="40" y="354" width="300" height="46" rx="9" fill="#FFFFFF" stroke="#16A34A" stroke-width="1.6"/>
+  <text x="58" y="383" font-size="14" fill="#14233A">store/ — persistencia (PostgreSQL)</text>
+  <rect x="40" y="410" width="300" height="46" rx="9" fill="#FFFFFF" stroke="#6A7A93" stroke-width="1.6"/>
+  <text x="58" y="439" font-size="14" fill="#14233A">config.ts — entorno / secretos</text>
+
+  <!-- CICLO -->
+  <text x="430" y="112" font-size="17" font-weight="bold" fill="#2F6BED">Ciclo de una petición (POST /studies)</text>
+
+  <rect x="430" y="130" width="330" height="48" rx="9" fill="#EAF1FE" stroke="#2F6BED" stroke-width="1.6"/>
+  <text x="450" y="152" font-size="14" font-weight="bold" fill="#14233A">1 · Petición HTTPS + JWT</text>
+  <text x="450" y="170" font-size="12" fill="#6A7A93">CORS · JSON / multipart (≤ 15 MB)</text>
+
+  <rect x="430" y="192" width="330" height="48" rx="9" fill="#FFFFFF" stroke="#2F6BED" stroke-width="1.6"/>
+  <text x="450" y="214" font-size="14" font-weight="bold" fill="#14233A">2 · requireAuth — valida token</text>
+  <text x="450" y="232" font-size="12" fill="#6A7A93">401 si falta / inválido / tipo incorrecto</text>
+
+  <rect x="430" y="254" width="330" height="48" rx="9" fill="#FFFFFF" stroke="#2F6BED" stroke-width="1.6"/>
+  <text x="450" y="276" font-size="14" font-weight="bold" fill="#14233A">3 · RBAC — rol y propiedad</text>
+  <text x="450" y="294" font-size="12" fill="#6A7A93">403 si el recurso no es suyo (doctor_id)</text>
+
+  <rect x="430" y="316" width="330" height="48" rx="9" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.6"/>
+  <text x="450" y="338" font-size="14" font-weight="bold" fill="#14233A">4 · Validación (zod)</text>
+  <text x="450" y="356" font-size="12" fill="#6A7A93">422 con detalle por campo</text>
+
+  <rect x="430" y="378" width="330" height="48" rx="9" fill="#FFFFFF" stroke="#0B4F6C" stroke-width="1.6"/>
+  <text x="450" y="400" font-size="14" font-weight="bold" fill="#14233A">5 · Lógica de dominio</text>
+  <text x="450" y="418" font-size="12" fill="#6A7A93">crea estudio · orquesta IA · persiste</text>
+
+  <rect x="430" y="440" width="330" height="48" rx="9" fill="#FFFFFF" stroke="#6A7A93" stroke-width="1.6"/>
+  <text x="450" y="462" font-size="14" font-weight="bold" fill="#14233A">6 · audit_log (append-only)</text>
+  <text x="450" y="480" font-size="12" fill="#6A7A93">actor · acción · entidad · fecha</text>
+
+  <rect x="430" y="502" width="330" height="44" rx="9" fill="#0B4F6C"/>
+  <text x="450" y="530" font-size="14" font-weight="bold" fill="#FFFFFF">7 · Respuesta 201 + estudio</text>
+
+  <line x1="595" y1="178" x2="595" y2="190" stroke="#6A7A93" stroke-width="2"/>
+  <line x1="595" y1="240" x2="595" y2="252" stroke="#6A7A93" stroke-width="2"/>
+  <line x1="595" y1="302" x2="595" y2="314" stroke="#6A7A93" stroke-width="2"/>
+  <line x1="595" y1="364" x2="595" y2="376" stroke="#6A7A93" stroke-width="2"/>
+  <line x1="595" y1="426" x2="595" y2="438" stroke="#6A7A93" stroke-width="2"/>
+  <line x1="595" y1="488" x2="595" y2="500" stroke="#6A7A93" stroke-width="2"/>
+
+  <!-- DEPENDENCIAS -->
+  <text x="850" y="112" font-size="17" font-weight="bold" fill="#2F6BED">Dependencias</text>
+  <rect x="850" y="316" width="340" height="56" rx="10" fill="#FFFFFF" stroke="#E5484D" stroke-width="2"/>
+  <text x="870" y="342" font-size="14" font-weight="bold" fill="#14233A">Microservicio de IA</text>
+  <text x="870" y="362" font-size="12" fill="#6A7A93">X-Service-Key · red interna · 422 / 503</text>
+
+  <rect x="850" y="384" width="340" height="56" rx="10" fill="#FFFFFF" stroke="#16A34A" stroke-width="2"/>
+  <text x="870" y="410" font-size="14" font-weight="bold" fill="#14233A">PostgreSQL</text>
+  <text x="870" y="430" font-size="12" fill="#6A7A93">estudios · predicciones · auditoría</text>
+
+  <rect x="850" y="452" width="340" height="56" rx="10" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2"/>
+  <text x="870" y="478" font-size="14" font-weight="bold" fill="#14233A">Blob Storage · Key Vault</text>
+  <text x="870" y="498" font-size="12" fill="#6A7A93">imágenes de ECG · secretos</text>
+
+  <line x1="762" y1="402" x2="848" y2="344" stroke="#E5484D" stroke-width="2"/>
+  <line x1="762" y1="405" x2="848" y2="412" stroke="#16A34A" stroke-width="2"/>
+  <line x1="762" y1="410" x2="848" y2="480" stroke="#F59E0B" stroke-width="2"/>
+
+  <rect x="850" y="130" width="340" height="120" rx="10" fill="#EAF1FE" stroke="#2F6BED" stroke-width="1"/>
+  <text x="870" y="158" font-size="15" font-weight="bold" fill="#0B4F6C">Frontera de confianza</text>
+  <text x="870" y="184" font-size="12.5" fill="#14233A">El backend es el único componente que</text>
+  <text x="870" y="204" font-size="12.5" fill="#14233A">hablan los clientes y el único que accede</text>
+  <text x="870" y="224" font-size="12.5" fill="#14233A">a datos e IA. Ni el front ni la IA tocan</text>
+  <text x="870" y="244" font-size="12.5" fill="#14233A">la base de datos.</text>
+</svg>
