@@ -1,28 +1,64 @@
 import { useRef, useState } from "react";
-import {
-  View, Text, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, ScrollView, Platform,
-} from "react-native";
+import { View, Text, TextInput, KeyboardAvoidingView, ScrollView, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../theme";
 import { api, setToken } from "../api";
 import { LogoMark, Mascot } from "../components/Brand";
+import { deviceName, getDeviceToken, saveDeviceToken } from "../deviceTrust";
+import { AuthenticatorSetup, CodeInput, ErrorBox, LinkButton, PrimaryButton, authStyles as styles } from "./SecondFactor";
+import { ActivateAccount } from "./ActivateScreen";
+
+type Mode =
+  | { kind: "login" }
+  | { kind: "code"; mfaToken: string }
+  | { kind: "setup"; mfaToken: string; secret: string; otpauthUrl: string }
+  | { kind: "activate" };
 
 export function LoginScreen({ onLogin }: { onLogin: (user: any) => void }) {
   const insets = useSafeAreaInsets();
+  const [mode, setMode] = useState<Mode>({ kind: "login" });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef<TextInput>(null);
 
+  /** Sesión iniciada: guarda el token del teléfono (si llegó) y entra. */
+  async function enter(session: any, accountEmail = email.trim()) {
+    if (session.device_token) await saveDeviceToken(accountEmail, session.device_token);
+    setToken(session.access_token);
+    onLogin(session.user);
+  }
+
+  function backToLogin() {
+    setMode({ kind: "login" }); setCode(""); setError("");
+  }
+
   async function submit() {
     setError(""); setBusy(true);
     try {
-      const res = await api.login(email.trim(), password);
-      setToken(res.access_token);
-      onLogin(res.user);
+      const deviceToken = await getDeviceToken(email);
+      const res = await api.login(email.trim(), password, deviceToken ?? undefined);
+      if (res.access_token) return await enter(res);
+      setCode("");
+      if (res.mfa_required) setMode({ kind: "code", mfaToken: res.mfa_token });
+      else setMode({ kind: "setup", mfaToken: res.mfa_token, secret: res.secret, otpauthUrl: res.otpauth_url });
     } catch (e: any) {
-      setError(e.status === 401 ? "Correo o contraseña incorrectos." : "No se pudo iniciar sesión.");
+      setError(e.status === 401
+        ? "Correo o contraseña incorrectos. Si tu médico acaba de registrarte, toca «Activar mi cuenta»."
+        : "No se pudo iniciar sesión. Revisa tu conexión.");
+    } finally { setBusy(false); }
+  }
+
+  async function verify() {
+    if (mode.kind !== "code" && mode.kind !== "setup") return;
+    setError(""); setBusy(true);
+    try {
+      await enter(await api.verifyMfa(mode.mfaToken, code, deviceName()));
+    } catch (e: any) {
+      setCode("");
+      setError(e.status ? e.message : "No se pudo verificar el código. Revisa tu conexión.");
     } finally { setBusy(false); }
   }
 
@@ -47,35 +83,51 @@ export function LoginScreen({ onLogin }: { onLogin: (user: any) => void }) {
         </View>
 
         <View style={{ backgroundColor: "#fff", borderRadius: 16, padding: 20 }}>
-          <Text style={{ fontSize: 20, fontWeight: "800", color: colors.navy, marginBottom: 14 }}>Inicia sesión</Text>
-          {error ? (
-            <View style={{ backgroundColor: colors.redSoft, borderRadius: 10, padding: 10, marginBottom: 12 }}>
-              <Text style={{ color: colors.red }}>{error}</Text>
-            </View>
-          ) : null}
-          <Text style={styles.label}>Correo</Text>
-          <TextInput testID="email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email"
-            keyboardType="email-address" returnKeyType="next" style={styles.input} placeholder="tucorreo@ejemplo.mx"
-            onSubmitEditing={() => passwordRef.current?.focus()} />
-          <Text style={styles.label}>Contraseña</Text>
-          <TextInput ref={passwordRef} testID="password" value={password} onChangeText={setPassword} secureTextEntry
-            autoComplete="password" returnKeyType="go" onSubmitEditing={submit} style={styles.input} placeholder="••••••••" />
-          <TouchableOpacity onPress={submit} disabled={busy || !email || !password}
-            style={{ backgroundColor: colors.blue, borderRadius: 12, padding: 16, alignItems: "center", marginTop: 8,
-              opacity: busy || !email || !password ? 0.6 : 1 }}>
-            {busy ? <ActivityIndicator color="#fff" /> :
-              <Text style={{ color: "#fff", fontWeight: "700", fontSize: 16 }}>Ingresar</Text>}
-          </TouchableOpacity>
+          {mode.kind === "login" && (
+            <>
+              <Text style={{ ...styles.title, marginBottom: 14 }}>Inicia sesión</Text>
+              <ErrorBox text={error} />
+              <Text style={styles.label}>Correo</Text>
+              <TextInput testID="email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email"
+                keyboardType="email-address" returnKeyType="next" style={styles.input} placeholder="tucorreo@ejemplo.mx"
+                onSubmitEditing={() => passwordRef.current?.focus()} />
+              <Text style={styles.label}>Contraseña</Text>
+              <TextInput ref={passwordRef} testID="password" value={password} onChangeText={setPassword} secureTextEntry
+                autoComplete="password" returnKeyType="go" onSubmitEditing={submit} style={styles.input} placeholder="••••••••" />
+              <PrimaryButton testID="login-submit" label="Ingresar" busy={busy} disabled={!email || !password} onPress={submit} />
+              <LinkButton testID="go-activate" label="¿Tu médico te registró? Activar mi cuenta"
+                onPress={() => { setError(""); setMode({ kind: "activate" }); }} />
+            </>
+          )}
+
+          {(mode.kind === "code" || mode.kind === "setup") && (
+            <>
+              <Text style={styles.title}>
+                {mode.kind === "setup" ? "Protege tu cuenta" : "Verificación en dos pasos"}</Text>
+              {mode.kind === "setup" ? (
+                <>
+                  <Text style={styles.text}>
+                    Es la primera vez que entras desde este teléfono. Configura una app autenticadora; después sólo
+                    te pediremos el código cuando entres desde otro teléfono.</Text>
+                  <AuthenticatorSetup secret={mode.secret} otpauthUrl={mode.otpauthUrl} />
+                </>
+              ) : (
+                <Text style={styles.text}>
+                  Estás entrando desde un teléfono nuevo. Abre tu app autenticadora (Google Authenticator) y escribe
+                  el código de 6 dígitos de CardioDetect.</Text>
+              )}
+              <ErrorBox text={error} />
+              <CodeInput value={code} onChange={setCode} onSubmit={verify} />
+              <PrimaryButton testID="mfa-submit" label="Verificar" busy={busy} disabled={code.length !== 6} onPress={verify} />
+              <LinkButton label="Volver" onPress={backToLogin} />
+            </>
+          )}
+
+          {mode.kind === "activate" && (
+            <ActivateAccount initialEmail={email} onDone={enter} onCancel={backToLogin} />
+          )}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
-
-const styles = {
-  label: { fontSize: 13, fontWeight: "600" as const, color: colors.text2, marginBottom: 6 },
-  input: {
-    borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 14,
-    marginBottom: 14, fontSize: 16, backgroundColor: "#fff", color: colors.navy,
-  },
-};

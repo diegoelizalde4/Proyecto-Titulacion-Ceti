@@ -39,9 +39,13 @@ function form(fields: Record<string, string | Blob | undefined>): FormData {
 export const api = {
   login: (email: string, password: string) =>
     req<any>("POST", "/auth/login", { email, password }),
+  verifyMfa: (mfa_token: string, code: string) =>
+    req<any>("POST", "/auth/mfa/verify", { mfa_token, code }),
   me: () => req<any>("GET", "/me"),
   patients: (search = "") => req<any>("GET", `/patients?search=${encodeURIComponent(search)}`),
   patient: (id: string) => req<any>("GET", `/patients/${id}`),
+  createPatient: (body: any) => req<any>("POST", "/patients", body),
+  issueActivationCode: (patientId: string) => req<any>("POST", `/patients/${patientId}/activation-code`),
   study: (id: string) => req<any>("GET", `/studies/${id}`),
   createStudy: (patientId: string, file: File) => {
     const fd = new FormData();

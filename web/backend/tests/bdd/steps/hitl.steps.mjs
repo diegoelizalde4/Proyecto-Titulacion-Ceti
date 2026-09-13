@@ -5,6 +5,8 @@ import { Given, When, Then, Before } from "@cucumber/cucumber";
 import request from "supertest";
 import { createApp } from "../../../dist/app.js";
 import { config } from "../../../dist/config.js";
+import { store } from "../../../dist/store/index.js";
+import { signAccess } from "../../../dist/auth/jwt.js";
 
 // Nota: el estudio sembrado ya trae predicción; para subidas nuevas, la IA real
 // puede no estar arriba. Los escenarios de subida usan el estudio sembrado del
@@ -22,11 +24,12 @@ async function authHeader(w) {
   return { Authorization: `Bearer ${w.token}` };
 }
 
+// El acceso con contraseña + autenticador se prueba en tests/auth.test.ts; aquí
+// se parte de la sesión ya iniciada del médico sembrado.
 Given("que inicio sesión como el médico especial", async function () {
-  const res = await request(this.app).post("/api/auth/login")
-    .send({ email: config.specialUser.email, password: config.specialUser.password });
-  assert.equal(res.status, 200);
-  this.token = res.body.access_token;
+  const doctor = await store.findUserByEmail(config.specialUser.email);
+  assert.ok(doctor);
+  this.token = signAccess(doctor);
 });
 
 Given("tengo un paciente asignado", async function () {

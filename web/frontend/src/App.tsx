@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout";
 import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
 import { Patients } from "./pages/Patients";
+import { NewPatient } from "./pages/NewPatient";
 import { Record } from "./pages/Record";
 import { Study } from "./pages/Study";
 import { Calendar } from "./pages/Calendar";
@@ -23,6 +24,7 @@ export function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Protected><Dashboard /></Protected>} />
       <Route path="/pacientes" element={<Protected><Patients /></Protected>} />
+      <Route path="/pacientes/nuevo" element={<Protected><NewPatient /></Protected>} />
       <Route path="/pacientes/:id" element={<Protected><Record /></Protected>} />
       <Route path="/estudios/:id" element={<Protected><Study /></Protected>} />
       <Route path="/calendario" element={<Protected><Calendar /></Protected>} />

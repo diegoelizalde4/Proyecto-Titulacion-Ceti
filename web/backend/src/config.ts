@@ -20,6 +20,14 @@ export const config = {
   clinicTimeZone: process.env.CLINIC_TIMEZONE ?? "America/Mexico_City",
   // Vida del enlace firmado con el que el navegador descarga la imagen del ECG.
   imageTokenTtlSec: Number(process.env.IMAGE_TOKEN_TTL_SEC ?? 600), // 10 min
+  // Autenticación en dos pasos (TOTP: Google Authenticator y similares).
+  mfaIssuer: process.env.MFA_ISSUER ?? "CardioDetect",
+  // Vida del token intermedio entre la contraseña y el código del autenticador.
+  mfaTokenTtlSec: Number(process.env.MFA_TOKEN_TTL_SEC ?? 600), // 10 min
+  // Clave para cifrar los secretos TOTP en la base. Vacía = se deriva de JWT_SECRET.
+  mfaEncryptionKey: process.env.MFA_ENCRYPTION_KEY ?? "",
+  // Vigencia del código con el que el paciente dado de alta por el médico activa su cuenta.
+  activationTtlDays: Number(process.env.ACTIVATION_TTL_DAYS ?? 7),
   // Orígenes permitidos (CORS). Vacío = permitir todos (sólo desarrollo).
   corsOrigins: (process.env.CORS_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
   // Usuario especial de acceso (sembrado al iniciar). Cambiable por entorno.

@@ -10,8 +10,20 @@ import type {
   UserAuth, Patient, PatientUpdate, Study, Prediction, Validation,
   Medication, Prescription, AuditEntry, EcgClass, StudyStatus, LeadSignal,
   DoctorProfile, DoctorProfileUpdate, ClinicalNote, PatientFile,
-  DoctorSchedule, Appointment,
+  DoctorSchedule, Appointment, TrustedDevice,
 } from "../types.js";
+
+/** Campos de acceso de un usuario sembrado: sin autenticador ni activación pendiente. */
+const NO_MFA = { totpSecret: null, totpLastStep: null, activationCodeHash: null, activationExpiresAt: null };
+
+/** Campos de la ficha de identificación que los pacientes sembrados no traen. */
+const EMPTY_PATIENT_EXTRAS = {
+  emergency_contact_relationship: null, curp: null, blood_type: null, address: null,
+  occupation: null, marital_status: null, weight_kg: null, height_cm: null,
+  family_history: [] as string[], current_medications: [] as string[],
+};
+
+const formatRecordNumber = (n: number) => `EXP-${String(n).padStart(6, "0")}`;
 
 // Genera una señal tipo ECG (PQRST repetido) para la demo del estudio sembrado.
 // abnormalST desplaza el segmento ST (simula el hallazgo del MI).
@@ -53,6 +65,7 @@ export class MemoryStore implements Store {
   files: PatientFile[] = [];
   schedules = new Map<string, DoctorSchedule>();
   appointments: Appointment[] = [];
+  trustedDevices: TrustedDevice[] = [];
   audit: AuditEntry[] = [];
 
   constructor() {
@@ -72,6 +85,45 @@ export class MemoryStore implements Store {
   }
   async findUserById(id: string) {
     return this.users.find((u) => u.id === id);
+  }
+
+  // ---- segundo factor, activación y dispositivos ----
+  async enrollTotp(userId: string, sealedSecret: string, step: number) {
+    const u = this.users.find((x) => x.id === userId);
+    if (!u || u.totpSecret) return false;
+    u.totpSecret = sealedSecret;
+    u.totpLastStep = step;
+    return true;
+  }
+  async consumeTotpStep(userId: string, step: number) {
+    const u = this.users.find((x) => x.id === userId);
+    if (!u || (u.totpLastStep !== null && u.totpLastStep >= step)) return false;
+    u.totpLastStep = step;
+    return true;
+  }
+  async activateAccount(userId: string, passwordHash: string, sealedSecret: string, step: number) {
+    const u = this.users.find((x) => x.id === userId);
+    if (!u || u.passwordHash !== "" || !u.activationCodeHash) return false;
+    Object.assign(u, {
+      passwordHash, totpSecret: sealedSecret, totpLastStep: step,
+      activationCodeHash: null, activationExpiresAt: null,
+    });
+    return true;
+  }
+  async setActivationCode(userId: string, codeHash: string, expiresAt: string) {
+    const u = this.users.find((x) => x.id === userId);
+    if (u && u.passwordHash === "") {
+      u.activationCodeHash = codeHash;
+      u.activationExpiresAt = expiresAt;
+    }
+  }
+  async addTrustedDevice(device: TrustedDevice) { this.trustedDevices.push({ ...device }); }
+  async findTrustedDevice(userId: string, tokenHash: string) {
+    return this.trustedDevices.find((d) => d.user_id === userId && d.token_hash === tokenHash);
+  }
+  async touchTrustedDevice(id: string, at: string) {
+    const d = this.trustedDevices.find((x) => x.id === id);
+    if (d) d.last_used_at = at;
   }
 
   // ---- perfil del médico ----
@@ -103,6 +155,22 @@ export class MemoryStore implements Store {
   }
   async patientByUser(userId: string) {
     return this.patients.find((p) => p.user_id === userId);
+  }
+  async createPatient(patient: Omit<Patient, "record_number">, account: UserAuth | null) {
+    const last = Math.max(1000, ...this.patients.map((p) => Number(p.record_number.replace(/\D/g, "")) || 0));
+    const created: Patient = { ...patient, record_number: formatRecordNumber(last + 1) };
+    if (account) {
+      this.users.push({ ...account });
+      created.user_id = account.id;
+    }
+    this.patients.push(created);
+    return created;
+  }
+  async linkPatientAccount(patientId: string, account: UserAuth) {
+    const p = this.patients.find((x) => x.id === patientId);
+    if (!p || p.user_id) return;
+    this.users.push({ ...account });
+    p.user_id = account.id;
   }
   async updatePatient(id: string, patch: PatientUpdate) {
     const p = this.patients.find((x) => x.id === id);
@@ -224,6 +292,7 @@ export class MemoryStore implements Store {
       email: config.specialUser.email,
       passwordHash: hashPassword(config.specialUser.password),
       signatureHash: hashPassword(config.specialUser.signaturePassword),
+      ...NO_MFA,
     });
     this.doctorExtras.set(doctorId, { ...EMPTY_EXTRAS, specialty: "Cardiología" });
 
@@ -243,6 +312,7 @@ export class MemoryStore implements Store {
     ];
     for (const p of seedPatients) {
       this.patients.push({
+        ...EMPTY_PATIENT_EXTRAS,
         id: randomUUID(), doctor_id: doctorId, full_name: p.full_name!,
         record_number: p.record_number!, age: p.age!, sex: p.sex!,
         birth_date: p.birth_date ?? null, phone: p.phone ?? null, email: null,
@@ -259,6 +329,7 @@ export class MemoryStore implements Store {
       full_name: config.patientUser.fullName, email: config.patientUser.email,
       passwordHash: hashPassword(config.patientUser.password),
       signatureHash: hashPassword("n/a"),
+      ...NO_MFA,
     });
     this.patients[0].user_id = patientUserId;
     this.patients[0].email = config.patientUser.email;

@@ -10,7 +10,8 @@ import { isValidDate, localDate } from "../services/schedule.js";
 import { storage } from "../services/storage.js";
 import { PHONE_RE, clearableText, safeFileName, sniffType } from "../services/validation.js";
 import { signResourceToken, verifyResourceToken } from "../auth/jwt.js";
-import type { ClinicalNote, Patient, PatientFile, PatientUpdate } from "../types.js";
+import { newActivationCode, pendingPatientAccount } from "../services/mfa.js";
+import type { AccountStatus, ClinicalNote, Patient, PatientFile, PatientUpdate } from "../types.js";
 
 export const patientsRouter = Router();
 
@@ -29,6 +30,14 @@ async function ownPatient(req: Request, res: Response): Promise<Patient | undefi
     return undefined;
   }
   return p;
+}
+
+/** Estado de la cuenta de la app móvil del paciente. */
+async function accountOf(p: Patient): Promise<{ account_status: AccountStatus; activation_expires_at?: string | null }> {
+  const user = p.user_id ? await store.findUserById(p.user_id) : undefined;
+  if (!user) return { account_status: "sin_cuenta" };
+  if (user.passwordHash === "") return { account_status: "pendiente", activation_expires_at: user.activationExpiresAt };
+  return { account_status: "activa" };
 }
 
 patientsRouter.get("/patients", requireAuth, requireDoctor, async (req, res) => {
@@ -55,6 +64,7 @@ patientsRouter.get("/patients/:id", requireAuth, requireDoctor, async (req, res)
   const studies = await store.studiesOf(p.id);
   res.json({
     ...patientDetail(p),
+    ...(await accountOf(p)),
     studies: studies.map((s) => {
       const view = serializeStudy(s);
       return {
@@ -71,12 +81,43 @@ patientsRouter.get("/patients/:id", requireAuth, requireDoctor, async (req, res)
 // PUT /patients/:id — edición de datos del paciente.
 // El número de expediente no es editable: identifica al paciente.
 // ---------------------------------------------------------------------------
-const birthDate = z.string()
+const birthDate = z.string({ required_error: "La fecha de nacimiento es obligatoria." })
+  .min(1, "La fecha de nacimiento es obligatoria.")
   .refine(isValidDate, "Fecha inválida (AAAA-MM-DD).")
   .refine((d) => d <= localDate(new Date()), "La fecha de nacimiento no puede ser futura.")
   .refine((d) => ageFrom(d) < 130, "La fecha de nacimiento está fuera de rango.");
 
 const listOfText = z.array(z.string().trim().min(1).max(120)).max(30);
+
+// CURP: 4 letras, fecha AAMMDD, sexo H/M, 5 letras (entidad y consonantes), homoclave y dígito.
+const CURP_RE = /^[A-Z]{4}\d{6}[HMX][A-Z]{5}[A-Z0-9]\d$/;
+export const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
+export const MARITAL_STATUSES = ["Soltero(a)", "Casado(a)", "Unión libre", "Divorciado(a)", "Viudo(a)"] as const;
+
+/** Lista cerrada opcional: "" se guarda como null. */
+const clearableEnum = <T extends readonly [string, ...string[]]>(values: T, message: string) =>
+  z.union([z.enum(values, { errorMap: () => ({ message }) }), z.literal("")]).nullable().optional()
+    .transform((v) => (v === "" ? null : v));
+
+// Ficha de identificación y datos clínicos básicos, comunes al alta y a la edición.
+const recordFields = {
+  emergency_contact_name: clearableText(z.string().trim().max(120)),
+  emergency_contact_relationship: clearableText(z.string().trim().max(60)),
+  emergency_contact_phone: clearableText(z.string().trim().regex(PHONE_RE, "Teléfono de emergencia inválido.")),
+  curp: clearableText(z.string().trim().toUpperCase().regex(CURP_RE, "CURP inválida: son 18 caracteres.")),
+  blood_type: clearableEnum(BLOOD_TYPES, "Tipo de sangre inválido."),
+  address: clearableText(z.string().trim().max(250)),
+  occupation: clearableText(z.string().trim().max(80)),
+  marital_status: clearableEnum(MARITAL_STATUSES, "Estado civil inválido."),
+  weight_kg: z.number({ invalid_type_error: "Peso inválido." }).positive("Peso inválido.").max(499, "Peso inválido.")
+    .nullable().optional(),
+  height_cm: z.number({ invalid_type_error: "Talla inválida." }).int("La talla va en centímetros enteros.")
+    .min(21, "Talla inválida.").max(259, "Talla inválida.").nullable().optional(),
+  background: listOfText.optional(),
+  family_history: listOfText.optional(),
+  allergies: listOfText.optional(),
+  current_medications: listOfText.optional(),
+};
 
 const patientUpdateSchema = z.object({
   full_name: z.string().trim().min(3, "El nombre es demasiado corto.").max(120).optional(),
@@ -85,11 +126,95 @@ const patientUpdateSchema = z.object({
     .transform((v) => (v === "" ? null : v)),
   phone: clearableText(z.string().trim().regex(PHONE_RE, "Teléfono inválido.")),
   email: clearableText(z.string().trim().toLowerCase().email("Correo inválido.").max(120)),
-  emergency_contact_name: clearableText(z.string().trim().max(120)),
-  emergency_contact_phone: clearableText(z.string().trim().regex(PHONE_RE, "Teléfono de emergencia inválido.")),
-  background: listOfText.optional(),
-  allergies: listOfText.optional(),
+  ...recordFields,
 }).strict();
+
+// ---------------------------------------------------------------------------
+// POST /patients — alta de paciente por su médico.
+// El correo es obligatorio: con él se crea la cuenta de la app móvil, pendiente
+// de activar. La respuesta incluye el código de activación UNA sola vez (sólo se
+// guarda su hash); el médico se lo entrega al paciente.
+// ---------------------------------------------------------------------------
+const patientCreateSchema = z.object({
+  full_name: z.string({ required_error: "Escribe el nombre completo." }).trim()
+    .min(3, "Escribe el nombre completo.").max(120),
+  sex: z.enum(["M", "F"], { errorMap: () => ({ message: "Selecciona el sexo." }) }),
+  birth_date: birthDate,
+  email: z.string({ required_error: "El correo es obligatorio." }).trim().toLowerCase()
+    .min(1, "El correo es obligatorio.").email("Correo inválido.").max(120),
+  phone: z.string({ required_error: "El teléfono es obligatorio." }).trim()
+    .min(1, "El teléfono es obligatorio.").regex(PHONE_RE, "Teléfono inválido."),
+  ...recordFields,
+}).strict();
+
+patientsRouter.post("/patients", requireAuth, requireDoctor, async (req, res) => {
+  const parsed = patientCreateSchema.safeParse(req.body);
+  if (!parsed.success)
+    return res.status(422).json({ message: "Revisa los datos marcados.", errors: parsed.error.flatten().fieldErrors });
+  const d = parsed.data;
+
+  const emailTaken = { message: "Ya existe una cuenta con ese correo.", errors: { email: ["Ya existe una cuenta con ese correo."] } };
+  if (await store.findUserByEmail(d.email)) return res.status(409).json(emailTaken);
+
+  const activation = newActivationCode();
+  const patient: Omit<Patient, "record_number"> = {
+    id: randomUUID(), doctor_id: req.user!.id,
+    full_name: d.full_name, sex: d.sex, birth_date: d.birth_date, age: ageFrom(d.birth_date),
+    phone: d.phone, email: d.email,
+    emergency_contact_name: d.emergency_contact_name ?? null,
+    emergency_contact_relationship: d.emergency_contact_relationship ?? null,
+    emergency_contact_phone: d.emergency_contact_phone ?? null,
+    curp: d.curp ?? null, blood_type: d.blood_type ?? null, address: d.address ?? null,
+    occupation: d.occupation ?? null, marital_status: d.marital_status ?? null,
+    weight_kg: d.weight_kg ?? null, height_cm: d.height_cm ?? null,
+    background: d.background ?? [], family_history: d.family_history ?? [],
+    allergies: d.allergies ?? [], current_medications: d.current_medications ?? [],
+    last_study_at: null,
+  };
+
+  let created: Patient;
+  try {
+    created = await store.createPatient(patient, pendingPatientAccount(d.full_name, d.email, activation));
+  } catch (e) {
+    // Otra alta con el mismo correo ganó la carrera (índice único de users.email).
+    if ((e as { code?: string }).code === "23505") return res.status(409).json(emailTaken);
+    throw e;
+  }
+  await store.log(req.user!.email, "patient_created", `patient:${created.id}`);
+  res.status(201).json({
+    ...patientDetail(created),
+    account_status: "pendiente",
+    activation: { code: activation.code, expires_at: activation.expiresAt },
+  });
+});
+
+// POST /patients/:id/activation-code — nuevo código (el anterior deja de servir).
+// Si el paciente aún no tenía cuenta, se crea con el correo de su expediente.
+patientsRouter.post("/patients/:id/activation-code", requireAuth, requireDoctor, async (req, res) => {
+  const p = await ownPatient(req, res);
+  if (!p) return;
+  const activation = newActivationCode();
+
+  if (p.user_id) {
+    const user = await store.findUserById(p.user_id);
+    if (!user || user.passwordHash !== "")
+      return res.status(409).json({ message: "El paciente ya activó su cuenta de la app." });
+    await store.setActivationCode(user.id, activation.hash, activation.expiresAt);
+  } else {
+    if (!p.email)
+      return res.status(422).json({ message: "Registra primero el correo del paciente en «Datos del paciente»." });
+    if (await store.findUserByEmail(p.email))
+      return res.status(409).json({ message: "Ese correo ya pertenece a otra cuenta." });
+    await store.linkPatientAccount(p.id, pendingPatientAccount(p.full_name, p.email, activation));
+  }
+
+  await store.log(req.user!.email, "activation_code_issued", `patient:${p.id}`);
+  res.json({
+    account_status: "pendiente",
+    activation_expires_at: activation.expiresAt,
+    activation: { code: activation.code, expires_at: activation.expiresAt },
+  });
+});
 
 patientsRouter.put("/patients/:id", requireAuth, requireDoctor, async (req, res) => {
   const p = await ownPatient(req, res);

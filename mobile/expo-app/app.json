@@ -39,7 +39,8 @@
           "cameraPermission": "CardioDetect usa la cámara para fotografiar tu electrocardiograma.",
           "photosPermission": "CardioDetect accede a tus fotos para que subas la imagen de tu electrocardiograma."
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "extra": {
       "comentario": "EXPO_PUBLIC_API_URL debe apuntar al backend desplegado. Sin definirla, la app usa localhost (web) o 10.0.2.2 (emulador Android), que no funcionan en un teléfono real."

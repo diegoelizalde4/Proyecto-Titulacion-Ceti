@@ -5,7 +5,7 @@ import type {
   UserAuth, Patient, PatientUpdate, Study, Prediction, Validation,
   Medication, Prescription, AuditEntry, EcgClass, StudyStatus,
   DoctorProfile, DoctorProfileUpdate, ClinicalNote, PatientFile,
-  DoctorSchedule, Appointment,
+  DoctorSchedule, Appointment, TrustedDevice,
 } from "../types.js";
 
 export interface Store {
@@ -18,6 +18,19 @@ export interface Store {
   findUserByEmail(email: string): Promise<UserAuth | undefined>;
   findUserById(id: string): Promise<UserAuth | undefined>;
 
+  // ---- segundo factor, activación y dispositivos de confianza ----
+  /** Guarda el secreto del autenticador sólo si el usuario aún no tiene uno. */
+  enrollTotp(userId: string, sealedSecret: string, step: number): Promise<boolean>;
+  /** Marca el paso TOTP como usado. false si ese código (o uno posterior) ya se usó. */
+  consumeTotpStep(userId: string, step: number): Promise<boolean>;
+  /** Activa una cuenta pendiente: fija contraseña y autenticador y borra el código. */
+  activateAccount(userId: string, passwordHash: string, sealedSecret: string, step: number): Promise<boolean>;
+  /** Nuevo código de activación; sólo afecta a cuentas aún sin activar. */
+  setActivationCode(userId: string, codeHash: string, expiresAt: string): Promise<void>;
+  addTrustedDevice(device: TrustedDevice): Promise<void>;
+  findTrustedDevice(userId: string, tokenHash: string): Promise<TrustedDevice | undefined>;
+  touchTrustedDevice(id: string, at: string): Promise<void>;
+
   // ---- perfil del médico ----
   findDoctorProfile(userId: string): Promise<DoctorProfile | undefined>;
   updateDoctorProfile(userId: string, patch: DoctorProfileUpdate): Promise<DoctorProfile | undefined>;
@@ -26,6 +39,13 @@ export interface Store {
   patientsOf(doctorId: string): Promise<Patient[]>;
   findPatient(id: string): Promise<Patient | undefined>;
   patientByUser(userId: string): Promise<Patient | undefined>;
+  /**
+   * Alta de paciente. El almacén asigna el número de expediente. Con `account`
+   * crea en la misma operación la cuenta (pendiente de activar) de la app móvil.
+   */
+  createPatient(patient: Omit<Patient, "record_number">, account: UserAuth | null): Promise<Patient>;
+  /** Crea la cuenta de la app para un paciente que todavía no la tenía. */
+  linkPatientAccount(patientId: string, account: UserAuth): Promise<void>;
   updatePatient(id: string, patch: PatientUpdate): Promise<Patient | undefined>;
   updatePatientLastResult(patientId: string, cls: EcgClass, at: string): Promise<void>;
 

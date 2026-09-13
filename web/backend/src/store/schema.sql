@@ -208,3 +208,41 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_appointments_doctor_slot
     ON appointments(doctor_id, starts_at) WHERE status = 'confirmada';
 CREATE INDEX IF NOT EXISTS idx_appointments_doctor  ON appointments(doctor_id, starts_at);
 CREATE INDEX IF NOT EXISTS idx_appointments_patient ON appointments(patient_id, starts_at);
+
+-- ============================================================
+-- Ampliación 2026-09-13: autenticación en dos pasos (TOTP), activación de las
+-- cuentas que da de alta el médico, dispositivos de confianza de la app móvil y
+-- ficha de identificación del paciente. Idempotente.
+-- ============================================================
+
+-- Secreto del autenticador, cifrado con AES-256-GCM (auth/secretBox.ts).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret           TEXT;
+-- Último paso de 30 s aceptado: un código ya usado no sirve dos veces.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_last_step        BIGINT;
+-- Cuenta creada por el médico: password_hash = '' hasta que el paciente la activa.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS activation_code_hash  TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS activation_expires_at TIMESTAMPTZ;
+
+-- Teléfonos donde el paciente ya pasó el segundo factor. Se guarda el SHA-256
+-- del token, nunca el token.
+CREATE TABLE IF NOT EXISTS trusted_devices (
+    id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash   TEXT NOT NULL UNIQUE,
+    name         TEXT,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_used_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_trusted_devices_user ON trusted_devices(user_id);
+
+-- Ficha de identificación y datos clínicos básicos del alta.
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS curp                           TEXT;
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS blood_type                     TEXT;
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS address                        TEXT;
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS occupation                     TEXT;
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS marital_status                 TEXT;
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS emergency_contact_relationship TEXT;
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS weight_kg                      NUMERIC(5,1) CHECK (weight_kg > 0 AND weight_kg < 500);
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS height_cm                      INT CHECK (height_cm > 20 AND height_cm < 260);
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS family_history                 JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS current_medications            JSONB NOT NULL DEFAULT '[]';

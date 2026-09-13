@@ -9,9 +9,19 @@ import { Icon } from "./Icon";
 const NAV = [
   { to: "/", label: "Panel", icon: "home" },
   { to: "/pacientes", label: "Pacientes", icon: "users" },
+  { to: "/pacientes/nuevo", label: "Nuevo paciente", icon: "userPlus" },
   { to: "/calendario", label: "Calendario", icon: "calendar" },
   { to: "/perfil", label: "Mi perfil", icon: "user" },
 ];
+
+const NEW_PATIENT = "/pacientes/nuevo";
+
+function isActive(to: string, path: string) {
+  if (to === "/") return path === "/";
+  // "Pacientes" abarca los expedientes, pero no la página de alta.
+  if (to === "/pacientes") return path.startsWith(to) && path !== NEW_PATIENT;
+  return path.startsWith(to);
+}
 
 export function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
@@ -36,7 +46,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <div style={{ fontSize: 12, color: "#9AA8BC", margin: "6px 6px 26px" }}>Panel clínico HITL</div>
         <nav style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           {NAV.map((n) => {
-            const active = n.to === "/" ? loc.pathname === "/" : loc.pathname.startsWith(n.to);
+            const active = isActive(n.to, loc.pathname);
             return (
               <Link key={n.to} to={n.to} style={{
                 display: "flex", alignItems: "center", gap: 10,

@@ -15,7 +15,7 @@ import type {
   UserAuth, Patient, PatientUpdate, Study, Prediction, Validation,
   Medication, Prescription, AuditEntry, EcgClass, StudyStatus,
   DoctorProfile, DoctorProfileUpdate, ClinicalNote, PatientFile,
-  DoctorSchedule, Appointment,
+  DoctorSchedule, Appointment, TrustedDevice,
 } from "../types.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -30,7 +30,26 @@ const iso = (v: unknown) => new Date(v as string).toISOString();
 const toUser = (r: any): UserAuth => ({
   id: r.id, role: r.role, full_name: r.full_name, email: r.email,
   passwordHash: r.password_hash, signatureHash: r.signature_password_hash ?? "",
+  totpSecret: r.totp_secret ?? null,
+  // BIGINT llega como texto.
+  totpLastStep: r.totp_last_step == null ? null : Number(r.totp_last_step),
+  activationCodeHash: r.activation_code_hash ?? null,
+  activationExpiresAt: r.activation_expires_at ? iso(r.activation_expires_at) : null,
 });
+
+const toDevice = (r: any): TrustedDevice => ({
+  id: r.id, user_id: r.user_id, token_hash: r.token_hash, name: r.name ?? null,
+  created_at: iso(r.created_at), last_used_at: iso(r.last_used_at),
+});
+
+async function insertUser(db: pg.PoolClient, u: UserAuth) {
+  await db.query(
+    `INSERT INTO users (id, role, full_name, email, password_hash, signature_password_hash,
+         totp_secret, totp_last_step, activation_code_hash, activation_expires_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+    [u.id, u.role, u.full_name, u.email, u.passwordHash, u.signatureHash || null,
+     u.totpSecret, u.totpLastStep, u.activationCodeHash, u.activationExpiresAt]);
+}
 
 const toDoctorProfile = (r: any): DoctorProfile => ({
   user_id: r.id, full_name: r.full_name, email: r.email,
@@ -45,10 +64,17 @@ const toPatient = (r: any): Patient => ({
   age: r.age, sex: r.sex,
   birth_date: r.birth_date ?? null, phone: r.phone ?? null, email: r.email ?? null,
   emergency_contact_name: r.emergency_contact_name ?? null,
+  emergency_contact_relationship: r.emergency_contact_relationship ?? null,
   emergency_contact_phone: r.emergency_contact_phone ?? null,
+  curp: r.curp ?? null, blood_type: r.blood_type ?? null, address: r.address ?? null,
+  occupation: r.occupation ?? null, marital_status: r.marital_status ?? null,
+  // NUMERIC llega como texto.
+  weight_kg: r.weight_kg == null ? null : Number(r.weight_kg),
+  height_cm: r.height_cm ?? null,
   last_study_at: r.last_study_at ? iso(r.last_study_at) : null,
   last_result: r.last_result ?? undefined,
   background: r.background ?? [], allergies: r.allergies ?? [],
+  family_history: r.family_history ?? [], current_medications: r.current_medications ?? [],
 });
 
 const toNote = (r: any): ClinicalNote => ({
@@ -112,9 +138,11 @@ const APPOINTMENT_SELECT = `
 
 const PATIENT_COLUMNS = [
   "full_name", "sex", "birth_date", "phone", "email",
-  "emergency_contact_name", "emergency_contact_phone", "background", "allergies", "age",
+  "emergency_contact_name", "emergency_contact_relationship", "emergency_contact_phone",
+  "curp", "blood_type", "address", "occupation", "marital_status", "weight_kg", "height_cm",
+  "background", "family_history", "allergies", "current_medications", "age",
 ] as const;
-const JSON_COLUMNS = new Set(["background", "allergies"]);
+const JSON_COLUMNS = new Set(["background", "family_history", "allergies", "current_medications"]);
 
 const DOCTOR_COLUMNS = [
   "full_name", "email", "phone", "emergency_phone", "specialty",
@@ -164,6 +192,49 @@ export class PostgresStore implements Store {
     return rows[0] ? toUser(rows[0]) : undefined;
   }
 
+  // ---- segundo factor, activación y dispositivos ----
+  // Las condiciones van en el WHERE para que dos peticiones simultáneas no
+  // puedan, por ejemplo, reutilizar el mismo código.
+  async enrollTotp(userId: string, sealedSecret: string, step: number) {
+    const { rowCount } = await this.pool.query(
+      "UPDATE users SET totp_secret = $2, totp_last_step = $3 WHERE id = $1 AND totp_secret IS NULL",
+      [userId, sealedSecret, step]);
+    return (rowCount ?? 0) > 0;
+  }
+  async consumeTotpStep(userId: string, step: number) {
+    const { rowCount } = await this.pool.query(
+      `UPDATE users SET totp_last_step = $2
+       WHERE id = $1 AND (totp_last_step IS NULL OR totp_last_step < $2)`, [userId, step]);
+    return (rowCount ?? 0) > 0;
+  }
+  async activateAccount(userId: string, passwordHash: string, sealedSecret: string, step: number) {
+    const { rowCount } = await this.pool.query(
+      `UPDATE users SET password_hash = $2, totp_secret = $3, totp_last_step = $4,
+           activation_code_hash = NULL, activation_expires_at = NULL
+       WHERE id = $1 AND password_hash = '' AND activation_code_hash IS NOT NULL`,
+      [userId, passwordHash, sealedSecret, step]);
+    return (rowCount ?? 0) > 0;
+  }
+  async setActivationCode(userId: string, codeHash: string, expiresAt: string) {
+    await this.pool.query(
+      `UPDATE users SET activation_code_hash = $2, activation_expires_at = $3
+       WHERE id = $1 AND password_hash = ''`, [userId, codeHash, expiresAt]);
+  }
+  async addTrustedDevice(d: TrustedDevice) {
+    await this.pool.query(
+      `INSERT INTO trusted_devices (id, user_id, token_hash, name, created_at, last_used_at)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [d.id, d.user_id, d.token_hash, d.name, d.created_at, d.last_used_at]);
+  }
+  async findTrustedDevice(userId: string, tokenHash: string) {
+    const { rows } = await this.pool.query(
+      "SELECT * FROM trusted_devices WHERE user_id = $1 AND token_hash = $2", [userId, tokenHash]);
+    return rows[0] ? toDevice(rows[0]) : undefined;
+  }
+  async touchTrustedDevice(id: string, at: string) {
+    await this.pool.query("UPDATE trusted_devices SET last_used_at = $2 WHERE id = $1", [id, at]);
+  }
+
   // ---- perfil del médico ----
   async findDoctorProfile(userId: string) {
     const { rows } = await this.pool.query(
@@ -192,6 +263,57 @@ export class PostgresStore implements Store {
   async patientByUser(userId: string) {
     const { rows } = await this.pool.query("SELECT * FROM patients WHERE user_id = $1", [userId]);
     return rows[0] ? toPatient(rows[0]) : undefined;
+  }
+  async createPatient(p: Omit<Patient, "record_number">, account: UserAuth | null) {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      // Serializa la numeración: dos altas simultáneas no reciben el mismo expediente.
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('patients.record_number'))");
+      if (account) await insertUser(client, account);
+      const { rows: [seq] } = await client.query(
+        `SELECT COALESCE(MAX(NULLIF(regexp_replace(record_number, '\\D', '', 'g'), '')::bigint), 1000) + 1 AS next
+         FROM patients`);
+      const recordNumber = `EXP-${String(seq.next).padStart(6, "0")}`;
+      const values = [
+        p.id, p.doctor_id, account?.id ?? p.user_id ?? null, p.full_name, recordNumber, p.age, p.sex,
+        JSON.stringify(p.background), JSON.stringify(p.allergies), p.birth_date, p.phone, p.email,
+        p.emergency_contact_name, p.emergency_contact_relationship, p.emergency_contact_phone,
+        p.curp, p.blood_type, p.address, p.occupation, p.marital_status, p.weight_kg, p.height_cm,
+        JSON.stringify(p.family_history), JSON.stringify(p.current_medications),
+      ];
+      const { rows } = await client.query(
+        `INSERT INTO patients (id, doctor_id, user_id, full_name, record_number, age, sex,
+             background, allergies, birth_date, phone, email,
+             emergency_contact_name, emergency_contact_relationship, emergency_contact_phone,
+             curp, blood_type, address, occupation, marital_status, weight_kg, height_cm,
+             family_history, current_medications)
+         VALUES (${values.map((_, i) => `$${i + 1}`).join(", ")})
+         RETURNING *`, values);
+      await client.query("COMMIT");
+      return toPatient(rows[0]);
+    } catch (e) {
+      await client.query("ROLLBACK");
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
+  async linkPatientAccount(patientId: string, account: UserAuth) {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await insertUser(client, account);
+      const { rowCount } = await client.query(
+        "UPDATE patients SET user_id = $2 WHERE id = $1 AND user_id IS NULL", [patientId, account.id]);
+      if (!rowCount) throw new Error("El paciente ya tiene una cuenta vinculada.");
+      await client.query("COMMIT");
+    } catch (e) {
+      await client.query("ROLLBACK");
+      throw e;
+    } finally {
+      client.release();
+    }
   }
   async updatePatient(id: string, patch: PatientUpdate) {
     const values: unknown[] = [id];

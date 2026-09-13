@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import request from "supertest";
-import { app, authToken } from "./helpers.js";
+import { app, authToken, patientToken } from "./helpers.js";
 import { config } from "../src/config.js";
 import {
   addDays, availableSlots, defaultSchedule, localDate, weekday, zonedTimeToUtc,
@@ -21,9 +21,7 @@ function nextWeekday(): string {
 
 beforeAll(async () => {
   doctor = await authToken();
-  const login = await request(app).post("/api/auth/login")
-    .send({ email: config.patientUser.email, password: config.patientUser.password });
-  patient = login.body.access_token;
+  patient = await patientToken();
   const profile = await request(app).get("/api/me/profile").set("Authorization", `Bearer ${patient}`);
   patientId = profile.body.id;
   date = nextWeekday();

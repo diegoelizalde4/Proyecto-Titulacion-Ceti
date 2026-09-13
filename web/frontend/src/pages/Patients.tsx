@@ -18,7 +18,10 @@ export function Patients() {
 
   return (
     <div>
-      <h1>Pacientes</h1>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
+        <h1>Pacientes</h1>
+        <Link className="btn btn-primary" to="/pacientes/nuevo">Nuevo paciente</Link>
+      </div>
       <input className="input" placeholder="Buscar por nombre o expediente…"
         value={search} onChange={(e) => setSearch(e.target.value)}
         style={{ maxWidth: 360, marginBottom: 16 }} />

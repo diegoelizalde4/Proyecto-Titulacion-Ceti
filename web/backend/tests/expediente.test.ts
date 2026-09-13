@@ -8,7 +8,7 @@ const dir = await mkdtemp(path.join(tmpdir(), "cardiodetect-exp-"));
 process.env.IMAGE_DIR = dir;
 
 import request from "supertest";
-import { app, authToken } from "./helpers.js";
+import { app, authToken, patientToken } from "./helpers.js";
 import { config } from "../src/config.js";
 import { ageFrom } from "../src/services/patients.js";
 
@@ -97,10 +97,8 @@ describe("Notas clínicas del expediente", () => {
   });
 
   it("el paciente no puede leer las notas (sólo el portal del médico)", async () => {
-    const login = await request(app).post("/api/auth/login")
-      .send({ email: config.patientUser.email, password: config.patientUser.password });
     const res = await request(app).get(`/api/patients/${patientId}/notes`)
-      .set("Authorization", `Bearer ${login.body.access_token}`);
+      .set("Authorization", `Bearer ${await patientToken()}`);
     expect(res.status).toBe(403);
   });
 });

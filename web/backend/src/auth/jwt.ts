@@ -23,6 +23,40 @@ export function verify(token: string): TokenPayload {
 }
 
 // ---------------------------------------------------------------------------
+// Tokens intermedios del acceso en dos pasos. No sirven como sesión: requireAuth
+// sólo acepta type "access".
+//
+// - mfa: la contraseña ya se comprobó y falta el código del autenticador. Si el
+//   usuario aún no tiene autenticador, lleva el secreto propuesto (`sec`); va
+//   firmado, así que el cliente no puede cambiarlo.
+// - activation: el paciente dado de alta por el médico ya demostró su código de
+//   activación y está configurando contraseña y autenticador.
+// ---------------------------------------------------------------------------
+interface StepTokenPayload { sub: string; type: "mfa" | "activation"; sec?: string }
+
+export function signMfaToken(userId: string, setupSecret?: string): string {
+  const payload: StepTokenPayload = { sub: userId, type: "mfa", ...(setupSecret ? { sec: setupSecret } : {}) };
+  return jwt.sign(payload, config.jwtSecret, { expiresIn: config.mfaTokenTtlSec });
+}
+
+export function signActivationToken(userId: string, secret: string): string {
+  const payload: StepTokenPayload = { sub: userId, type: "activation", sec: secret };
+  return jwt.sign(payload, config.jwtSecret, { expiresIn: config.mfaTokenTtlSec });
+}
+
+/** Devuelve el usuario y, si lo hay, el secreto propuesto; null si el token no vale. */
+export function verifyStepToken(token: string, type: StepTokenPayload["type"]):
+  { userId: string; secret: string | null } | null {
+  try {
+    const payload = jwt.verify(token, config.jwtSecret) as StepTokenPayload;
+    if (payload.type !== type) return null;
+    return { userId: payload.sub, secret: payload.sec ?? null };
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Enlaces firmados para archivos (imagen del ECG, adjuntos, foto de perfil).
 //
 // Una etiqueta <img> o un enlace de descarga no pueden enviar la cabecera

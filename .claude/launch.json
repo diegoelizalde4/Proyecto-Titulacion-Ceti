@@ -8,6 +8,13 @@
       "port": 4000
     },
     {
+      "name": "web-backend-sinwatch",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["node_modules/tsx/dist/cli.mjs", "src/server.ts"],
+      "cwd": "web/backend",
+      "port": 4000
+    },
+    {
       "name": "web-frontend",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--prefix", "web/frontend"],

@@ -14,23 +14,22 @@ vi.mock("../src/services/iaClient.js", () => ({
 }));
 
 import request from "supertest";
-import { app } from "./helpers.js";
+import { app, patientToken } from "./helpers.js";
 import { config } from "../src/config.js";
 
 let token: string;
 
 beforeAll(async () => {
-  const res = await request(app).post("/api/auth/login")
-    .send({ email: config.patientUser.email, password: config.patientUser.password });
-  token = res.body.access_token;
+  token = await patientToken();
 });
 
 describe("Flujo del paciente / app móvil (TDD)", () => {
-  it("el paciente inicia sesión con rol 'patient'", async () => {
+  it("en un teléfono nuevo, la contraseña sola no da sesión (segundo factor)", async () => {
     const res = await request(app).post("/api/auth/login")
       .send({ email: config.patientUser.email, password: config.patientUser.password });
     expect(res.status).toBe(200);
-    expect(res.body.user.role).toBe("patient");
+    expect(res.body.access_token).toBeUndefined();
+    expect(res.body.mfa_setup_required).toBe(true);
   });
 
   it("ve su perfil/expediente vinculado", async () => {

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { ClassBadge } from "../components/ClassBadge";
 import { SignalChart } from "../components/SignalChart";
+import { ImageViewer } from "../components/ImageViewer";
 
 const CLASSES = ["MI", "HB", "PMI", "Normal"];
 const LEAD_COLORS = ["#E5484D", "#F59E0B", "#2F6BED", "#7C3AED", "#0EA5E9"];
@@ -154,6 +155,9 @@ const PIPELINE_STEPS = [
 ];
 
 function SignalPipeline() {
+  const [open, setOpen] = useState<number | null>(null);
+  const opened = open === null ? null : PIPELINE_STEPS[open];
+
   return (
     <div className="card" style={{ marginTop: 16 }}>
       <h3 style={{ marginTop: 0 }}>¿Cómo se obtiene la señal?</h3>
@@ -163,9 +167,11 @@ function SignalPipeline() {
         son el resultado del paso 5.
       </p>
       <div className="pipeline">
-        {PIPELINE_STEPS.map((s) => (
+        {PIPELINE_STEPS.map((s, i) => (
           <figure key={s.img}>
-            <a href={s.img} target="_blank" rel="noreferrer"><img src={s.img} alt={s.title} loading="lazy" /></a>
+            <button type="button" className="pipeline-thumb" onClick={() => setOpen(i)} title="Ampliar imagen">
+              <img src={s.img} alt={s.title} loading="lazy" />
+            </button>
             <figcaption><b>{s.title}</b><br />{s.text}</figcaption>
           </figure>
         ))}
@@ -177,6 +183,9 @@ function SignalPipeline() {
             clínicos (frecuencia, QRS, desnivel ST…) que usa el modelo.</figcaption>
         </figure>
       </div>
+      {opened && (
+        <ImageViewer src={opened.img} title={opened.title} caption={opened.text} onClose={() => setOpen(null)} />
+      )}
     </div>
   );
 }

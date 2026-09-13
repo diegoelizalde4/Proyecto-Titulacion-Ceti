@@ -1,6 +1,6 @@
 import * as ImagePicker from "expo-image-picker";
 import { Platform } from "react-native";
-import { API_BASE, getToken } from "./api";
+import { postForm } from "./api";
 
 /**
  * - escaner: ML Kit Document Scanner. Detecta los bordes de la hoja, la endereza y
@@ -91,7 +91,7 @@ export async function elegirEcg(fuente: FuenteImagen): Promise<EcgAsset | null> 
   };
 }
 
-/** Sube al backend la imagen ya elegida. */
+/** Sube al backend la imagen ya elegida (ver postForm: en el teléfono no usa fetch). */
 export async function subirEcg(asset: EcgAsset): Promise<any> {
   const fd = new FormData();
   if (Platform.OS === "web" && asset.file) {
@@ -99,15 +99,7 @@ export async function subirEcg(asset: EcgAsset): Promise<any> {
   } else {
     fd.append("image", { uri: asset.uri, name: asset.name, type: asset.type } as any);
   }
-
-  const headers: Record<string, string> = {};
-  const t = getToken();
-  if (t) headers["Authorization"] = `Bearer ${t}`;
-
-  const res = await fetch(`${API_BASE}/studies`, { method: "POST", headers, body: fd });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message ?? "No se pudo subir el estudio.");
-  return data;
+  return postForm<any>("/studies", fd);
 }
 
 /** Flujo completo: obtener la imagen y subirla. */

@@ -10,8 +10,30 @@ export interface User {
 }
 
 export interface UserAuth extends User {
+  /** Vacío mientras la cuenta creada por el médico no se activa. */
   passwordHash: string;
   signatureHash: string; // segunda contraseña (firma NOM-024)
+  /** Secreto TOTP cifrado (ver auth/secretBox.ts). null = sin autenticador configurado. */
+  totpSecret: string | null;
+  /** Último paso TOTP aceptado: un código ya usado no vuelve a servir. */
+  totpLastStep: number | null;
+  /** Código de activación (hash) de una cuenta dada de alta por el médico. */
+  activationCodeHash: string | null;
+  activationExpiresAt: string | null;
+}
+
+/** Estado de la cuenta de la app móvil de un paciente, visto por el médico. */
+export type AccountStatus = "sin_cuenta" | "pendiente" | "activa";
+
+/** Teléfono en el que el paciente ya pasó el segundo factor. */
+export interface TrustedDevice {
+  id: string;
+  user_id: string;
+  /** SHA-256 del token que guarda el teléfono. El token en claro nunca se almacena. */
+  token_hash: string;
+  name: string | null;
+  created_at: string;
+  last_used_at: string;
 }
 
 /** Datos del médico que él mismo edita en "Mi perfil". */
@@ -42,15 +64,29 @@ export interface Patient {
   phone: string | null;
   email: string | null;
   emergency_contact_name: string | null;
+  emergency_contact_relationship: string | null;
   emergency_contact_phone: string | null;
+  curp: string | null;
+  blood_type: string | null;
+  address: string | null;
+  occupation: string | null;
+  marital_status: string | null;
+  weight_kg: number | null;
+  height_cm: number | null;
   last_study_at: string | null;
   last_result?: EcgClass;
+  /** Antecedentes personales patológicos. */
   background: string[];
+  /** Antecedentes heredofamiliares. */
+  family_history: string[];
   allergies: string[];
+  current_medications: string[];
 }
 export type PatientUpdate = Partial<Pick<Patient,
   "full_name" | "sex" | "birth_date" | "phone" | "email" |
-  "emergency_contact_name" | "emergency_contact_phone" | "background" | "allergies" | "age">>;
+  "emergency_contact_name" | "emergency_contact_relationship" | "emergency_contact_phone" |
+  "curp" | "blood_type" | "address" | "occupation" | "marital_status" | "weight_kg" | "height_cm" |
+  "background" | "family_history" | "allergies" | "current_medications" | "age">>;
 
 export interface Anomaly {
   lead: string;
