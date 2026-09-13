@@ -1,0 +1,54 @@
+Elastic Load Balancing algo similar en azure
+Poner en documentacion la distribucion de las instancias y la seguridad de las mismas, la capacidad del sistema, la flexibilidad y escabilidad
+Implementar algo similar a lambda para la IA (Azure Functions), para el analisis de electrocardiogramas (Imagen) y para la ia que ve los errores
+
+
+Configurar la escalabilidad a minima de 7PM-7 AM
+Promedio de 7AM a 7 PM
+y en caso de picos como la nube lo manejaria.
+Poner una SLA de tres nueves(Como prototipo)
+Explicar que al ser un prototipo el aislamiento es ligero, pero se podria migrar a un Bare Metal para tener un aislamiento y seguridad altos, como fines practicos, al ser un prototipo se utilizo las tecnologias que se utilizaron
+Hacer documentacion del despliegue. Poner en documentacion la explicacion del uso de docker, como esto ayuda con el despliegue y aprovechamos la infrestructura de la nube.
+
+Para la documentacion de la IA, ya tenemos varios modelos probados, agregar en el pipeline y en la documentacion, que en base a esas imagenes se tomo la decision de usar tal modelo por las razones, ademas de los rendimientos del pipeline, añade documentacion que respalde esta decision
+Tambien ve guardando las fuentes en un archivo .md en formato APA actual
+
+Cambiar seccion de pacientes, poner dentro de ellas NOTAS, que se vea mediante el portal del medico(No del usuario), donde se guarden expedientes medicos y notas respecto al paciente. En este entorno guardar en automatico el Doctor que hizo la nota, la hora, la fecha.
+
+
+
+Crear un entorno local para poder probar la aplicacion con un ejecutable para que se cree el servidor
+Crea un archivo MD con las instrucciones para darselo a un agente y que me cree el entorno y ejecutarlo. Incluyendo descargar todos los recursos. le voy a pasar el respositorio a este nuevo dispositivo
+
+Documentacion Requerida:
+Ingeniería
+Arquitectura del sistema.
+Tecnologías.
+Base de datos.
+API.
+Backend.
+
+
+Desarrollo:
+Frontend.
+Integración.
+Autenticación.
+CRUD.
+Validaciones.
+
+
+Calidad:
+Pruebas.
+Seguridad.
+Usabilidad.
+Corrección de errores.
+Implementación
+Despliegue.
+Documentación.
+Manual de usuario.
+Manual técnico.
+Cierre
+Presentación.
+Demostración.
+Resultados.
+Conclusiones.

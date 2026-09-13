@@ -1,0 +1,153 @@
+==============================================================================
+MEDICOS  ·  encuesta-A-medicos.csv  ·  n = 26  ·  17 columnas
+==============================================================================
+
+[01] 1.¿Actualmente utiliza algún software digital para gestionar los expedientes de sus pacientes cardiológicos?
+      No                                             16  (61.5%)
+      Sí                                              9  (34.6%)
+      Tal vez                                         1  ( 3.8%)
+
+[02] 2.¿Considera que el tiempo invertido en la lectura manual de un ECG rutina le resta tiempo para la atención directa con el paciente?
+      Sí                                             13  (50.0%)
+      No                                              8  (30.8%)
+      Tal vez                                         5  (19.2%)
+
+[03] 3.¿Confiaría en un sistema de Inteligencia Artificial que le brinde una "segunda opinión" o pre-diagnóstico sobre un ECG?
+      Sí                                             15  (57.7%)
+      Tal vez                                         6  (23.1%)
+      No                                              5  (19.2%)
+
+[04] 4.¿Le resultaría útil que el sistema marque automáticamente las zonas del ECG donde detecta anomalías (ej. onda T invertida)?
+      Si                                             18  (69.2%)
+      No                                              8  (30.8%)
+
+[05] 5.¿Con qué frecuencia recibe pacientes que han olvidado su historial clínico o estudios previos?
+      Siempre                                         9  (34.6%)
+      Frecuentemente                                  9  (34.6%)
+      A veces                                         6  (23.1%)
+      Nunca                                           2  ( 7.7%)
+
+[06] 6.¿Cree que la falta de adherencia al tratamiento (olvido de medicamentos) es una causa principal de recaídas en sus pacientes?
+      Sí                                             15  (57.7%)
+      No                                              8  (30.8%)
+      Tal vez                                         3  (11.5%)
+
+[07] 7.¿Considera indispensable que el sistema genere reportes en PDF para imprimir o enviar por correo?
+      Sí                                             12  (46.2%)
+      No                                              8  (30.8%)
+      Tal vez                                         6  (23.1%)
+
+[08] 8.¿Qué tan importante es para usted poder acceder a los datos de sus pacientes desde fuera del consultorio (ej. desde casa)?
+      Indispensable                                  14  (53.8%)
+      Regular                                        11  (42.3%)
+      No indispensable                                1  ( 3.8%)
+
+[09] 9.¿Prefiere visualizar los datos del paciente en tablas numéricas o en gráficos visuales de tendencia?
+      Tablas Numericas                               17  (70.8%)
+      Graficas                                        7  (29.2%)
+      (sin respuesta: 2)
+
+[10] 10.¿Estaría dispuesto a validar (aceptar o rechazar) manualmente el diagnóstico sugerido por la IA para que el sistema "aprenda"?
+      Sí                                             14  (56.0%)
+      No                                              7  (28.0%)
+      Tal vez                                         4  (16.0%)
+      (sin respuesta: 1)
+
+[11] 11.¿Utiliza actualmente alguna herramienta para calcular el riesgo cardiovascular de sus pacientes (ej. Framingham)?
+      Sí                                             13  (50.0%)
+      No                                             11  (42.3%)
+      Tal vez                                         2  ( 7.7%)
+
+[12] 12.¿Cómo prefiere que el sistema le presente la predicción de riesgo de una enfermedad?
+    (respuesta abierta, 26 respuestas)
+      - Clasificación categórica ("Riesgo Alto / Medio / Bajo").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Clasificación categórica ("Riesgo Alto / Medio / Bajo").
+      - Clasificación categórica ("Riesgo Alto / Medio / Bajo").
+      - Clasificación categórica ("Riesgo Alto / Medio / Bajo").
+      - Clasificación categórica ("Riesgo Alto / Medio / Bajo").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Clasificación categórica ("Riesgo Alto / Medio / Bajo").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Clasificación categórica ("Riesgo Alto / Medio / Bajo").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Clasificación categórica ("Riesgo Alto / Medio / Bajo").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Clasificación categórica ("Riesgo Alto / Medio / Bajo").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+      - Probabilidad porcentual ("85% de probabilidad de isquemia").
+
+[13] 13.Es un requisito para usted que el sistema permita exportar los informes y el ECG analizado en formatos estándar (como PDF o JSON) para anexarlos a otros sistemas hospitalarios?
+      Sí                                             17  (65.4%)
+      No                                              6  (23.1%)
+      Tal vez                                         3  (11.5%)
+
+[14] 14.¿Cuánto tiempo estaría dispuesto a invertir en una capacitación para aprender a utilizar este nuevo software al 100%?
+      Menos de 30 minutos                            18  (69.2%)
+      Entre 1 y 2 horas                               8  (30.8%)
+
+[15] 15 ¿Necesita que el sistema permita compartir el expediente de un paciente con otro colega cardiólogo para una interconsulta?
+      Si                                             24  (92.3%)
+      No                                              2  ( 7.7%)
+
+[16] 16 ¿Qué características o garantías de seguridad necesitaría tener el modelo de Inteligencia Artificial para que usted confíe plenamente en su interpretación de un electrocardiograma?"
+    (respuesta abierta, 23 respuestas)
+      - Seguridad en los datos
+      - La modificación y aceptación de sugerencia de lectura por parte de mi mano porque hay cosas que se aprenden con experiencia
+      - Que tenga un 95% de certeza
+      - Señalar puntualmente ondas o patrones en el electro
+      - .
+      - .
+      - .
+      - .
+      - .
+      - privacidad en uso de datos
+      - Diagnostico según los manuales mas recientes
+      - Transparencia en la toma de decisiones
+      - Explicación de la decisión
+      - Que nunca dé el diagnóstico final por sí sola; la decisión siempre tiene que ser mía
+      - Que me señale con recuadros sobre el electro exactamente en qué derivación vio la anomalía
+      - Si la foto sale mal o borrosa, prefiero que rechace la imagen y no invente un resultado
+      - Que la información de mis pacientes esté totalmente encriptada y nadie más pueda verla
+      - Que me justifique su respuesta mostrándome sus niveles de confianza y los factores que alteraron el trazo
+      - Que el sistema guarde una bitácora inalterable de qué revisé y a qué hora lo autoricé
+      - Que la plataforma cumpla con la NOM-024 de expedientes clínicos electrónicos
+      - Que sea extremadamente sensible para detectar infartos; prefiero una falsa alarma a que se le escape un caso crítico
+      - Que me pida una segunda contraseña o código dinámico antes de dejarme firmar una receta basada en ese estudio
+      - Que quede clarísimo en la pantalla que la IA es solo una herramienta de apoyo y sugerencia, no un reemplazo de mi criterio
+      (sin respuesta: 3)
+
+==============================================================================
+GENERAL  ·  encuesta-B-general.csv  ·  n = 30  ·  5 columnas
+==============================================================================
+
+[01] ¿Cuenta actualmente con un teléfono inteligente (Smartphone) con acceso a internet permanente?
+      Sí                                             20  (66.7%)
+      Tal vez                                         6  (20.0%)
+      No                                              4  (13.3%)
+
+[02] ¿Le resulta complicado recordar los horarios exactos de todos sus medicamentos?
+      Sí                                             13  (43.3%)
+      No                                             11  (36.7%)
+      Tal vez                                         6  (20.0%)
+
+[03] ¿Le gustaría recibir una notificación en su celular cada vez que le toque tomar una pastilla?
+      Sí                                             13  (43.3%)
+      No                                              9  (30.0%)
+      Tal vez                                         8  (26.7%)
+
+[04] ¿Suele perder o maltratar las recetas médicas y dietas que le entregan en papel?
+      Opción 1                                       21  (70.0%)
+      Si                                              5  (16.7%)
+      No                                              4  (13.3%)
+
