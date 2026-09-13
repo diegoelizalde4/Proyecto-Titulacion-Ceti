@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 300" width="1180" height="300">
+  <title>CardioDetect</title>
+  <g transform="translate(22 22) scale(0.5)">
+    <path fill="#E5484D" d="M256 452C256 452 56 334 56 188C56 116 112 62 180 62C214 62 240 78 256 104C272 78 298 62 332 62C400 62 456 116 456 188C456 334 256 452 256 452Z"/>
+    <path fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"
+          d="M86 242H176L204 188L240 322L282 132L314 242H426"/>
+  </g>
+  <text x="300" y="186" font-family="Inter, Roboto, Arial, sans-serif" font-size="118" font-weight="800" fill="#14233A">Cardio<tspan fill="#E5484D">Detect</tspan></text>
+</svg>

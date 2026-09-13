@@ -34,6 +34,11 @@ export const api = {
   studies: () => req<any[]>("GET", "/me/studies"),
   study: (id: string) => req<any>("GET", `/studies/${id}`),
   prescriptions: () => req<any[]>("GET", "/me/prescriptions"),
+  appointments: () => req<any[]>("GET", "/me/appointments"),
+  appointmentDays: (days = 14) => req<any>("GET", `/me/appointment-days?days=${days}`),
+  appointmentSlots: (date: string) => req<any>("GET", `/me/appointment-slots?date=${date}`),
+  requestAppointment: (body: { starts_at: string; reason?: string }) => req<any>("POST", "/me/appointments", body),
+  cancelAppointment: (id: string) => req<any>("POST", `/appointments/${id}/cancel`),
   uploadStudy: (file: { uri: string; name: string; type: string }) => {
     const fd = new FormData();
     // En web, fetch acepta Blob; en native, el objeto {uri,name,type}.

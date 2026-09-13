@@ -2,7 +2,13 @@ import * as ImagePicker from "expo-image-picker";
 import { Platform } from "react-native";
 import { API_BASE, getToken } from "./api";
 
-export type FuenteImagen = "camara" | "galeria";
+/**
+ * - escaner: ML Kit Document Scanner. Detecta los bordes de la hoja, la endereza y
+ *   recorta sólo el electrocardiograma. Es la opción principal en Android.
+ * - camara: cámara con recorte manual 4:3 (respaldo si el escáner no está disponible).
+ * - galeria: una foto que el paciente ya tenía.
+ */
+export type FuenteImagen = "escaner" | "camara" | "galeria";
 
 export interface EcgAsset {
   uri: string;
@@ -11,12 +17,9 @@ export interface EcgAsset {
   file?: File; // sólo en web
 }
 
-// El recorte lo hace el sistema operativo. En Android la relación se fija a 4:3,
-// que es la proporción de un ECG impreso de 12 derivaciones; sin ella el recorte
-// sale cuadrado y corta derivaciones.
-//
-// Esto es una ayuda manual, no el objetivo final: el plan contempla un escáner
-// de documento (ML Kit) que detecte los bordes del papel y lo enderece solo.
+// El recorte manual lo hace el sistema operativo. En Android la relación se fija a
+// 4:3, que es la proporción de un ECG impreso de 12 derivaciones; sin ella el
+// recorte sale cuadrado y corta derivaciones.
 const OPCIONES: ImagePicker.ImagePickerOptions = {
   mediaTypes: ["images"],
   allowsEditing: true,
@@ -25,7 +28,7 @@ const OPCIONES: ImagePicker.ImagePickerOptions = {
 };
 
 /** Pide el permiso que corresponda. Devuelve false si el usuario lo niega. */
-async function permiso(fuente: FuenteImagen): Promise<boolean> {
+async function permiso(fuente: "camara" | "galeria"): Promise<boolean> {
   if (Platform.OS === "web") return true;
   const r = fuente === "camara"
     ? await ImagePicker.requestCameraPermissionsAsync()
@@ -34,10 +37,40 @@ async function permiso(fuente: FuenteImagen): Promise<boolean> {
 }
 
 /**
- * Abre la cámara o la galería y devuelve la imagen elegida, ya recortada por el
- * usuario. Devuelve null si cancela.
+ * Escáner de documentos de ML Kit (Google Play services). Se carga con require
+ * para que la web y las pruebas no intenten cargar el módulo nativo.
+ * Devuelve null si el usuario cancela; lanza si el escáner no está disponible.
+ */
+async function escanear(): Promise<EcgAsset | null> {
+  const scanner = require("@infinitered/react-native-mlkit-document-scanner") as
+    typeof import("@infinitered/react-native-mlkit-document-scanner");
+  const result = await scanner.launchDocumentScannerAsync({
+    pageLimit: 1,
+    galleryImportAllowed: true,
+    scannerMode: scanner.ScannerModeOptions.FULL,
+    resultFormats: scanner.ResultFormatOptions.JPEG,
+  });
+  if (result.canceled || !result.pages?.length) return null;
+  return { uri: result.pages[0], name: "ecg-escaneado.jpg", type: "image/jpeg" };
+}
+
+/**
+ * Obtiene la imagen del ECG desde la fuente elegida. Devuelve null si el usuario
+ * cancela.
  */
 export async function elegirEcg(fuente: FuenteImagen): Promise<EcgAsset | null> {
+  if (fuente === "escaner") {
+    if (Platform.OS === "android") {
+      try {
+        return await escanear();
+      } catch (e) {
+        // Sin Google Play services o sin el módulo nativo: cámara con recorte manual.
+        console.warn("[upload] Escáner no disponible, se usa la cámara:", e);
+      }
+    }
+    fuente = "camara";
+  }
+
   if (!(await permiso(fuente))) {
     throw new Error(fuente === "camara"
       ? "Necesitamos permiso para usar la cámara."
@@ -77,8 +110,8 @@ export async function subirEcg(asset: EcgAsset): Promise<any> {
   return data;
 }
 
-/** Flujo completo: elegir y subir. */
-export async function pickAndUploadEcg(fuente: FuenteImagen = "galeria"): Promise<any> {
+/** Flujo completo: obtener la imagen y subirla. */
+export async function pickAndUploadEcg(fuente: FuenteImagen = "escaner"): Promise<any> {
   const asset = await elegirEcg(fuente);
   if (!asset) return null;
   return subirEcg(asset);

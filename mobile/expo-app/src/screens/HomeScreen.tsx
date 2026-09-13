@@ -4,6 +4,8 @@ import { colors } from "../theme";
 import { api } from "../api";
 import { pickAndUploadEcg, type FuenteImagen } from "../upload";
 import { ClassBadge } from "../components/ClassBadge";
+import { Icon } from "../components/Icon";
+import { Mascot } from "../components/Brand";
 
 export function HomeScreen({ user, navigate }: { user: any; navigate: (s: string, p?: any) => void }) {
   const [studies, setStudies] = useState<any[]>([]);
@@ -34,28 +36,46 @@ export function HomeScreen({ user, navigate }: { user: any; navigate: (s: string
 
       {/* CTA subir ECG */}
       <View style={{ backgroundColor: colors.navy, borderRadius: 16, padding: 20, marginBottom: 18 }}>
-        <Text style={{ color: "#fff", fontSize: 18, fontWeight: "800" }}>Analiza tu ECG</Text>
-        <Text style={{ color: colors.muted, marginTop: 4, marginBottom: 4 }}>
-          Toma o sube una foto de tu electrocardiograma.</Text>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: "#fff", fontSize: 18, fontWeight: "800" }}>Analiza tu ECG</Text>
+            <Text style={{ color: colors.muted, marginTop: 4, marginBottom: 4 }}>
+              Apunta la cámara a tu electrocardiograma impreso.</Text>
+          </View>
+          <Mascot size={64} />
+        </View>
         <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 14 }}>
-          Colócalo sobre una superficie plana, con buena luz y sin reflejos. Después podrás
-          recortar la imagen para que se vea todo el trazado.</Text>
+          La cámara detecta la hoja y recorta sólo el trazado. Ponlo sobre una superficie plana, con
+          buena luz y sin reflejos, y revisa que se vean las 12 derivaciones.</Text>
 
         {uploading ? (
-          <View style={{ backgroundColor: colors.blue, borderRadius: 10, padding: 13, alignItems: "center", opacity: 0.6 }}>
+          <View style={{ backgroundColor: colors.blue, borderRadius: 12, padding: 16, alignItems: "center", opacity: 0.6 }}>
             <ActivityIndicator color="#fff" />
+            <Text style={{ color: "#fff", marginTop: 6 }}>Analizando tu ECG…</Text>
           </View>
         ) : (
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <TouchableOpacity testID="upload-camera" onPress={() => upload("camara")}
-              style={{ flex: 1, backgroundColor: colors.blue, borderRadius: 10, padding: 13, alignItems: "center" }}>
-              <Text style={{ color: "#fff", fontWeight: "700" }}>Tomar foto</Text>
+          <>
+            <TouchableOpacity testID="upload-scan" onPress={() => upload("escaner")}
+              style={{ backgroundColor: colors.blue, borderRadius: 12, padding: 16, alignItems: "center",
+                flexDirection: "row", justifyContent: "center", gap: 10 }}>
+              <Icon name="scan" color="#fff" size={26} />
+              <Text style={{ color: "#fff", fontWeight: "800", fontSize: 16 }}>Escanear ECG</Text>
             </TouchableOpacity>
-            <TouchableOpacity testID="upload-btn" onPress={() => upload("galeria")}
-              style={{ flex: 1, backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 10, padding: 13, alignItems: "center" }}>
-              <Text style={{ color: "#fff", fontWeight: "700" }}>Elegir de galería</Text>
-            </TouchableOpacity>
-          </View>
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
+              <TouchableOpacity testID="upload-camera" onPress={() => upload("camara")}
+                style={{ flex: 1, backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 10, padding: 12,
+                  alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 8 }}>
+                <Icon name="camera" color="#fff" size={20} />
+                <Text style={{ color: "#fff", fontWeight: "700" }}>Foto manual</Text>
+              </TouchableOpacity>
+              <TouchableOpacity testID="upload-btn" onPress={() => upload("galeria")}
+                style={{ flex: 1, backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 10, padding: 12,
+                  alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 8 }}>
+                <Icon name="image" color="#fff" size={20} />
+                <Text style={{ color: "#fff", fontWeight: "700" }}>Galería</Text>
+              </TouchableOpacity>
+            </View>
+          </>
         )}
       </View>
 
