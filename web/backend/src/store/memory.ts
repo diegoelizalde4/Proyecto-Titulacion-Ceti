@@ -4,10 +4,13 @@
 import { randomUUID } from "node:crypto";
 import { config } from "../config.js";
 import { hashPassword } from "../auth/password.js";
+import { defaultSchedule } from "../services/schedule.js";
 import type { Store } from "./store.js";
 import type {
-  UserAuth, Patient, Study, Prediction, Validation,
+  UserAuth, Patient, PatientUpdate, Study, Prediction, Validation,
   Medication, Prescription, AuditEntry, EcgClass, StudyStatus, LeadSignal,
+  DoctorProfile, DoctorProfileUpdate, ClinicalNote, PatientFile,
+  DoctorSchedule, Appointment,
 } from "../types.js";
 
 // Genera una señal tipo ECG (PQRST repetido) para la demo del estudio sembrado.
@@ -33,12 +36,23 @@ function synthEcg(seconds = 2.5, fs = 200, hr = 75, abnormalST = 0): LeadSignal 
   return { t, v };
 }
 
+type DoctorExtras = Omit<DoctorProfile, "user_id" | "full_name" | "email">;
+const EMPTY_EXTRAS: DoctorExtras = {
+  phone: null, emergency_phone: null, specialty: null,
+  license_number: null, clinic_address: null, photo_key: null,
+};
+
 export class MemoryStore implements Store {
   users: UserAuth[] = [];
+  doctorExtras = new Map<string, DoctorExtras>();
   patients: Patient[] = [];
   studies: Study[] = [];
   medicationList: Medication[] = [];
   prescriptions: Prescription[] = [];
+  notes: ClinicalNote[] = [];
+  files: PatientFile[] = [];
+  schedules = new Map<string, DoctorSchedule>();
+  appointments: Appointment[] = [];
   audit: AuditEntry[] = [];
 
   constructor() {
@@ -48,12 +62,36 @@ export class MemoryStore implements Store {
   async init(): Promise<void> { /* la siembra ocurre en el constructor */ }
   async close(): Promise<void> { /* nada que liberar */ }
 
+  private nameOf(userId: string): string {
+    return this.users.find((u) => u.id === userId)?.full_name ?? "";
+  }
+
   // ---- usuarios ----
   async findUserByEmail(email: string) {
     return this.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
   }
   async findUserById(id: string) {
     return this.users.find((u) => u.id === id);
+  }
+
+  // ---- perfil del médico ----
+  async findDoctorProfile(userId: string): Promise<DoctorProfile | undefined> {
+    const u = this.users.find((x) => x.id === userId && x.role === "doctor");
+    if (!u) return undefined;
+    return { user_id: u.id, full_name: u.full_name, email: u.email, ...(this.doctorExtras.get(u.id) ?? EMPTY_EXTRAS) };
+  }
+  async updateDoctorProfile(userId: string, patch: DoctorProfileUpdate) {
+    const u = this.users.find((x) => x.id === userId && x.role === "doctor");
+    if (!u) return undefined;
+    const { full_name, email, ...rest } = patch;
+    if (full_name !== undefined) u.full_name = full_name;
+    if (email !== undefined) u.email = email;
+    const extras: DoctorExtras = { ...(this.doctorExtras.get(u.id) ?? EMPTY_EXTRAS) };
+    for (const [k, v] of Object.entries(rest)) {
+      if (v !== undefined) (extras as Record<string, unknown>)[k] = v;
+    }
+    this.doctorExtras.set(u.id, extras);
+    return this.findDoctorProfile(u.id);
   }
 
   // ---- pacientes ----
@@ -66,9 +104,37 @@ export class MemoryStore implements Store {
   async patientByUser(userId: string) {
     return this.patients.find((p) => p.user_id === userId);
   }
+  async updatePatient(id: string, patch: PatientUpdate) {
+    const p = this.patients.find((x) => x.id === id);
+    if (!p) return undefined;
+    for (const [k, v] of Object.entries(patch)) {
+      if (v !== undefined) (p as unknown as Record<string, unknown>)[k] = v;
+    }
+    return p;
+  }
   async updatePatientLastResult(patientId: string, cls: EcgClass, at: string) {
     const p = this.patients.find((x) => x.id === patientId);
     if (p) { p.last_result = cls; p.last_study_at = at; }
+  }
+
+  // ---- expediente: notas y archivos ----
+  async createNote(note: ClinicalNote) { this.notes.push({ ...note }); }
+  async notesOf(patientId: string) {
+    return this.notes
+      .filter((n) => n.patient_id === patientId)
+      .map((n) => ({ ...n, doctor_name: this.nameOf(n.doctor_id) }))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  async createPatientFile(file: PatientFile) { this.files.push({ ...file }); }
+  async filesOf(patientId: string) {
+    return this.files
+      .filter((f) => f.patient_id === patientId)
+      .map((f) => ({ ...f, uploaded_by_name: this.nameOf(f.uploaded_by) }))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  async findPatientFile(id: string) {
+    const f = this.files.find((x) => x.id === id);
+    return f ? { ...f, uploaded_by_name: this.nameOf(f.uploaded_by) } : undefined;
   }
 
   // ---- estudios ----
@@ -103,6 +169,45 @@ export class MemoryStore implements Store {
     if (rx) { rx.status = "signed"; rx.signed_at = signedAt; }
   }
 
+  // ---- horario y citas ----
+  async scheduleOf(doctorId: string) {
+    const s = this.schedules.get(doctorId);
+    return s ? structuredClone(s) : defaultSchedule(doctorId);
+  }
+  async setSchedule(schedule: DoctorSchedule) {
+    this.schedules.set(schedule.doctor_id, structuredClone(schedule));
+  }
+  async createAppointment(appointment: Appointment) {
+    const clash = appointment.status === "confirmada" && this.appointments.some((a) =>
+      a.doctor_id === appointment.doctor_id && a.status === "confirmada" && a.starts_at === appointment.starts_at);
+    if (clash) return false;
+    this.appointments.push({ ...appointment });
+    return true;
+  }
+  private withPatientName(a: Appointment): Appointment {
+    return { ...a, patient_name: this.patients.find((p) => p.id === a.patient_id)?.full_name };
+  }
+  async appointmentsOfDoctor(doctorId: string, fromIso: string, toIso: string) {
+    return this.appointments
+      .filter((a) => a.doctor_id === doctorId && a.starts_at < toIso && a.ends_at > fromIso)
+      .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+      .map((a) => this.withPatientName(a));
+  }
+  async appointmentsOfPatient(patientId: string) {
+    return this.appointments
+      .filter((a) => a.patient_id === patientId)
+      .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+      .map((a) => this.withPatientName(a));
+  }
+  async findAppointment(id: string) {
+    const a = this.appointments.find((x) => x.id === id);
+    return a ? this.withPatientName(a) : undefined;
+  }
+  async cancelAppointment(id: string) {
+    const a = this.appointments.find((x) => x.id === id);
+    if (a) a.status = "cancelada";
+  }
+
   // ---- auditoría ----
   async log(actor: string, action: string, entity: string) {
     this.audit.push({ actor, action, entity, at: new Date().toISOString() });
@@ -120,21 +225,29 @@ export class MemoryStore implements Store {
       passwordHash: hashPassword(config.specialUser.password),
       signatureHash: hashPassword(config.specialUser.signaturePassword),
     });
+    this.doctorExtras.set(doctorId, { ...EMPTY_EXTRAS, specialty: "Cardiología" });
 
     const seedPatients: Array<Partial<Patient>> = [
       { full_name: "María López Hernández", record_number: "EXP-001023", age: 58, sex: "F",
+        birth_date: "1968-03-14", phone: "33 1234 5678",
+        emergency_contact_name: "Luis López", emergency_contact_phone: "33 8765 4321",
         background: ["Hipertensión", "Diabetes tipo 2"], allergies: ["Penicilina"],
         last_result: "MI", last_study_at: new Date(Date.now() - 3600e3).toISOString() },
       { full_name: "José Ramírez Cruz", record_number: "EXP-001044", age: 64, sex: "M",
+        birth_date: "1962-07-02",
         background: ["Tabaquismo"], allergies: [], last_result: "Normal",
         last_study_at: new Date(Date.now() - 86400e3).toISOString() },
       { full_name: "Ana Torres Vega", record_number: "EXP-001050", age: 47, sex: "F",
+        birth_date: "1979-01-25",
         background: [], allergies: ["Sulfas"], last_result: "PMI", last_study_at: null },
     ];
     for (const p of seedPatients) {
       this.patients.push({
         id: randomUUID(), doctor_id: doctorId, full_name: p.full_name!,
         record_number: p.record_number!, age: p.age!, sex: p.sex!,
+        birth_date: p.birth_date ?? null, phone: p.phone ?? null, email: null,
+        emergency_contact_name: p.emergency_contact_name ?? null,
+        emergency_contact_phone: p.emergency_contact_phone ?? null,
         last_study_at: p.last_study_at ?? null, last_result: p.last_result,
         background: p.background ?? [], allergies: p.allergies ?? [],
       });
@@ -148,6 +261,7 @@ export class MemoryStore implements Store {
       signatureHash: hashPassword("n/a"),
     });
     this.patients[0].user_id = patientUserId;
+    this.patients[0].email = config.patientUser.email;
 
     // Estudio ya prediagnosticado (permite probar el HITL sin depender de la IA).
     this.studies.push({

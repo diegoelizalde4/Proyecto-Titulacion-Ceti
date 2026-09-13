@@ -9,8 +9,15 @@ export const config = {
   iaServiceKey: process.env.IA_SERVICE_KEY ?? "",
   // Persistencia: si hay DATABASE_URL se usa PostgreSQL; si no, almacén en memoria.
   databaseUrl: process.env.DATABASE_URL ?? "",
-  // Directorio donde se guardan las imágenes de ECG (volumen en el contenedor).
+  // Directorio donde se guardan las imágenes y adjuntos cuando no hay Blob Storage.
   imageDir: process.env.IMAGE_DIR ?? "./data/uploads",
+  // Azure Blob Storage (identidad administrada). Si se define, sustituye al disco.
+  azureStorageAccount: process.env.AZURE_STORAGE_ACCOUNT ?? "",
+  // Contenedor de las fotos de ECG (en Azure caducan a los 90 días) y del expediente.
+  ecgContainer: process.env.ECG_CONTAINER ?? "ecg",
+  filesContainer: process.env.FILES_CONTAINER ?? "expedientes",
+  // Zona horaria del consultorio: el horario del médico y las citas se leen en ella.
+  clinicTimeZone: process.env.CLINIC_TIMEZONE ?? "America/Mexico_City",
   // Vida del enlace firmado con el que el navegador descarga la imagen del ECG.
   imageTokenTtlSec: Number(process.env.IMAGE_TOKEN_TTL_SEC ?? 600), // 10 min
   // Orígenes permitidos (CORS). Vacío = permitir todos (sólo desarrollo).

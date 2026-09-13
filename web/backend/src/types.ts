@@ -14,19 +14,43 @@ export interface UserAuth extends User {
   signatureHash: string; // segunda contraseña (firma NOM-024)
 }
 
+/** Datos del médico que él mismo edita en "Mi perfil". */
+export interface DoctorProfile {
+  user_id: string;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  emergency_phone: string | null;
+  specialty: string | null;
+  license_number: string | null; // cédula profesional
+  clinic_address: string | null;
+  /** Clave de la foto en el almacén de objetos. Interna: no se expone. */
+  photo_key: string | null;
+}
+export type DoctorProfileUpdate = Partial<Omit<DoctorProfile, "user_id">>;
+
 export interface Patient {
   id: string;
   doctor_id: string;
   user_id?: string; // usuario paciente vinculado (para la app móvil)
   full_name: string;
   record_number: string;
+  /** Edad guardada. Con birth_date, la edad que ve el cliente se calcula al vuelo. */
   age: number;
   sex: "M" | "F";
+  birth_date: string | null; // AAAA-MM-DD
+  phone: string | null;
+  email: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
   last_study_at: string | null;
   last_result?: EcgClass;
   background: string[];
   allergies: string[];
 }
+export type PatientUpdate = Partial<Pick<Patient,
+  "full_name" | "sex" | "birth_date" | "phone" | "email" |
+  "emergency_contact_name" | "emergency_contact_phone" | "background" | "allergies" | "age">>;
 
 export interface Anomaly {
   lead: string;
@@ -99,6 +123,59 @@ export interface Prescription {
   items: PrescriptionItem[];
   status: "draft" | "signed";
   signed_at: string | null;
+  created_at: string;
+}
+
+/** Nota clínica del expediente. Autor, fecha y hora las fija el servidor. */
+export interface ClinicalNote {
+  id: string;
+  patient_id: string;
+  doctor_id: string;
+  doctor_name?: string;
+  body: string;
+  created_at: string;
+}
+
+/** Archivo adjunto al expediente (PDF o imagen). */
+export interface PatientFile {
+  id: string;
+  patient_id: string;
+  uploaded_by: string;
+  uploaded_by_name?: string;
+  file_name: string;
+  content_type: string;
+  size_bytes: number;
+  description: string | null;
+  /** Clave en el almacén de objetos. Interna: no se expone. */
+  storage_key: string;
+  created_at: string;
+}
+
+/** Bloque de atención semanal, en hora local del consultorio. weekday: 0 = domingo. */
+export interface AvailabilityBlock {
+  weekday: number;
+  start: string; // HH:MM
+  end: string;   // HH:MM
+}
+
+export interface DoctorSchedule {
+  doctor_id: string;
+  slot_minutes: number;
+  blocks: AvailabilityBlock[];
+}
+
+export type AppointmentStatus = "confirmada" | "cancelada";
+
+export interface Appointment {
+  id: string;
+  doctor_id: string;
+  patient_id: string;
+  patient_name?: string;
+  starts_at: string;
+  ends_at: string;
+  status: AppointmentStatus;
+  reason: string | null;
+  created_by: Role;
   created_at: string;
 }
 

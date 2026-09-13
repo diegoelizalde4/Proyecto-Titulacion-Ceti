@@ -2,6 +2,7 @@ import { Router } from "express";
 import { store } from "../store/index.js";
 import { requireAuth } from "../middleware/auth.js";
 import { serializeStudy } from "../services/studies.js";
+import { patientDetail } from "../services/patients.js";
 
 export const meRouter = Router();
 
@@ -9,11 +10,7 @@ export const meRouter = Router();
 meRouter.get("/me/profile", requireAuth, async (req, res) => {
   const p = await store.patientByUser(req.user!.id);
   if (!p) return res.status(404).json({ message: "Sin expediente vinculado." });
-  res.json({
-    id: p.id, full_name: p.full_name, record_number: p.record_number,
-    age: p.age, sex: p.sex, background: p.background, allergies: p.allergies,
-    last_result: p.last_result, last_study_at: p.last_study_at,
-  });
+  res.json(patientDetail(p));
 });
 
 // Estudios del paciente autenticado (con predicción).

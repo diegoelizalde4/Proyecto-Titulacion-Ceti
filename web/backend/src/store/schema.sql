@@ -132,3 +132,79 @@ CREATE TABLE IF NOT EXISTS audit_log (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_audit_actor ON audit_log(actor, created_at DESC);
+
+-- ============================================================
+-- Ampliación 2026-09: perfil del médico, datos de contacto del paciente,
+-- expediente (notas y archivos), horario y citas. Idempotente: se puede aplicar
+-- sobre una base creada con la versión anterior del esquema.
+-- ============================================================
+
+-- Perfil del médico ("Mi perfil").
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone           TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS emergency_phone TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS specialty       TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS license_number  TEXT;   -- cédula profesional
+ALTER TABLE users ADD COLUMN IF NOT EXISTS clinic_address  TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_key       TEXT;   -- clave en el almacén de objetos
+
+-- Datos del paciente. La edad se calcula a partir de birth_date cuando existe.
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS birth_date              DATE;
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS phone                   TEXT;
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS email                   TEXT;
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS emergency_contact_name  TEXT;
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS emergency_contact_phone TEXT;
+
+-- Notas clínicas: sólo INSERT desde la API (no se editan ni se borran).
+CREATE TABLE IF NOT EXISTS clinical_notes (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    patient_id UUID NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    doctor_id  UUID NOT NULL REFERENCES users(id),
+    body       TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 5000),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_notes_patient ON clinical_notes(patient_id, created_at DESC);
+
+-- Archivos del expediente. El binario vive en Blob Storage; aquí sólo los metadatos.
+CREATE TABLE IF NOT EXISTS patient_files (
+    id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    patient_id   UUID NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    uploaded_by  UUID NOT NULL REFERENCES users(id),
+    file_name    TEXT NOT NULL,
+    content_type TEXT NOT NULL,
+    size_bytes   INT  NOT NULL CHECK (size_bytes >= 0),
+    description  TEXT,
+    storage_key  TEXT NOT NULL,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_files_patient ON patient_files(patient_id, created_at DESC);
+
+-- Horario semanal del médico, en hora local del consultorio.
+CREATE TABLE IF NOT EXISTS doctor_schedule (
+    doctor_id    UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    slot_minutes INT   NOT NULL CHECK (slot_minutes IN (15, 20, 30, 45, 60)),
+    blocks       JSONB NOT NULL DEFAULT '[]',
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+DO $$ BEGIN
+  CREATE TYPE appointment_status AS ENUM ('confirmada', 'cancelada');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+CREATE TABLE IF NOT EXISTS appointments (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    doctor_id  UUID NOT NULL REFERENCES users(id),
+    patient_id UUID NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    starts_at  TIMESTAMPTZ NOT NULL,
+    ends_at    TIMESTAMPTZ NOT NULL,
+    status     appointment_status NOT NULL DEFAULT 'confirmada',
+    reason     TEXT,
+    created_by user_role NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (ends_at > starts_at)
+);
+-- Dos citas confirmadas del mismo médico no pueden empezar a la misma hora, ni
+-- siquiera si dos pacientes reservan a la vez.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_appointments_doctor_slot
+    ON appointments(doctor_id, starts_at) WHERE status = 'confirmada';
+CREATE INDEX IF NOT EXISTS idx_appointments_doctor  ON appointments(doctor_id, starts_at);
+CREATE INDEX IF NOT EXISTS idx_appointments_patient ON appointments(patient_id, starts_at);

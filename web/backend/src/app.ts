@@ -7,6 +7,8 @@ import { studiesRouter } from "./routes/studies.js";
 import { medicationsRouter } from "./routes/medications.js";
 import { prescriptionsRouter } from "./routes/prescriptions.js";
 import { meRouter } from "./routes/me.js";
+import { profileRouter } from "./routes/profile.js";
+import { appointmentsRouter } from "./routes/appointments.js";
 import { iaHealth } from "./services/iaClient.js";
 import { config } from "./config.js";
 
@@ -33,6 +35,8 @@ export function createApp() {
   app.use("/api", studiesRouter);
   app.use("/api", medicationsRouter);
   app.use("/api", prescriptionsRouter);
+  app.use("/api", profileRouter);
+  app.use("/api", appointmentsRouter);
 
   app.use((_req, res) => res.status(404).json({ message: "Ruta no encontrada." }));
   return app;

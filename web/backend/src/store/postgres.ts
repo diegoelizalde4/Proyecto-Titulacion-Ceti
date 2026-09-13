@@ -9,13 +9,22 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { config } from "../config.js";
 import { hashPassword } from "../auth/password.js";
+import { defaultSchedule } from "../services/schedule.js";
 import type { Store } from "./store.js";
 import type {
-  UserAuth, Patient, Study, Prediction, Validation,
+  UserAuth, Patient, PatientUpdate, Study, Prediction, Validation,
   Medication, Prescription, AuditEntry, EcgClass, StudyStatus,
+  DoctorProfile, DoctorProfileUpdate, ClinicalNote, PatientFile,
+  DoctorSchedule, Appointment,
 } from "../types.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+// DATE llega como texto AAAA-MM-DD. Si pg lo convirtiera a Date, la zona horaria
+// del servidor podría mover la fecha de nacimiento un día.
+pg.types.setTypeParser(1082, (value: string) => value);
+
+const iso = (v: unknown) => new Date(v as string).toISOString();
 
 // --- mapeo fila -> dominio -------------------------------------------------
 const toUser = (r: any): UserAuth => ({
@@ -23,20 +32,49 @@ const toUser = (r: any): UserAuth => ({
   passwordHash: r.password_hash, signatureHash: r.signature_password_hash ?? "",
 });
 
+const toDoctorProfile = (r: any): DoctorProfile => ({
+  user_id: r.id, full_name: r.full_name, email: r.email,
+  phone: r.phone ?? null, emergency_phone: r.emergency_phone ?? null,
+  specialty: r.specialty ?? null, license_number: r.license_number ?? null,
+  clinic_address: r.clinic_address ?? null, photo_key: r.photo_key ?? null,
+});
+
 const toPatient = (r: any): Patient => ({
   id: r.id, doctor_id: r.doctor_id, user_id: r.user_id ?? undefined,
   full_name: r.full_name, record_number: r.record_number,
   age: r.age, sex: r.sex,
-  last_study_at: r.last_study_at ? new Date(r.last_study_at).toISOString() : null,
+  birth_date: r.birth_date ?? null, phone: r.phone ?? null, email: r.email ?? null,
+  emergency_contact_name: r.emergency_contact_name ?? null,
+  emergency_contact_phone: r.emergency_contact_phone ?? null,
+  last_study_at: r.last_study_at ? iso(r.last_study_at) : null,
   last_result: r.last_result ?? undefined,
   background: r.background ?? [], allergies: r.allergies ?? [],
+});
+
+const toNote = (r: any): ClinicalNote => ({
+  id: r.id, patient_id: r.patient_id, doctor_id: r.doctor_id,
+  doctor_name: r.doctor_name ?? undefined, body: r.body, created_at: iso(r.created_at),
+});
+
+const toFile = (r: any): PatientFile => ({
+  id: r.id, patient_id: r.patient_id, uploaded_by: r.uploaded_by,
+  uploaded_by_name: r.uploaded_by_name ?? undefined, file_name: r.file_name,
+  content_type: r.content_type, size_bytes: r.size_bytes, description: r.description ?? null,
+  storage_key: r.storage_key, created_at: iso(r.created_at),
+});
+
+const toAppointment = (r: any): Appointment => ({
+  id: r.id, doctor_id: r.doctor_id, patient_id: r.patient_id,
+  patient_name: r.patient_name ?? undefined,
+  starts_at: iso(r.starts_at), ends_at: iso(r.ends_at), status: r.status,
+  reason: r.reason ?? null, created_by: r.created_by, created_at: iso(r.created_at),
 });
 
 function toStudy(r: any): Study {
   const study: Study = {
     id: r.id, patient_id: r.patient_id,
     image_url: r.image_url ?? "", image_key: r.image_key ?? null,
-    status: r.status, created_at: new Date(r.created_at).toISOString(),
+    status: r.status, created_at: iso(r.created_at),
     prediction: null, validation: null,
   };
   if (r.model_version) {
@@ -51,7 +89,7 @@ function toStudy(r: any): Study {
       id: r.validation_id, doctor_id: r.validation_doctor_id,
       action: r.validation_action, final_class: r.final_class,
       note: r.note ?? undefined,
-      validated_at: new Date(r.validated_at).toISOString(),
+      validated_at: iso(r.validated_at),
     };
   }
   return study;
@@ -66,6 +104,33 @@ const STUDY_SELECT = `
   FROM studies s
   LEFT JOIN predictions p ON p.study_id = s.id
   LEFT JOIN validations v ON v.study_id = s.id`;
+
+const APPOINTMENT_SELECT = `
+  SELECT a.*, p.full_name AS patient_name
+  FROM appointments a
+  JOIN patients p ON p.id = a.patient_id`;
+
+const PATIENT_COLUMNS = [
+  "full_name", "sex", "birth_date", "phone", "email",
+  "emergency_contact_name", "emergency_contact_phone", "background", "allergies", "age",
+] as const;
+const JSON_COLUMNS = new Set(["background", "allergies"]);
+
+const DOCTOR_COLUMNS = [
+  "full_name", "email", "phone", "emergency_phone", "specialty",
+  "license_number", "clinic_address", "photo_key",
+] as const;
+
+/** Construye "col = $n" sólo con las columnas presentes en el parche (lista blanca). */
+function buildSet(columns: readonly string[], patch: Record<string, unknown>, values: unknown[]): string[] {
+  const sets: string[] = [];
+  for (const col of columns) {
+    if (patch[col] === undefined) continue;
+    values.push(JSON_COLUMNS.has(col) ? JSON.stringify(patch[col]) : patch[col]);
+    sets.push(`${col} = $${values.length}`);
+  }
+  return sets;
+}
 
 export class PostgresStore implements Store {
   private pool: pg.Pool;
@@ -99,6 +164,21 @@ export class PostgresStore implements Store {
     return rows[0] ? toUser(rows[0]) : undefined;
   }
 
+  // ---- perfil del médico ----
+  async findDoctorProfile(userId: string) {
+    const { rows } = await this.pool.query(
+      "SELECT * FROM users WHERE id = $1 AND role = 'doctor'", [userId]);
+    return rows[0] ? toDoctorProfile(rows[0]) : undefined;
+  }
+  async updateDoctorProfile(userId: string, patch: DoctorProfileUpdate) {
+    const values: unknown[] = [userId];
+    const sets = buildSet(DOCTOR_COLUMNS, patch, values);
+    if (sets.length === 0) return this.findDoctorProfile(userId);
+    const { rows } = await this.pool.query(
+      `UPDATE users SET ${sets.join(", ")} WHERE id = $1 AND role = 'doctor' RETURNING *`, values);
+    return rows[0] ? toDoctorProfile(rows[0]) : undefined;
+  }
+
   // ---- pacientes ----
   async patientsOf(doctorId: string) {
     const { rows } = await this.pool.query(
@@ -113,10 +193,54 @@ export class PostgresStore implements Store {
     const { rows } = await this.pool.query("SELECT * FROM patients WHERE user_id = $1", [userId]);
     return rows[0] ? toPatient(rows[0]) : undefined;
   }
+  async updatePatient(id: string, patch: PatientUpdate) {
+    const values: unknown[] = [id];
+    const sets = buildSet(PATIENT_COLUMNS, patch, values);
+    if (sets.length === 0) return this.findPatient(id);
+    const { rows } = await this.pool.query(
+      `UPDATE patients SET ${sets.join(", ")} WHERE id = $1 RETURNING *`, values);
+    return rows[0] ? toPatient(rows[0]) : undefined;
+  }
   async updatePatientLastResult(patientId: string, cls: EcgClass, at: string) {
     await this.pool.query(
       "UPDATE patients SET last_result = $2, last_study_at = $3 WHERE id = $1",
       [patientId, cls, at]);
+  }
+
+  // ---- expediente: notas y archivos ----
+  async createNote(note: ClinicalNote) {
+    await this.pool.query(
+      `INSERT INTO clinical_notes (id, patient_id, doctor_id, body, created_at)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [note.id, note.patient_id, note.doctor_id, note.body, note.created_at]);
+  }
+  async notesOf(patientId: string) {
+    const { rows } = await this.pool.query(
+      `SELECT n.*, u.full_name AS doctor_name
+       FROM clinical_notes n JOIN users u ON u.id = n.doctor_id
+       WHERE n.patient_id = $1 ORDER BY n.created_at DESC`, [patientId]);
+    return rows.map(toNote);
+  }
+  async createPatientFile(f: PatientFile) {
+    await this.pool.query(
+      `INSERT INTO patient_files (id, patient_id, uploaded_by, file_name, content_type,
+           size_bytes, description, storage_key, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [f.id, f.patient_id, f.uploaded_by, f.file_name, f.content_type,
+       f.size_bytes, f.description, f.storage_key, f.created_at]);
+  }
+  async filesOf(patientId: string) {
+    const { rows } = await this.pool.query(
+      `SELECT f.*, u.full_name AS uploaded_by_name
+       FROM patient_files f JOIN users u ON u.id = f.uploaded_by
+       WHERE f.patient_id = $1 ORDER BY f.created_at DESC`, [patientId]);
+    return rows.map(toFile);
+  }
+  async findPatientFile(id: string) {
+    const { rows } = await this.pool.query(
+      `SELECT f.*, u.full_name AS uploaded_by_name
+       FROM patient_files f JOIN users u ON u.id = f.uploaded_by WHERE f.id = $1`, [id]);
+    return rows[0] ? toFile(rows[0]) : undefined;
   }
 
   // ---- estudios ----
@@ -243,8 +367,8 @@ export class PostgresStore implements Store {
         route: i.route, duration: i.duration,
       })),
       status: r.status,
-      signed_at: r.signed_at ? new Date(r.signed_at).toISOString() : null,
-      created_at: new Date(r.created_at).toISOString(),
+      signed_at: r.signed_at ? iso(r.signed_at) : null,
+      created_at: iso(r.created_at),
     }));
   }
 
@@ -264,6 +388,53 @@ export class PostgresStore implements Store {
       "UPDATE prescriptions SET status = 'signed', signed_at = $2 WHERE id = $1", [id, signedAt]);
   }
 
+  // ---- horario y citas ----
+  async scheduleOf(doctorId: string): Promise<DoctorSchedule> {
+    const { rows } = await this.pool.query("SELECT * FROM doctor_schedule WHERE doctor_id = $1", [doctorId]);
+    if (!rows[0]) return defaultSchedule(doctorId);
+    return { doctor_id: doctorId, slot_minutes: rows[0].slot_minutes, blocks: rows[0].blocks ?? [] };
+  }
+  async setSchedule(s: DoctorSchedule) {
+    await this.pool.query(
+      `INSERT INTO doctor_schedule (doctor_id, slot_minutes, blocks, updated_at)
+       VALUES ($1, $2, $3, now())
+       ON CONFLICT (doctor_id) DO UPDATE SET
+         slot_minutes = EXCLUDED.slot_minutes, blocks = EXCLUDED.blocks, updated_at = now()`,
+      [s.doctor_id, s.slot_minutes, JSON.stringify(s.blocks)]);
+  }
+  async createAppointment(a: Appointment) {
+    try {
+      await this.pool.query(
+        `INSERT INTO appointments (id, doctor_id, patient_id, starts_at, ends_at, status, reason, created_by, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [a.id, a.doctor_id, a.patient_id, a.starts_at, a.ends_at, a.status, a.reason, a.created_by, a.created_at]);
+      return true;
+    } catch (e) {
+      // uq_appointments_doctor_slot: otra cita confirmada ganó la carrera.
+      if ((e as { code?: string }).code === "23505") return false;
+      throw e;
+    }
+  }
+  async appointmentsOfDoctor(doctorId: string, fromIso: string, toIso: string) {
+    const { rows } = await this.pool.query(
+      `${APPOINTMENT_SELECT}
+       WHERE a.doctor_id = $1 AND a.starts_at < $3 AND a.ends_at > $2
+       ORDER BY a.starts_at`, [doctorId, fromIso, toIso]);
+    return rows.map(toAppointment);
+  }
+  async appointmentsOfPatient(patientId: string) {
+    const { rows } = await this.pool.query(
+      `${APPOINTMENT_SELECT} WHERE a.patient_id = $1 ORDER BY a.starts_at`, [patientId]);
+    return rows.map(toAppointment);
+  }
+  async findAppointment(id: string) {
+    const { rows } = await this.pool.query(`${APPOINTMENT_SELECT} WHERE a.id = $1`, [id]);
+    return rows[0] ? toAppointment(rows[0]) : undefined;
+  }
+  async cancelAppointment(id: string) {
+    await this.pool.query("UPDATE appointments SET status = 'cancelada' WHERE id = $1", [id]);
+  }
+
   // ---- auditoría (append-only: sólo INSERT) ----
   async log(actor: string, action: string, entity: string) {
     await this.pool.query(
@@ -275,7 +446,7 @@ export class PostgresStore implements Store {
       "SELECT * FROM audit_log ORDER BY created_at DESC LIMIT $1", [limit]);
     return rows.map((r) => ({
       actor: r.actor, action: r.action, entity: r.entity ?? "",
-      at: new Date(r.created_at).toISOString(),
+      at: iso(r.created_at),
     }));
   }
 
@@ -286,8 +457,8 @@ export class PostgresStore implements Store {
 
     const doctorId = randomUUID();
     await this.pool.query(
-      `INSERT INTO users (id, role, full_name, email, password_hash, signature_password_hash)
-       VALUES ($1, 'doctor', $2, $3, $4, $5)`,
+      `INSERT INTO users (id, role, full_name, email, password_hash, signature_password_hash, specialty)
+       VALUES ($1, 'doctor', $2, $3, $4, $5, 'Cardiología')`,
       [doctorId, config.specialUser.fullName, config.specialUser.email,
        hashPassword(config.specialUser.password),
        hashPassword(config.specialUser.signaturePassword)]);
@@ -300,19 +471,25 @@ export class PostgresStore implements Store {
        hashPassword(config.patientUser.password)]);
 
     const seedPatients = [
-      { name: "María López Hernández", rec: "EXP-001023", age: 58, sex: "F",
+      { name: "María López Hernández", rec: "EXP-001023", age: 58, sex: "F", birth: "1968-03-14",
+        phone: "33 1234 5678", email: config.patientUser.email,
+        ecName: "Luis López", ecPhone: "33 8765 4321",
         bg: ["Hipertensión", "Diabetes tipo 2"], al: ["Penicilina"], user: patientUserId },
-      { name: "José Ramírez Cruz", rec: "EXP-001044", age: 64, sex: "M",
+      { name: "José Ramírez Cruz", rec: "EXP-001044", age: 64, sex: "M", birth: "1962-07-02",
+        phone: null, email: null, ecName: null, ecPhone: null,
         bg: ["Tabaquismo"], al: [], user: null },
-      { name: "Ana Torres Vega", rec: "EXP-001050", age: 47, sex: "F",
+      { name: "Ana Torres Vega", rec: "EXP-001050", age: 47, sex: "F", birth: "1979-01-25",
+        phone: null, email: null, ecName: null, ecPhone: null,
         bg: [], al: ["Sulfas"], user: null },
     ];
     for (const p of seedPatients) {
       await this.pool.query(
-        `INSERT INTO patients (doctor_id, user_id, full_name, record_number, age, sex, background, allergies)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        `INSERT INTO patients (doctor_id, user_id, full_name, record_number, age, sex, background, allergies,
+             birth_date, phone, email, emergency_contact_name, emergency_contact_phone)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
         [doctorId, p.user, p.name, p.rec, p.age, p.sex,
-         JSON.stringify(p.bg), JSON.stringify(p.al)]);
+         JSON.stringify(p.bg), JSON.stringify(p.al),
+         p.birth, p.phone, p.email, p.ecName, p.ecPhone]);
     }
 
     const meds = [

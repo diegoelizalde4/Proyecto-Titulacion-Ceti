@@ -5,7 +5,7 @@ import { z } from "zod";
 import { store } from "../store/index.js";
 import { requireAuth, requireDoctor } from "../middleware/auth.js";
 import { predictEcg } from "../services/iaClient.js";
-import { imageStorage } from "../services/storage.js";
+import { storage } from "../services/storage.js";
 import { serializeStudy } from "../services/studies.js";
 import { verifyImageToken } from "../auth/jwt.js";
 import type { Study, Validation, EcgClass, Patient } from "../types.js";
@@ -36,7 +36,7 @@ studiesRouter.post("/studies", requireAuth, upload.single("image"), async (req, 
 
   // La imagen se guarda ANTES de llamar a la IA: aunque la inferencia falle, el
   // trazado queda disponible para revisarlo y reintentar.
-  const imageKey = await imageStorage.save(req.file.buffer, contentType);
+  const imageKey = await storage.save("ecg", req.file.buffer, contentType);
 
   const study: Study = {
     id: randomUUID(), patient_id: patient.id,
@@ -88,8 +88,9 @@ studiesRouter.get("/studies/:id/image", async (req, res) => {
   const study = await store.findStudy(studyId);
   if (!study?.image_key) return res.status(404).json({ message: "Imagen no encontrada." });
 
-  const image = await imageStorage.read(study.image_key);
-  if (!image) return res.status(404).json({ message: "Imagen no encontrada." });
+  const image = await storage.read(study.image_key);
+  if (!image)
+    return res.status(404).json({ message: "Imagen no encontrada. Las fotos de ECG se conservan 90 días." });
 
   res.setHeader("Content-Type", image.contentType);
   res.setHeader("Cache-Control", "private, max-age=300");

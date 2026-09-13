@@ -23,26 +23,31 @@ export function verify(token: string): TokenPayload {
 }
 
 // ---------------------------------------------------------------------------
-// Enlace firmado para la imagen del ECG.
+// Enlaces firmados para archivos (imagen del ECG, adjuntos, foto de perfil).
 //
-// Una etiqueta <img> no puede enviar la cabecera Authorization, así que el
-// acceso a la imagen se concede con un token corto ligado a UN estudio, al
-// estilo de las SAS de Azure Blob. No sustituye al RBAC: el token sólo se emite
-// a quien ya demostró tener acceso al estudio.
+// Una etiqueta <img> o un enlace de descarga no pueden enviar la cabecera
+// Authorization, así que el acceso se concede con un token corto ligado a UN
+// recurso, al estilo de las SAS de Azure Blob. No sustituye al RBAC: el token
+// sólo se emite a quien ya demostró tener acceso al recurso.
 // ---------------------------------------------------------------------------
-interface ImageTokenPayload { sub: string; type: "image" }
+export type ResourceKind = "image" | "file" | "avatar";
 
-export function signImageToken(studyId: string): string {
-  return jwt.sign({ sub: studyId, type: "image" },
+interface ResourceTokenPayload { sub: string; type: ResourceKind }
+
+export function signResourceToken(kind: ResourceKind, id: string): string {
+  return jwt.sign({ sub: id, type: kind },
     config.jwtSecret, { expiresIn: config.imageTokenTtlSec });
 }
 
-/** Devuelve el id de estudio si el token es válido para ese estudio; si no, null. */
-export function verifyImageToken(token: string): string | null {
+/** Devuelve el id del recurso si el token es válido para ese tipo; si no, null. */
+export function verifyResourceToken(token: string, kind: ResourceKind): string | null {
   try {
-    const payload = jwt.verify(token, config.jwtSecret) as ImageTokenPayload;
-    return payload.type === "image" ? payload.sub : null;
+    const payload = jwt.verify(token, config.jwtSecret) as ResourceTokenPayload;
+    return payload.type === kind ? payload.sub : null;
   } catch {
     return null;
   }
 }
+
+export const signImageToken = (studyId: string) => signResourceToken("image", studyId);
+export const verifyImageToken = (token: string) => verifyResourceToken(token, "image");
