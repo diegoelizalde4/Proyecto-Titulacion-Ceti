@@ -133,7 +133,7 @@ Pasos a mano para una versión nueva:
 
 ## 7. Pendientes
 
-1. **Subir a GitHub** los commits locales de esta sesión (`git push origin master`); Diego no lo ha autorizado aún.
+1. ~~Subir a GitHub los commits de esta sesión~~ — hecho el 2026-09-12 (`master` en GitHub al día). Baca y Roman deben hacer `git pull`.
 2. **Datos de verificación en Azure:** el expediente de *María López Hernández* tiene una nota, un PDF y un ECG de prueba. Las notas no se pueden borrar desde la app (por diseño).
 3. **`docs/api/openapi.yaml`** no documenta aún los endpoints nuevos (sección 6).
 4. **CI/CD:** el job `deploy` de `.github/workflows/ci.yml` sigue como TODO; no hay IaC (P0-4 de `CONTEXTO-DESPLIEGUE.md`).
