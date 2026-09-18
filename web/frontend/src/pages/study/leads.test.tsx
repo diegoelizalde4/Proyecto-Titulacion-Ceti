@@ -25,7 +25,8 @@ const STUDY = {
 
 /** jsdom no carga imágenes: se dispara el load con el tamaño de la foto. */
 function cargarFoto(w = 2000, h = 1450) {
-  const img = screen.getAllByAltText("Electrocardiograma").at(-1) as HTMLImageElement;
+  const imgs = screen.getAllByAltText("Electrocardiograma");
+  const img = imgs[imgs.length - 1] as HTMLImageElement;
   Object.defineProperty(img, "naturalWidth", { value: w, configurable: true });
   Object.defineProperty(img, "naturalHeight", { value: h, configurable: true });
   fireEvent.load(img);
