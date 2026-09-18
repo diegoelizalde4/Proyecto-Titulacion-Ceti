@@ -7,8 +7,8 @@ from charter_lib import (COVER_PNG, bullets, caption, code, h1, h1_sin_indice,
                          h2, h3, h4,
                          note, page_break, para, table, toc)
 
-FECHA = "07 de septiembre de 2026"
-VERSION = "Versión 2.3"
+FECHA = "13 de septiembre de 2026"
+VERSION = "Versión 2.4"
 
 
 def build(doc):
@@ -88,7 +88,7 @@ def _resumen(doc):
          "para el paciente, que permite subir fotografías de estudios de ECG impresos en "
          "papel y consultar recetas médicas digitales, y una **plataforma web** donde el "
          "especialista gestiona expedientes, valida el prediagnóstico y emite recetas "
-         "electrónicas conforme a la NOM-024-SSA3-2010.")
+         "electrónicas tomando como referencia la NOM-024-SSA3-2012.")
     para(doc,
          "El núcleo analítico es un **pipeline híbrido por capas** desarrollado en Python "
          "que detecta el cuadriculado y las 12 derivaciones del ECG, identifica el pulso de "
@@ -136,7 +136,7 @@ def _abstract(doc):
          "**mobile application** that allows patients to upload photographs of printed ECG "
          "studies and consult their digital prescriptions, and a **web platform** where "
          "specialists manage clinical records, validate the preliminary assessment and issue "
-         "electronic prescriptions in compliance with the Mexican NOM-024-SSA3-2010 standard.")
+         "electronic prescriptions using the Mexican NOM-024-SSA3-2012 standard as a reference.")
     para(doc,
          "The analytical core is a **layered hybrid pipeline** implemented in Python that "
          "detects the ECG grid and the 12 standard leads, identifies the calibration pulse to "
@@ -198,7 +198,7 @@ def _introduccion(doc):
          "tratamientos, dietas y recomendaciones. Una **plataforma web** construida con "
          "separación entre cliente y servidor provee al cardiólogo un panel de control para "
          "la gestión de expedientes, la evaluación de estudios y la emisión de recetas "
-         "electrónicas en apego a la NOM-024-SSA3-2010. Un **microservicio de inteligencia "
+         "electrónicas tomando como referencia la NOM-024-SSA3-2012. Un **microservicio de inteligencia "
          "artificial** independiente concentra todo el análisis de la imagen y expone un "
          "contrato estable de predicción.")
     para(doc,
@@ -301,11 +301,14 @@ def _estado_arte(doc):
         "oráculos, CardioDetect utiliza la IA estrictamente como soporte: el especialista "
         "mantiene siempre la autoridad y la responsabilidad final para autorizar, denegar o "
         "corregir la predicción, y cada decisión queda registrada con autor y fecha.",
-        "**Cumplimiento normativo integral y seguridad desde el diseño.** La plataforma "
-        "integra la gestión del expediente y la prescripción médica con autenticación "
-        "estricta, control de acceso basado en roles y protección de datos sensibles, en "
-        "apego a la NOM-024-SSA3-2010: firma electrónica simple, catálogos oficiales de "
-        "medicamentos y cifrado simétrico de al menos 128 bits.",
+        "**Referencia normativa y seguridad desde el diseño.** La plataforma integra la "
+        "gestión del expediente y la prescripción médica con autenticación estricta, control "
+        "de acceso basado en roles y protección de datos sensibles, tomando como referencia la "
+        "NOM-024-SSA3-2012: autenticación de usuarios, autorización por roles y catálogos "
+        "oficiales de medicamentos. El cifrado simétrico de al menos 128 bits es una decisión "
+        "de diseño del proyecto. La receta se firma con firma electrónica simple, mientras que "
+        "la norma pide firma electrónica avanzada; esa diferencia se declara como limitación "
+        "en la sección 11.1.",
         "**Costo-efectividad.** Frente a los costos de suscripción de las plataformas "
         "empresariales, la solución plantea una inversión inicial accesible y costos "
         "operativos mensuales bajos, estimados entre 40 y 85 USD para hospedar la API, la "
@@ -327,7 +330,7 @@ def _estado_arte(doc):
               ["Validación humana explícita", "Segunda opinión informal",
                "Integrada al flujo clínico", "HITL obligatorio y auditado"],
               ["Expediente y receta", "No", "Integración con sistemas externos",
-               "Sí, con NOM-024-SSA3-2010"],
+               "Sí, con referencia a la NOM-024-SSA3-2012"],
               ["Costo", "Suscripción comercial", "Suscripción empresarial",
                "40–85 USD/mes estimados"],
           ],
@@ -393,7 +396,7 @@ def _problematica(doc):
                "Tiempo de especialista consumido en casos de bajo valor clínico."],
               ["Institución de salud",
                "Sin trazabilidad digital del flujo estudio–diagnóstico–prescripción.",
-               "Imposibilidad de auditar tiempos de respuesta y de cumplir la NOM-024-SSA3-2010."],
+               "Imposibilidad de auditar tiempos de respuesta y de cumplir la NOM-024-SSA3-2012."],
           ],
           widths=[3.0, 6.6, 6.3])
     caption(doc, "Tabla 2. Síntesis de la problemática por actor involucrado.")

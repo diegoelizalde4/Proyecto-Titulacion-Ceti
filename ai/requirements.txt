@@ -10,6 +10,7 @@ matplotlib>=3.8
 
 # Pruebas y validacion
 pytest>=8.0
+pytest-cov>=5.0
 
 # --- Fase de modelo (P2.1 features / P2.2 entrenamiento) ---
 pandas>=2.2

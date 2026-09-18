@@ -1,0 +1,1828 @@
+{
+  "info": {
+    "name": "CardioDetect API",
+    "description": "Pruebas de la API REST de CardioDetect (docs/api/openapi.yaml). Generada por build-collection.mjs; ver docs/api/postman/README.md. Ejecutar las carpetas en orden: cada una deja variables para las siguientes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [],
+  "item": [
+    {
+      "name": "00 Salud",
+      "description": "Prueba de humo: el backend responde.",
+      "item": [
+        {
+          "name": "GET /health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200 en menos de 3 s\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+                  "});",
+                  "pm.test(\"Informa el estado de la IA\", () => pm.expect(pm.response.json().ia_connected).to.be.a(\"boolean\"));",
+                  "if (pm.environment.get(\"expect_ia\") === \"true\")",
+                  "  pm.test(\"La IA está conectada\", () => pm.expect(pm.response.json().ia_connected).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Acceso del médico",
+      "description": "Acceso en dos pasos (RF-W01, RNF-02).",
+      "item": [
+        {
+          "name": "Login con contraseña",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"La contraseña sola no entrega sesión\", () => {",
+                  "  pm.expect(body).to.not.have.property(\"access_token\");",
+                  "  pm.expect(body.mfa_token).to.be.a(\"string\");",
+                  "});",
+                  "if (body.mfa_setup_required) {",
+                  "  // Primer acceso: el servidor propone el secreto. Sólo se acepta registrarlo",
+                  "  // en entornos marcados para ello (cuentas de prueba), nunca en una cuenta real.",
+                  "  pm.test(\"El entorno permite registrar el autenticador de esta cuenta\", () =>",
+                  "    pm.expect(pm.environment.get(\"allow_enroll\"), \"allow_enroll\").to.eql(\"true\"));",
+                  "  pm.collectionVariables.set(\"doctor_totp_secret\", body.secret);",
+                  "}",
+                  "pm.collectionVariables.set(\"doctor_mfa_token\", body.mfa_token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{doctor_email}}\",\n  \"password\": \"{{doctor_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verificar código del autenticador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cryptoJs = require(\"crypto-js\");",
+                  "const base32AHex = (b32) => {",
+                  "  const abc = \"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567\";",
+                  "  let bits = \"\";",
+                  "  for (const c of b32.replace(/=+$/, \"\").toUpperCase()) bits += abc.indexOf(c).toString(2).padStart(5, \"0\");",
+                  "  let hex = \"\";",
+                  "  for (let i = 0; i + 8 <= bits.length; i += 8) hex += parseInt(bits.substr(i, 8), 2).toString(16).padStart(2, \"0\");",
+                  "  return hex;",
+                  "};",
+                  "const secret = pm.collectionVariables.get(\"doctor_totp_secret\") || pm.environment.get(\"doctor_totp_secret\");",
+                  "if (!secret) throw new Error(\"Falta doctor_totp_secret: la cuenta ya tiene autenticador y el entorno no trae su secreto.\");",
+                  "const paso = Math.floor(Date.now() / 30000).toString(16).padStart(16, \"0\");",
+                  "const hmac = cryptoJs.HmacSHA1(cryptoJs.enc.Hex.parse(paso), cryptoJs.enc.Hex.parse(base32AHex(secret))).toString();",
+                  "const off = parseInt(hmac.slice(-1), 16);",
+                  "const num = (parseInt(hmac.substr(off * 2, 8), 16) & 0x7fffffff) % 1000000;",
+                  "pm.collectionVariables.set(\"totp_code\", String(num).padStart(6, \"0\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Responde 200 con sesión\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().access_token).to.be.a(\"string\");",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"doctor_token\", body.access_token);",
+                  "pm.collectionVariables.set(\"doctor_used_code\", pm.collectionVariables.get(\"totp_code\"));",
+                  "pm.test(\"Rol doctor\", () =>",
+                  "  pm.expect(body.user.role).to.eql(\"doctor\"));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mfa_token\": \"{{doctor_mfa_token}}\",\n  \"code\": \"{{totp_code}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/mfa/verify",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "mfa",
+                "verify"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /api/me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Devuelve el perfil del médico\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().role).to.eql(\"doctor\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Seguridad negativa",
+      "description": "Lo que el sistema debe rechazar (RNF-02, RNF-03).",
+      "item": [
+        {
+          "name": "Login con contraseña incorrecta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401)); "
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{doctor_email}}\",\n  \"password\": \"clave-incorrecta\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pacientes sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401)); "
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/patients",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "patients"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pacientes con token alterado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const t = pm.collectionVariables.get(\"doctor_token\") || \"a.b.c\";",
+                  "pm.collectionVariables.set(\"tampered_token\", t.slice(0, -3) + (t.endsWith(\"AAA\") ? \"BBB\" : \"AAA\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401)); "
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tampered_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/patients",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "patients"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login para probar el segundo paso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Pide el código\", () => pm.expect(pm.response.json().mfa_required).to.eql(true));",
+                  "pm.collectionVariables.set(\"doctor_mfa_token\", pm.response.json().mfa_token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{doctor_email}}\",\n  \"password\": \"{{doctor_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reutilizar el código ya usado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Un código TOTP no sirve dos veces: 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"No entrega sesión\", () => pm.expect(pm.response.json()).to.not.have.property(\"access_token\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mfa_token\": \"{{doctor_mfa_token}}\",\n  \"code\": \"{{doctor_used_code}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/mfa/verify",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "mfa",
+                "verify"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Código con formato válido pero incorrecto",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const usado = pm.collectionVariables.get(\"doctor_used_code\") || \"000000\";",
+                  "pm.collectionVariables.set(\"wrong_code\", String((Number(usado) + 500000) % 1000000).padStart(6, \"0\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401)); "
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mfa_token\": \"{{doctor_mfa_token}}\",\n  \"code\": \"{{wrong_code}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/mfa/verify",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "mfa",
+                "verify"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Pacientes",
+      "description": "Expediente (RF-W02).",
+      "item": [
+        {
+          "name": "Listar pacientes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200 con pacientes\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "const lista = pm.response.json().data;",
+                  "const maria = lista.find((p) => p.record_number === \"EXP-001023\") || lista[0];",
+                  "pm.collectionVariables.set(\"patient_id\", maria.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/patients",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "patients"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Editar fecha de nacimiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Calcula la edad desde la fecha\", () => {",
+                  "  const hoy = new Date();",
+                  "  let edad = hoy.getFullYear() - 1968;",
+                  "  if (hoy.getMonth() + 1 < 3 || (hoy.getMonth() + 1 === 3 && hoy.getDate() < 14)) edad--;",
+                  "  pm.expect(pm.response.json().age).to.eql(edad);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"birth_date\": \"1968-03-14\",\n  \"blood_type\": \"O+\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/patients/{{patient_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "{{patient_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Fecha de nacimiento futura",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 422\", () => pm.response.to.have.status(422)); "
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"birth_date\": \"2999-01-01\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/patients/{{patient_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "{{patient_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Agregar nota clínica",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"El servidor fija autor y fecha\", () => {",
+                  "  pm.expect(pm.response.json().doctor_name).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(Date.parse(pm.response.json().created_at)).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Nota creada por la colección de Postman.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/patients/{{patient_id}}/notes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "{{patient_id}}",
+                "notes"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Estudios y HITL",
+      "description": "Subida, prediagnóstico y validación (RF-M03, RF-B01, RF-W04). Requiere la IA.",
+      "item": [
+        {
+          "name": "Subir ECG",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Crea el estudio\", () => pm.response.to.have.status(201));",
+                  "const s = pm.response.json();",
+                  "pm.test(\"Queda prediagnosticado con una clase válida\", () => {",
+                  "  pm.expect(s.status).to.eql(\"prediagnosticado\");",
+                  "  pm.expect([\"MI\", \"HB\", \"PMI\", \"Normal\"]).to.include(s.prediction.predicted_class);",
+                  "});",
+                  "pm.test(\"Responde en menos de 5 s (RNF-05)\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "pm.collectionVariables.set(\"study_id\", s.id);",
+                  "pm.collectionVariables.set(\"predicted_class\", s.prediction && s.prediction.predicted_class);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "patient_id",
+                  "value": "{{patient_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": "ai/samples/dataset_MI_ejemplo.jpg"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/studies",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "studies"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Subir sin imagen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 422\", () => pm.response.to.have.status(422)); "
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "patient_id",
+                  "value": "{{patient_id}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/studies",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "studies"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Abrir el estudio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200 con anomalías y enlace de imagen\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().prediction.anomalies).to.be.an(\"array\");",
+                  "  pm.expect(pm.response.json().image_url).to.include(\"t=\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/studies/{{study_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "studies",
+                "{{study_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Corregir sin clase corregida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 422\", () => pm.response.to.have.status(422)); "
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"correct\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/studies/{{study_id}}/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "studies",
+                "{{study_id}}",
+                "validate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Autorizar el prediagnóstico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"La clase final es la predicha\", () =>",
+                  "  pm.expect(pm.response.json().final_class).to.eql(pm.collectionVariables.get(\"predicted_class\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"authorize\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/studies/{{study_id}}/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "studies",
+                "{{study_id}}",
+                "validate"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Recetas",
+      "description": "Receta electrónica con firma (RF-W05, RF-M04).",
+      "item": [
+        {
+          "name": "Catálogo de medicamentos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Incluye Losartán (0501)\", () =>",
+                  "  pm.expect(pm.response.json().map((m) => m.key)).to.include(\"0501\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/medications",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "medications"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Receta con medicamento fuera del catálogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 422\", () => pm.response.to.have.status(422)); "
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_id\": \"{{patient_id}}\",\n  \"items\": [\n    {\n      \"medication_key\": \"9999\",\n      \"dose\": \"1\",\n      \"frequency\": \"1\",\n      \"route\": \"oral\",\n      \"duration\": \"1\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/prescriptions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "prescriptions"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear receta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Queda en borrador\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().status).to.eql(\"draft\");",
+                  "});",
+                  "pm.collectionVariables.set(\"prescription_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_id\": \"{{patient_id}}\",\n  \"diet_recommendations\": \"Dieta baja en sodio.\",\n  \"items\": [\n    {\n      \"medication_key\": \"0501\",\n      \"dose\": \"50 mg\",\n      \"frequency\": \"cada 24 horas\",\n      \"route\": \"oral\",\n      \"duration\": \"30 días\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/prescriptions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "prescriptions"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Firmar con contraseña incorrecta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401)); "
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"signature_password\": \"no-es-la-firma\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/prescriptions/{{prescription_id}}/sign",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "prescriptions",
+                "{{prescription_id}}",
+                "sign"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Firmar la receta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Queda firmada con fecha\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql(\"signed\");",
+                  "  pm.expect(pm.response.json().signed_at).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"signature_password\": \"{{doctor_signature}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/prescriptions/{{prescription_id}}/sign",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "prescriptions",
+                "{{prescription_id}}",
+                "sign"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Paciente",
+      "description": "App móvil del paciente (RF-M01, RF-M05, RNF-03).",
+      "item": [
+        {
+          "name": "Login del paciente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"La contraseña sola no entrega sesión\", () => {",
+                  "  pm.expect(body).to.not.have.property(\"access_token\");",
+                  "  pm.expect(body.mfa_token).to.be.a(\"string\");",
+                  "});",
+                  "if (body.mfa_setup_required) {",
+                  "  // Primer acceso: el servidor propone el secreto. Sólo se acepta registrarlo",
+                  "  // en entornos marcados para ello (cuentas de prueba), nunca en una cuenta real.",
+                  "  pm.test(\"El entorno permite registrar el autenticador de esta cuenta\", () =>",
+                  "    pm.expect(pm.environment.get(\"allow_enroll\"), \"allow_enroll\").to.eql(\"true\"));",
+                  "  pm.collectionVariables.set(\"patient_totp_secret\", body.secret);",
+                  "}",
+                  "pm.collectionVariables.set(\"patient_mfa_token\", body.mfa_token);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{patient_email}}\",\n  \"password\": \"{{patient_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verificar código del paciente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cryptoJs = require(\"crypto-js\");",
+                  "const base32AHex = (b32) => {",
+                  "  const abc = \"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567\";",
+                  "  let bits = \"\";",
+                  "  for (const c of b32.replace(/=+$/, \"\").toUpperCase()) bits += abc.indexOf(c).toString(2).padStart(5, \"0\");",
+                  "  let hex = \"\";",
+                  "  for (let i = 0; i + 8 <= bits.length; i += 8) hex += parseInt(bits.substr(i, 8), 2).toString(16).padStart(2, \"0\");",
+                  "  return hex;",
+                  "};",
+                  "const secret = pm.collectionVariables.get(\"patient_totp_secret\") || pm.environment.get(\"patient_totp_secret\");",
+                  "if (!secret) throw new Error(\"Falta patient_totp_secret: la cuenta ya tiene autenticador y el entorno no trae su secreto.\");",
+                  "const paso = Math.floor(Date.now() / 30000).toString(16).padStart(16, \"0\");",
+                  "const hmac = cryptoJs.HmacSHA1(cryptoJs.enc.Hex.parse(paso), cryptoJs.enc.Hex.parse(base32AHex(secret))).toString();",
+                  "const off = parseInt(hmac.slice(-1), 16);",
+                  "const num = (parseInt(hmac.substr(off * 2, 8), 16) & 0x7fffffff) % 1000000;",
+                  "pm.collectionVariables.set(\"totp_code\", String(num).padStart(6, \"0\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Responde 200 con sesión\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().access_token).to.be.a(\"string\");",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"patient_token\", body.access_token);",
+                  "pm.collectionVariables.set(\"patient_used_code\", pm.collectionVariables.get(\"totp_code\"));",
+                  "pm.test(\"Rol patient\", () =>",
+                  "  pm.expect(body.user.role).to.eql(\"patient\"));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mfa_token\": \"{{patient_mfa_token}}\",\n  \"code\": \"{{totp_code}}\",\n  \"device_name\": \"Newman\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/mfa/verify",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "mfa",
+                "verify"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mis estudios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200 con una lista\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{patient_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/studies",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "studies"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mis recetas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const rx = pm.response.json().find((r) => r.id === pm.collectionVariables.get(\"prescription_id\"));",
+                  "pm.test(\"Ve la receta firmada con su dieta (RF-M04, RF-M05)\", () => {",
+                  "  pm.expect(rx, \"receta de la carpeta 05\").to.be.an(\"object\");",
+                  "  pm.expect(rx.status).to.eql(\"signed\");",
+                  "  pm.expect(rx.diet_recommendations).to.eql(\"Dieta baja en sodio.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{patient_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/prescriptions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "prescriptions"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar pacientes del médico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"RBAC: responde 403\", () => pm.response.to.have.status(403)); "
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{patient_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/patients",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "patients"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Citas",
+      "description": "Citas pedidas desde la app.",
+      "item": [
+        {
+          "name": "Días con disponibilidad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const dia = pm.response.json().days.find((d) => d.available > 0);",
+                  "pm.test(\"Hay al menos un día con horarios\", () => pm.expect(dia).to.be.an(\"object\"));",
+                  "pm.collectionVariables.set(\"appointment_date\", dia && dia.date);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{patient_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/appointment-days?days=14",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "appointment-days"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "14"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Horarios del día",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200 con horarios\", () => pm.expect(pm.response.json().slots).to.not.be.empty);",
+                  "// El último del día: es el que menos probablemente ya pasó.",
+                  "const slots = pm.response.json().slots;",
+                  "pm.collectionVariables.set(\"slot_starts_at\", slots[slots.length - 1].starts_at);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{patient_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/appointment-slots?date={{appointment_date}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "appointment-slots"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{appointment_date}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pedir cita",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Queda confirmada\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().status).to.eql(\"confirmada\");",
+                  "});",
+                  "pm.collectionVariables.set(\"appointment_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{patient_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"starts_at\": \"{{slot_starts_at}}\",\n  \"reason\": \"Prueba de Newman\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/me/appointments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "appointments"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pedir el mismo horario otra vez",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 409\", () => pm.response.to.have.status(409)); "
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{patient_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"starts_at\": \"{{slot_starts_at}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/me/appointments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "appointments"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cancelar la cita",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Queda cancelada\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql(\"cancelada\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{patient_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/appointments/{{appointment_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "{{appointment_id}}",
+                "cancel"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Mensajes",
+      "description": "Conversación entre el paciente y su médico.",
+      "item": [
+        {
+          "name": "El paciente pregunta sobre su ECG",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"study_id\");",
+                  "const conEstudio = /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(id || \"\");",
+                  "pm.collectionVariables.set(\"hay_estudio\", conEstudio ? \"si\" : \"no\");",
+                  "const cuerpo = { body: \"¿Qué significa lo que salió en mi electrocardiograma?\" };",
+                  "if (conEstudio) cuerpo.study_id = id;",
+                  "pm.request.body.update({ mode: \"raw\", raw: JSON.stringify(cuerpo) });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Queda registrado como del paciente\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().sender_role).to.eql(\"patient\");",
+                  "});",
+                  "if (pm.collectionVariables.get(\"hay_estudio\") === \"si\") {",
+                  "  pm.test(\"Conserva la referencia al ECG\", () =>",
+                  "    pm.expect(pm.response.json().study_id).to.eql(pm.collectionVariables.get(\"study_id\")));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{patient_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"¿Qué significa lo que salió en mi electrocardiograma?\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/me/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mensaje vacío",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 422\", () => pm.response.to.have.status(422)); "
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{patient_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"   \"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/me/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "El médico ve el hilo sin leer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "pm.test(\"El médico ve el mensaje sin leer\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(r.unread).to.be.above(0);",
+                  "});",
+                  "if (pm.collectionVariables.get(\"hay_estudio\") === \"si\") {",
+                  "  pm.test(\"Con el anclaje ya resuelto\", () =>",
+                  "    pm.expect(r.data[r.data.length - 1].anchor.kind).to.eql(\"study\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/patients/{{patient_id}}/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "{{patient_id}}",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "El médico responde",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Queda registrado como del médico\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().sender_role).to.eql(\"doctor\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Lo revisamos en tu próxima cita.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/patients/{{patient_id}}/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "{{patient_id}}",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "El médico marca leído",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Marca los del paciente\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().read).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{doctor_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/patients/{{patient_id}}/messages/read",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "{{patient_id}}",
+                "messages",
+                "read"
+              ]
+            }
+          }
+        },
+        {
+          "name": "El paciente ve la respuesta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "pm.test(\"Su hilo trae la respuesta del médico sin leer\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(r.unread).to.eql(1);",
+                  "  pm.expect(r.data[r.data.length - 1].sender_role).to.eql(\"doctor\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{patient_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "messages"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

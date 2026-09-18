@@ -6,6 +6,7 @@ import type {
   Medication, Prescription, AuditEntry, EcgClass, StudyStatus,
   DoctorProfile, DoctorProfileUpdate, ClinicalNote, PatientFile,
   DoctorSchedule, Appointment, TrustedDevice,
+  DiagnosisCategory, PatientDoctor, DoctorSummary, AppNotification, Message,
 } from "../types.js";
 
 export interface Store {
@@ -17,6 +18,14 @@ export interface Store {
   // ---- usuarios ----
   findUserByEmail(email: string): Promise<UserAuth | undefined>;
   findUserById(id: string): Promise<UserAuth | undefined>;
+  /** Alta de un usuario (médico o administrador) desde el panel de administración. */
+  createUser(user: UserAuth): Promise<void>;
+  setUserActive(userId: string, active: boolean): Promise<void>;
+  setUserPassword(userId: string, passwordHash: string): Promise<void>;
+  setSignaturePassword(userId: string, signatureHash: string): Promise<void>;
+  /** Borra el autenticador: en el siguiente acceso se configura de nuevo. */
+  resetTotp(userId: string): Promise<void>;
+  listDoctors(): Promise<DoctorSummary[]>;
 
   // ---- segundo factor, activación y dispositivos de confianza ----
   /** Guarda el secreto del autenticador sólo si el usuario aún no tiene uno. */
@@ -36,7 +45,16 @@ export interface Store {
   updateDoctorProfile(userId: string, patch: DoctorProfileUpdate): Promise<DoctorProfile | undefined>;
 
   // ---- pacientes ----
+  /** Pacientes a los que el médico tiene acceso: principales y compartidos. */
   patientsOf(doctorId: string): Promise<Patient[]>;
+  allPatients(): Promise<Patient[]>;
+  doctorsOfPatient(patientId: string): Promise<PatientDoctor[]>;
+  canAccessPatient(patientId: string, doctorId: string): Promise<boolean>;
+  sharePatient(patientId: string, doctorId: string): Promise<void>;
+  /** Quita el acceso de un médico. No aplica al principal (devuelve false). */
+  unsharePatient(patientId: string, doctorId: string): Promise<boolean>;
+  /** Cambia el médico principal; el anterior conserva acceso compartido. */
+  setPrincipalDoctor(patientId: string, doctorId: string): Promise<void>;
   findPatient(id: string): Promise<Patient | undefined>;
   patientByUser(userId: string): Promise<Patient | undefined>;
   /**
@@ -47,7 +65,7 @@ export interface Store {
   /** Crea la cuenta de la app para un paciente que todavía no la tenía. */
   linkPatientAccount(patientId: string, account: UserAuth): Promise<void>;
   updatePatient(id: string, patch: PatientUpdate): Promise<Patient | undefined>;
-  updatePatientLastResult(patientId: string, cls: EcgClass, at: string): Promise<void>;
+  updatePatientLastResult(patientId: string, cls: string, at: string): Promise<void>;
 
   // ---- expediente: notas y archivos ----
   createNote(note: ClinicalNote): Promise<void>;
@@ -66,6 +84,10 @@ export interface Store {
   // ---- catálogo ----
   medications(): Promise<Medication[]>;
   hasMedication(key: string): Promise<boolean>;
+  /** Categorías de diagnóstico: las 4 del modelo y las agregadas por los médicos. */
+  categories(): Promise<DiagnosisCategory[]>;
+  /** false si ya existe una categoría con esa clave. */
+  createCategory(category: DiagnosisCategory, createdBy: string): Promise<boolean>;
 
   // ---- recetas ----
   createPrescription(rx: Prescription): Promise<void>;
@@ -84,6 +106,18 @@ export interface Store {
   appointmentsOfPatient(patientId: string): Promise<Appointment[]>;
   findAppointment(id: string): Promise<Appointment | undefined>;
   cancelAppointment(id: string): Promise<void>;
+
+  // ---- notificaciones ----
+  createNotification(n: AppNotification): Promise<void>;
+  notificationsOf(userId: string, limit?: number): Promise<AppNotification[]>;
+  markNotificationRead(id: string, userId: string, at: string): Promise<void>;
+  markAllNotificationsRead(userId: string, at: string): Promise<void>;
+
+  // ---- mensajes (un hilo por paciente) ----
+  createMessage(m: Message): Promise<void>;
+  messagesOf(patientId: string): Promise<Message[]>;
+  /** Marca como leídos los mensajes del hilo que NO escribió `readerRole`. */
+  markMessagesRead(patientId: string, readerRole: Message["sender_role"], at: string): Promise<number>;
 
   // ---- auditoría (append-only) ----
   log(actor: string, action: string, entity: string): Promise<void>;

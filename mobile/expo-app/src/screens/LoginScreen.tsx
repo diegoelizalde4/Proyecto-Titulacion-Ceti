@@ -5,8 +5,10 @@ import { colors } from "../theme";
 import { api, setToken } from "../api";
 import { LogoMark, Mascot } from "../components/Brand";
 import { deviceName, getDeviceToken, saveDeviceToken } from "../deviceTrust";
+import { saveSession } from "../session";
 import { AuthenticatorSetup, CodeInput, ErrorBox, LinkButton, PrimaryButton, authStyles as styles } from "./SecondFactor";
 import { ActivateAccount } from "./ActivateScreen";
+import { PasswordInput } from "../components/PasswordInput";
 
 type Mode =
   | { kind: "login" }
@@ -24,10 +26,11 @@ export function LoginScreen({ onLogin }: { onLogin: (user: any) => void }) {
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef<TextInput>(null);
 
-  /** Sesión iniciada: guarda el token del teléfono (si llegó) y entra. */
+  /** Sesión iniciada: guarda el token del teléfono (si llegó), la recuerda y entra. */
   async function enter(session: any, accountEmail = email.trim()) {
     if (session.device_token) await saveDeviceToken(accountEmail, session.device_token);
     setToken(session.access_token);
+    await saveSession(session);
     onLogin(session.user);
   }
 
@@ -92,8 +95,8 @@ export function LoginScreen({ onLogin }: { onLogin: (user: any) => void }) {
                 keyboardType="email-address" returnKeyType="next" style={styles.input} placeholder="tucorreo@ejemplo.mx"
                 onSubmitEditing={() => passwordRef.current?.focus()} />
               <Text style={styles.label}>Contraseña</Text>
-              <TextInput ref={passwordRef} testID="password" value={password} onChangeText={setPassword} secureTextEntry
-                autoComplete="password" returnKeyType="go" onSubmitEditing={submit} style={styles.input} placeholder="••••••••" />
+              <PasswordInput ref={passwordRef} testID="password" value={password} onChangeText={setPassword}
+                autoComplete="password" returnKeyType="go" onSubmitEditing={submit} placeholder="••••••••" />
               <PrimaryButton testID="login-submit" label="Ingresar" busy={busy} disabled={!email || !password} onPress={submit} />
               <LinkButton testID="go-activate" label="¿Tu médico te registró? Activar mi cuenta"
                 onPress={() => { setError(""); setMode({ kind: "activate" }); }} />

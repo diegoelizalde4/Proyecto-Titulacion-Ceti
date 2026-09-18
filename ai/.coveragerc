@@ -1,0 +1,21 @@
+# Cobertura del código que se despliega (servicio de IA). Se excluyen los scripts de
+# entrenamiento, validación y preparación de datos, que se ejecutan a mano y no forman
+# parte de la imagen de producción, y las propias pruebas.
+[run]
+source = .
+omit =
+    tests/*
+    legacy/*
+    .venv/*
+    build_ecg_dataset.py
+    build_notebook.py
+    download_web_ecg.py
+    train_model.py
+    validate_dataset.py
+    validate_robustness.py
+    process_single_ecg.py
+    notebooks/*
+
+[report]
+show_missing = False
+skip_empty = True

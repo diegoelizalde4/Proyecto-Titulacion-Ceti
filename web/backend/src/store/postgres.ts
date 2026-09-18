@@ -16,7 +16,10 @@ import type {
   Medication, Prescription, AuditEntry, EcgClass, StudyStatus,
   DoctorProfile, DoctorProfileUpdate, ClinicalNote, PatientFile,
   DoctorSchedule, Appointment, TrustedDevice,
+  DiagnosisCategory, PatientDoctor, DoctorSummary, AppNotification, Message,
 } from "../types.js";
+import { OTHER_MEDICATION_KEY } from "../types.js";
+import { BUILTIN_CATEGORIES } from "../services/categories.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -35,6 +38,18 @@ const toUser = (r: any): UserAuth => ({
   totpLastStep: r.totp_last_step == null ? null : Number(r.totp_last_step),
   activationCodeHash: r.activation_code_hash ?? null,
   activationExpiresAt: r.activation_expires_at ? iso(r.activation_expires_at) : null,
+  active: r.active !== false,
+});
+
+const toNotification = (r: any): AppNotification => ({
+  id: r.id, user_id: r.user_id, type: r.type, title: r.title, body: r.body,
+  link: r.link ?? null, created_at: iso(r.created_at), read_at: r.read_at ? iso(r.read_at) : null,
+});
+
+const toMessage = (r: any): Message => ({
+  id: r.id, patient_id: r.patient_id, sender_id: r.sender_id, sender_role: r.sender_role,
+  body: r.body, study_id: r.study_id ?? null, prescription_id: r.prescription_id ?? null,
+  created_at: iso(r.created_at), read_at: r.read_at ? iso(r.read_at) : null,
 });
 
 const toDevice = (r: any): TrustedDevice => ({
@@ -45,10 +60,10 @@ const toDevice = (r: any): TrustedDevice => ({
 async function insertUser(db: pg.PoolClient, u: UserAuth) {
   await db.query(
     `INSERT INTO users (id, role, full_name, email, password_hash, signature_password_hash,
-         totp_secret, totp_last_step, activation_code_hash, activation_expires_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+         totp_secret, totp_last_step, activation_code_hash, activation_expires_at, active)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
     [u.id, u.role, u.full_name, u.email, u.passwordHash, u.signatureHash || null,
-     u.totpSecret, u.totpLastStep, u.activationCodeHash, u.activationExpiresAt]);
+     u.totpSecret, u.totpLastStep, u.activationCodeHash, u.activationExpiresAt, u.active !== false]);
 }
 
 const toDoctorProfile = (r: any): DoctorProfile => ({
@@ -108,6 +123,7 @@ function toStudy(r: any): Study {
       model_version: r.model_version, predicted_class: r.predicted_class,
       confidence: r.confidence, anomalies: r.anomalies ?? [],
       signals: r.signals ?? {}, quality: r.quality ?? undefined,
+      visuals: r.visuals ?? {},
     } as Prediction;
   }
   if (r.validation_action) {
@@ -124,7 +140,7 @@ function toStudy(r: any): Study {
 // Consulta reutilizada: estudio + su predicción y validación.
 const STUDY_SELECT = `
   SELECT s.*,
-         p.model_version, p.predicted_class, p.confidence, p.anomalies, p.signals, p.quality,
+         p.model_version, p.predicted_class, p.confidence, p.anomalies, p.signals, p.quality, p.visuals,
          v.id AS validation_id, v.doctor_id AS validation_doctor_id,
          v.action AS validation_action, v.final_class, v.note, v.validated_at
   FROM studies s
@@ -191,6 +207,41 @@ export class PostgresStore implements Store {
     const { rows } = await this.pool.query("SELECT * FROM users WHERE id = $1", [id]);
     return rows[0] ? toUser(rows[0]) : undefined;
   }
+  async createUser(u: UserAuth) {
+    const client = await this.pool.connect();
+    try {
+      await insertUser(client, u);
+    } finally {
+      client.release();
+    }
+  }
+  async setUserActive(userId: string, active: boolean) {
+    await this.pool.query("UPDATE users SET active = $2 WHERE id = $1", [userId, active]);
+  }
+  async setUserPassword(userId: string, passwordHash: string) {
+    await this.pool.query("UPDATE users SET password_hash = $2 WHERE id = $1", [userId, passwordHash]);
+  }
+  async setSignaturePassword(userId: string, signatureHash: string) {
+    await this.pool.query("UPDATE users SET signature_password_hash = $2 WHERE id = $1", [userId, signatureHash]);
+  }
+  async resetTotp(userId: string) {
+    await this.pool.query("UPDATE users SET totp_secret = NULL, totp_last_step = NULL WHERE id = $1", [userId]);
+    await this.pool.query("DELETE FROM trusted_devices WHERE user_id = $1", [userId]);
+  }
+  async listDoctors(): Promise<DoctorSummary[]> {
+    const { rows } = await this.pool.query(
+      `SELECT u.*,
+              (SELECT COUNT(*)::int FROM patients p WHERE p.doctor_id = u.id) AS principal_patients,
+              (SELECT COUNT(*)::int FROM patient_doctors pd JOIN patients p ON p.id = pd.patient_id
+                WHERE pd.doctor_id = u.id AND p.doctor_id <> u.id) AS shared_patients
+       FROM users u WHERE u.role = 'doctor' ORDER BY u.full_name`);
+    return rows.map((r) => ({
+      id: r.id, full_name: r.full_name, email: r.email, specialty: r.specialty ?? null,
+      license_number: r.license_number ?? null, phone: r.phone ?? null, active: r.active !== false,
+      has_authenticator: Boolean(r.totp_secret), principal_patients: r.principal_patients,
+      shared_patients: r.shared_patients,
+    }));
+  }
 
   // ---- segundo factor, activación y dispositivos ----
   // Las condiciones van en el WHERE para que dos peticiones simultáneas no
@@ -253,8 +304,64 @@ export class PostgresStore implements Store {
   // ---- pacientes ----
   async patientsOf(doctorId: string) {
     const { rows } = await this.pool.query(
-      "SELECT * FROM patients WHERE doctor_id = $1 ORDER BY full_name", [doctorId]);
+      `SELECT * FROM patients p
+       WHERE p.doctor_id = $1
+          OR EXISTS (SELECT 1 FROM patient_doctors pd WHERE pd.patient_id = p.id AND pd.doctor_id = $1)
+       ORDER BY p.full_name`, [doctorId]);
     return rows.map(toPatient);
+  }
+  async allPatients() {
+    const { rows } = await this.pool.query("SELECT * FROM patients ORDER BY full_name");
+    return rows.map(toPatient);
+  }
+  async doctorsOfPatient(patientId: string): Promise<PatientDoctor[]> {
+    const { rows } = await this.pool.query(
+      `SELECT u.id AS doctor_id, u.full_name, (p.doctor_id = u.id) AS is_principal
+       FROM patients p
+       JOIN users u ON u.id = p.doctor_id
+          OR u.id IN (SELECT doctor_id FROM patient_doctors WHERE patient_id = p.id)
+       WHERE p.id = $1
+       ORDER BY is_principal DESC, u.full_name`, [patientId]);
+    return rows.map((r) => ({ doctor_id: r.doctor_id, full_name: r.full_name, is_principal: r.is_principal }));
+  }
+  async canAccessPatient(patientId: string, doctorId: string) {
+    const { rowCount } = await this.pool.query(
+      `SELECT 1 FROM patients p WHERE p.id = $1 AND (p.doctor_id = $2
+          OR EXISTS (SELECT 1 FROM patient_doctors pd WHERE pd.patient_id = p.id AND pd.doctor_id = $2))`,
+      [patientId, doctorId]);
+    return (rowCount ?? 0) > 0;
+  }
+  async sharePatient(patientId: string, doctorId: string) {
+    await this.pool.query(
+      "INSERT INTO patient_doctors (patient_id, doctor_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+      [patientId, doctorId]);
+  }
+  async unsharePatient(patientId: string, doctorId: string) {
+    const { rowCount } = await this.pool.query(
+      `DELETE FROM patient_doctors pd USING patients p
+       WHERE pd.patient_id = $1 AND pd.doctor_id = $2 AND p.id = pd.patient_id AND p.doctor_id <> $2`,
+      [patientId, doctorId]);
+    return (rowCount ?? 0) > 0;
+  }
+  async setPrincipalDoctor(patientId: string, doctorId: string) {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        `INSERT INTO patient_doctors (patient_id, doctor_id)
+         SELECT id, doctor_id FROM patients WHERE id = $1 AND doctor_id IS NOT NULL
+         ON CONFLICT DO NOTHING`, [patientId]);
+      await client.query(
+        "INSERT INTO patient_doctors (patient_id, doctor_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+        [patientId, doctorId]);
+      await client.query("UPDATE patients SET doctor_id = $2 WHERE id = $1", [patientId, doctorId]);
+      await client.query("COMMIT");
+    } catch (e) {
+      await client.query("ROLLBACK");
+      throw e;
+    } finally {
+      client.release();
+    }
   }
   async findPatient(id: string) {
     const { rows } = await this.pool.query("SELECT * FROM patients WHERE id = $1", [id]);
@@ -290,6 +397,9 @@ export class PostgresStore implements Store {
              family_history, current_medications)
          VALUES (${values.map((_, i) => `$${i + 1}`).join(", ")})
          RETURNING *`, values);
+      await client.query(
+        "INSERT INTO patient_doctors (patient_id, doctor_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+        [p.id, p.doctor_id]);
       await client.query("COMMIT");
       return toPatient(rows[0]);
     } catch (e) {
@@ -323,7 +433,7 @@ export class PostgresStore implements Store {
       `UPDATE patients SET ${sets.join(", ")} WHERE id = $1 RETURNING *`, values);
     return rows[0] ? toPatient(rows[0]) : undefined;
   }
-  async updatePatientLastResult(patientId: string, cls: EcgClass, at: string) {
+  async updatePatientLastResult(patientId: string, cls: string, at: string) {
     await this.pool.query(
       "UPDATE patients SET last_result = $2, last_study_at = $3 WHERE id = $1",
       [patientId, cls, at]);
@@ -392,18 +502,20 @@ export class PostgresStore implements Store {
       await client.query("UPDATE studies SET status = $2 WHERE id = $1", [studyId, status]);
       if (prediction) {
         await client.query(
-          `INSERT INTO predictions (study_id, model_version, predicted_class, confidence, anomalies, signals, quality)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)
+          `INSERT INTO predictions (study_id, model_version, predicted_class, confidence, anomalies, signals, quality, visuals)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
            ON CONFLICT (study_id) DO UPDATE SET
              model_version = EXCLUDED.model_version,
              predicted_class = EXCLUDED.predicted_class,
              confidence = EXCLUDED.confidence,
              anomalies = EXCLUDED.anomalies,
              signals = EXCLUDED.signals,
-             quality = EXCLUDED.quality`,
+             quality = EXCLUDED.quality,
+             visuals = EXCLUDED.visuals`,
           [studyId, prediction.model_version, prediction.predicted_class,
            JSON.stringify(prediction.confidence), JSON.stringify(prediction.anomalies ?? []),
-           JSON.stringify(prediction.signals ?? {}), JSON.stringify(prediction.quality ?? {})]);
+           JSON.stringify(prediction.signals ?? {}), JSON.stringify(prediction.quality ?? {}),
+           JSON.stringify(prediction.visuals ?? {})]);
       }
       await client.query("COMMIT");
     } catch (e) {
@@ -446,6 +558,19 @@ export class PostgresStore implements Store {
       "SELECT 1 FROM medications_catalog WHERE key = $1", [key]);
     return (rowCount ?? 0) > 0;
   }
+  async categories(): Promise<DiagnosisCategory[]> {
+    const { rows } = await this.pool.query("SELECT * FROM diagnosis_categories ORDER BY label");
+    return [...BUILTIN_CATEGORIES, ...rows.map((r) => ({
+      key: r.key, label: r.label, builtin: false, created_at: iso(r.created_at),
+    }))];
+  }
+  async createCategory(category: DiagnosisCategory, createdBy: string) {
+    if (BUILTIN_CATEGORIES.some((c) => c.key.toLowerCase() === category.key.toLowerCase())) return false;
+    const { rowCount } = await this.pool.query(
+      `INSERT INTO diagnosis_categories (key, label, created_by) VALUES ($1, $2, $3)
+       ON CONFLICT (key) DO NOTHING`, [category.key, category.label, createdBy]);
+    return (rowCount ?? 0) > 0;
+  }
 
   // ---- recetas ----
   async createPrescription(rx: Prescription) {
@@ -461,9 +586,9 @@ export class PostgresStore implements Store {
          rx.status, rx.signed_at, rx.created_at]);
       for (const it of rx.items) {
         await client.query(
-          `INSERT INTO prescription_items (prescription_id, medication_key, dose, frequency, route, duration)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
-          [rx.id, it.medication_key, it.dose, it.frequency, it.route, it.duration]);
+          `INSERT INTO prescription_items (prescription_id, medication_key, medication_name, dose, frequency, route, duration)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [rx.id, it.medication_key, it.medication_name ?? null, it.dose, it.frequency, it.route, it.duration]);
       }
       await client.query("COMMIT");
     } catch (e) {
@@ -485,7 +610,8 @@ export class PostgresStore implements Store {
       general_instructions: r.general_instructions ?? undefined,
       diet_recommendations: r.diet_recommendations ?? undefined,
       items: items.filter((i) => i.prescription_id === r.id).map((i) => ({
-        medication_key: i.medication_key, dose: i.dose, frequency: i.frequency,
+        medication_key: i.medication_key, medication_name: i.medication_name ?? undefined,
+        dose: i.dose, frequency: i.frequency,
         route: i.route, duration: i.duration,
       })),
       status: r.status,
@@ -557,6 +683,46 @@ export class PostgresStore implements Store {
     await this.pool.query("UPDATE appointments SET status = 'cancelada' WHERE id = $1", [id]);
   }
 
+  // ---- notificaciones ----
+  async createNotification(n: AppNotification) {
+    await this.pool.query(
+      `INSERT INTO notifications (id, user_id, type, title, body, link, created_at, read_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [n.id, n.user_id, n.type, n.title, n.body, n.link, n.created_at, n.read_at]);
+  }
+  async notificationsOf(userId: string, limit = 30) {
+    const { rows } = await this.pool.query(
+      "SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2", [userId, limit]);
+    return rows.map(toNotification);
+  }
+  async markNotificationRead(id: string, userId: string, at: string) {
+    await this.pool.query(
+      "UPDATE notifications SET read_at = $3 WHERE id = $1 AND user_id = $2 AND read_at IS NULL", [id, userId, at]);
+  }
+  async markAllNotificationsRead(userId: string, at: string) {
+    await this.pool.query(
+      "UPDATE notifications SET read_at = $2 WHERE user_id = $1 AND read_at IS NULL", [userId, at]);
+  }
+
+  // ---- mensajes ----
+  async createMessage(m: Message) {
+    await this.pool.query(
+      `INSERT INTO messages (id, patient_id, sender_id, sender_role, body, study_id, prescription_id, created_at, read_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [m.id, m.patient_id, m.sender_id, m.sender_role, m.body, m.study_id, m.prescription_id, m.created_at, m.read_at]);
+  }
+  async messagesOf(patientId: string): Promise<Message[]> {
+    const { rows } = await this.pool.query(
+      "SELECT * FROM messages WHERE patient_id = $1 ORDER BY created_at", [patientId]);
+    return rows.map(toMessage);
+  }
+  async markMessagesRead(patientId: string, readerRole: Message["sender_role"], at: string) {
+    const { rowCount } = await this.pool.query(
+      "UPDATE messages SET read_at = $3 WHERE patient_id = $1 AND sender_role <> $2 AND read_at IS NULL",
+      [patientId, readerRole, at]);
+    return rowCount ?? 0;
+  }
+
   // ---- auditoría (append-only: sólo INSERT) ----
   async log(actor: string, action: string, entity: string) {
     await this.pool.query(
@@ -574,7 +740,18 @@ export class PostgresStore implements Store {
 
   // ---- siembra inicial ----
   private async seedIfEmpty() {
-    const { rows } = await this.pool.query("SELECT COUNT(*)::int AS n FROM users");
+    await this.pool.query(
+      `INSERT INTO medications_catalog (key, name, presentation) VALUES ($1, 'Otro medicamento', 'Fuera del cuadro básico')
+       ON CONFLICT (key) DO NOTHING`, [OTHER_MEDICATION_KEY]);
+    const { rows: admins } = await this.pool.query("SELECT 1 FROM users WHERE role = 'admin' LIMIT 1");
+    if (admins.length === 0) {
+      await this.pool.query(
+        `INSERT INTO users (role, full_name, email, password_hash) VALUES ('admin', $1, $2, $3)
+         ON CONFLICT (email) DO NOTHING`,
+        [config.adminUser.fullName, config.adminUser.email, hashPassword(config.adminUser.password)]);
+    }
+
+    const { rows } = await this.pool.query("SELECT COUNT(*)::int AS n FROM users WHERE role <> 'admin'");
     if (rows[0].n > 0) return;
 
     const doctorId = randomUUID();
@@ -613,6 +790,9 @@ export class PostgresStore implements Store {
          JSON.stringify(p.bg), JSON.stringify(p.al),
          p.birth, p.phone, p.email, p.ecName, p.ecPhone]);
     }
+    await this.pool.query(
+      `INSERT INTO patient_doctors (patient_id, doctor_id)
+       SELECT id, doctor_id FROM patients WHERE doctor_id = $1 ON CONFLICT DO NOTHING`, [doctorId]);
 
     const meds = [
       ["0501", "Losartán", "Tableta 50 mg"],

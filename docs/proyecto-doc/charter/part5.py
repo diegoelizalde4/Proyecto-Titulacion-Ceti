@@ -28,12 +28,10 @@ def _referencias(doc):
         "Gobierno de México.",
         "Secretaría de Economía. (s.f.). *Ley Federal sobre Metrología y Normalización*. "
         "Diario Oficial de la Federación.",
-        "Secretaría de Salud. (2010). *Norma Oficial Mexicana NOM-024-SSA3-2010, que establece "
-        "los objetivos funcionales y funcionalidades que deberán observar los productos de "
-        "Sistemas de Expediente Clínico Electrónico para garantizar la interoperabilidad, "
-        "procesamiento, interpretación, confidencialidad, seguridad y uso de estándares y "
-        "catálogos de la información de los registros electrónicos en salud*. Diario Oficial "
-        "de la Federación.",
+        "Secretaría de Salud. (2012, 30 de noviembre). *Norma Oficial Mexicana "
+        "NOM-024-SSA3-2012, Sistemas de información de registro electrónico para la salud. "
+        "Intercambio de información en salud*. Diario Oficial de la Federación. "
+        "https://dof.gob.mx/nota_detalle.php?codigo=5280847&fecha=30/11/2012",
         "Secretaría de Salud. (s.f.). *Ley General de Salud*. Diario Oficial de la Federación.",
     ])
 

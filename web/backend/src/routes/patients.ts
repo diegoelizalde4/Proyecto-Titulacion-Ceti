@@ -25,7 +25,7 @@ async function ownPatient(req: Request, res: Response): Promise<Patient | undefi
     res.status(404).json({ message: "Paciente no encontrado." });
     return undefined;
   }
-  if (p.doctor_id !== req.user!.id) {
+  if (!(await store.canAccessPatient(p.id, req.user!.id))) {
     res.status(403).json({ message: "Sin acceso a este paciente." });
     return undefined;
   }
@@ -65,6 +65,7 @@ patientsRouter.get("/patients/:id", requireAuth, requireDoctor, async (req, res)
   res.json({
     ...patientDetail(p),
     ...(await accountOf(p)),
+    doctors: await store.doctorsOfPatient(p.id),
     studies: studies.map((s) => {
       const view = serializeStudy(s);
       return {

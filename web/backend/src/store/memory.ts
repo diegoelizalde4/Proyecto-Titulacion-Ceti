@@ -11,7 +11,10 @@ import type {
   Medication, Prescription, AuditEntry, EcgClass, StudyStatus, LeadSignal,
   DoctorProfile, DoctorProfileUpdate, ClinicalNote, PatientFile,
   DoctorSchedule, Appointment, TrustedDevice,
+  DiagnosisCategory, PatientDoctor, DoctorSummary, AppNotification, Message,
 } from "../types.js";
+import { OTHER_MEDICATION_KEY } from "../types.js";
+import { BUILTIN_CATEGORIES } from "../services/categories.js";
 
 /** Campos de acceso de un usuario sembrado: sin autenticador ni activación pendiente. */
 const NO_MFA = { totpSecret: null, totpLastStep: null, activationCodeHash: null, activationExpiresAt: null };
@@ -67,6 +70,11 @@ export class MemoryStore implements Store {
   appointments: Appointment[] = [];
   trustedDevices: TrustedDevice[] = [];
   audit: AuditEntry[] = [];
+  /** Acceso compartido: pares paciente-médico (incluye al principal). */
+  patientDoctors: Array<{ patient_id: string; doctor_id: string }> = [];
+  customCategories: DiagnosisCategory[] = [];
+  notifications: AppNotification[] = [];
+  messages: Message[] = [];
 
   constructor() {
     this.seed();
@@ -85,6 +93,43 @@ export class MemoryStore implements Store {
   }
   async findUserById(id: string) {
     return this.users.find((u) => u.id === id);
+  }
+  async createUser(user: UserAuth) {
+    this.users.push({ active: true, ...user });
+    if (user.role === "doctor") this.doctorExtras.set(user.id, { ...EMPTY_EXTRAS });
+  }
+  async setUserActive(userId: string, active: boolean) {
+    const u = this.users.find((x) => x.id === userId);
+    if (u) u.active = active;
+  }
+  async setUserPassword(userId: string, passwordHash: string) {
+    const u = this.users.find((x) => x.id === userId);
+    if (u) u.passwordHash = passwordHash;
+  }
+  async setSignaturePassword(userId: string, signatureHash: string) {
+    const u = this.users.find((x) => x.id === userId);
+    if (u) u.signatureHash = signatureHash;
+  }
+  async resetTotp(userId: string) {
+    const u = this.users.find((x) => x.id === userId);
+    if (u) { u.totpSecret = null; u.totpLastStep = null; }
+    this.trustedDevices = this.trustedDevices.filter((d) => d.user_id !== userId);
+  }
+  async listDoctors(): Promise<DoctorSummary[]> {
+    return this.users
+      .filter((u) => u.role === "doctor")
+      .map((u) => {
+        const extras = this.doctorExtras.get(u.id) ?? EMPTY_EXTRAS;
+        const principal = this.patients.filter((p) => p.doctor_id === u.id).length;
+        const shared = this.patientDoctors.filter((pd) => pd.doctor_id === u.id).length - principal;
+        return {
+          id: u.id, full_name: u.full_name, email: u.email, specialty: extras.specialty,
+          license_number: extras.license_number, phone: extras.phone, active: u.active !== false,
+          has_authenticator: Boolean(u.totpSecret), principal_patients: principal,
+          shared_patients: Math.max(0, shared),
+        };
+      })
+      .sort((a, b) => a.full_name.localeCompare(b.full_name));
   }
 
   // ---- segundo factor, activación y dispositivos ----
@@ -148,7 +193,43 @@ export class MemoryStore implements Store {
 
   // ---- pacientes ----
   async patientsOf(doctorId: string) {
-    return this.patients.filter((p) => p.doctor_id === doctorId);
+    const shared = new Set(this.patientDoctors.filter((pd) => pd.doctor_id === doctorId).map((pd) => pd.patient_id));
+    return this.patients.filter((p) => p.doctor_id === doctorId || shared.has(p.id));
+  }
+  async allPatients() {
+    return [...this.patients].sort((a, b) => a.full_name.localeCompare(b.full_name));
+  }
+  async doctorsOfPatient(patientId: string): Promise<PatientDoctor[]> {
+    const p = this.patients.find((x) => x.id === patientId);
+    if (!p) return [];
+    const ids = new Set(this.patientDoctors.filter((pd) => pd.patient_id === patientId).map((pd) => pd.doctor_id));
+    ids.add(p.doctor_id);
+    return [...ids]
+      .map((id) => ({ doctor_id: id, full_name: this.nameOf(id), is_principal: id === p.doctor_id }))
+      .sort((a, b) => Number(b.is_principal) - Number(a.is_principal) || a.full_name.localeCompare(b.full_name));
+  }
+  async canAccessPatient(patientId: string, doctorId: string) {
+    const p = this.patients.find((x) => x.id === patientId);
+    if (!p) return false;
+    return p.doctor_id === doctorId
+      || this.patientDoctors.some((pd) => pd.patient_id === patientId && pd.doctor_id === doctorId);
+  }
+  async sharePatient(patientId: string, doctorId: string) {
+    if (!this.patientDoctors.some((pd) => pd.patient_id === patientId && pd.doctor_id === doctorId))
+      this.patientDoctors.push({ patient_id: patientId, doctor_id: doctorId });
+  }
+  async unsharePatient(patientId: string, doctorId: string) {
+    const p = this.patients.find((x) => x.id === patientId);
+    if (!p || p.doctor_id === doctorId) return false;
+    this.patientDoctors = this.patientDoctors.filter((pd) => !(pd.patient_id === patientId && pd.doctor_id === doctorId));
+    return true;
+  }
+  async setPrincipalDoctor(patientId: string, doctorId: string) {
+    const p = this.patients.find((x) => x.id === patientId);
+    if (!p) return;
+    await this.sharePatient(patientId, p.doctor_id);
+    await this.sharePatient(patientId, doctorId);
+    p.doctor_id = doctorId;
   }
   async findPatient(id: string) {
     return this.patients.find((p) => p.id === id);
@@ -159,6 +240,7 @@ export class MemoryStore implements Store {
   async createPatient(patient: Omit<Patient, "record_number">, account: UserAuth | null) {
     const last = Math.max(1000, ...this.patients.map((p) => Number(p.record_number.replace(/\D/g, "")) || 0));
     const created: Patient = { ...patient, record_number: formatRecordNumber(last + 1) };
+    this.patientDoctors.push({ patient_id: created.id, doctor_id: created.doctor_id });
     if (account) {
       this.users.push({ ...account });
       created.user_id = account.id;
@@ -180,7 +262,7 @@ export class MemoryStore implements Store {
     }
     return p;
   }
-  async updatePatientLastResult(patientId: string, cls: EcgClass, at: string) {
+  async updatePatientLastResult(patientId: string, cls: string, at: string) {
     const p = this.patients.find((x) => x.id === patientId);
     if (p) { p.last_result = cls; p.last_study_at = at; }
   }
@@ -225,6 +307,15 @@ export class MemoryStore implements Store {
   // ---- catálogo ----
   async medications() { return this.medicationList; }
   async hasMedication(key: string) { return this.medicationList.some((m) => m.key === key); }
+  async categories() {
+    return [...BUILTIN_CATEGORIES, ...[...this.customCategories].sort((a, b) => a.label.localeCompare(b.label))];
+  }
+  async createCategory(category: DiagnosisCategory, _createdBy: string) {
+    const all = await this.categories();
+    if (all.some((c) => c.key.toLowerCase() === category.key.toLowerCase())) return false;
+    this.customCategories.push({ ...category, builtin: false, created_at: new Date().toISOString() });
+    return true;
+  }
 
   // ---- recetas ----
   async createPrescription(rx: Prescription) { this.prescriptions.push(rx); }
@@ -276,6 +367,37 @@ export class MemoryStore implements Store {
     if (a) a.status = "cancelada";
   }
 
+  // ---- notificaciones ----
+  async createNotification(n: AppNotification) { this.notifications.push({ ...n }); }
+  async notificationsOf(userId: string, limit = 30) {
+    return this.notifications
+      .filter((n) => n.user_id === userId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, limit);
+  }
+  async markNotificationRead(id: string, userId: string, at: string) {
+    const n = this.notifications.find((x) => x.id === id && x.user_id === userId);
+    if (n && !n.read_at) n.read_at = at;
+  }
+  async markAllNotificationsRead(userId: string, at: string) {
+    for (const n of this.notifications) if (n.user_id === userId && !n.read_at) n.read_at = at;
+  }
+
+  // ---- mensajes ----
+  async createMessage(m: Message) { this.messages.push({ ...m }); }
+  async messagesOf(patientId: string) {
+    return this.messages
+      .filter((m) => m.patient_id === patientId)
+      .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  }
+  async markMessagesRead(patientId: string, readerRole: Message["sender_role"], at: string) {
+    let n = 0;
+    for (const m of this.messages) {
+      if (m.patient_id === patientId && m.sender_role !== readerRole && !m.read_at) { m.read_at = at; n++; }
+    }
+    return n;
+  }
+
   // ---- auditoría ----
   async log(actor: string, action: string, entity: string) {
     this.audit.push({ actor, action, entity, at: new Date().toISOString() });
@@ -295,6 +417,11 @@ export class MemoryStore implements Store {
       ...NO_MFA,
     });
     this.doctorExtras.set(doctorId, { ...EMPTY_EXTRAS, specialty: "Cardiología" });
+    this.users.push({
+      id: randomUUID(), role: "admin", full_name: config.adminUser.fullName,
+      email: config.adminUser.email, passwordHash: hashPassword(config.adminUser.password),
+      signatureHash: "", ...NO_MFA,
+    });
 
     const seedPatients: Array<Partial<Patient>> = [
       { full_name: "María López Hernández", record_number: "EXP-001023", age: 58, sex: "F",
@@ -331,6 +458,7 @@ export class MemoryStore implements Store {
       signatureHash: hashPassword("n/a"),
       ...NO_MFA,
     });
+    for (const p of this.patients) this.patientDoctors.push({ patient_id: p.id, doctor_id: doctorId });
     this.patients[0].user_id = patientUserId;
     this.patients[0].email = config.patientUser.email;
 
@@ -369,6 +497,7 @@ export class MemoryStore implements Store {
       { key: "0231", name: "Atorvastatina", presentation: "Tableta 20 mg" },
       { key: "0621", name: "Metoprolol", presentation: "Tableta 100 mg" },
       { key: "0106", name: "Clopidogrel", presentation: "Tableta 75 mg" },
+      { key: OTHER_MEDICATION_KEY, name: "Otro medicamento", presentation: "Fuera del cuadro básico" },
     );
   }
 }

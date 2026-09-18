@@ -3,7 +3,9 @@
 > Estado al **2026-09-13**. Léelo al empezar una sesión nueva.
 > Los cambios de cada ronda se describen en [`cambios/`](cambios/).
 > **Aquí no hay contraseñas:** están en `C:\Users\diego\.cardiodetect\` (fuera del repo, que es público).
-> `azure-secrets.env` guarda los secretos que usa Azure; `credenciales.txt`, los accesos en claro.
+> `azure-secrets.env` guarda los secretos que usa Azure; `credenciales.txt`, los accesos en claro;
+> `android-firma.keystore`, la clave con la que se firma el APK (sin ella no se puede publicar una
+> actualización que se instale encima de la app ya instalada).
 
 ---
 

@@ -4,11 +4,13 @@ import { api } from "../api";
 import { PatientData } from "./record/PatientData";
 import { Expediente } from "./record/Expediente";
 import { Prescriptions } from "./record/Prescriptions";
+import { Messages } from "./record/Messages";
 
 const TABS = [
   { key: "expediente", label: "Expediente" },
   { key: "datos", label: "Datos del paciente" },
   { key: "recetas", label: "Recetas" },
+  { key: "mensajes", label: "Mensajes" },
 ];
 
 export function Record() {
@@ -75,6 +77,7 @@ export function Record() {
       {tab === "expediente" && <Expediente patient={rec} />}
       {tab === "datos" && <PatientData patient={rec} onSaved={(p) => setRec({ ...rec, ...p })} />}
       {tab === "recetas" && <Prescriptions patient={rec} studyId={params.get("study")} />}
+      {tab === "mensajes" && <Messages patient={rec} studyId={params.get("study")} />}
     </div>
   );
 }

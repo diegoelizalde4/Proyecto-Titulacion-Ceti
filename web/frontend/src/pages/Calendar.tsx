@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api";
+import { PatientPicker } from "../components/PatientPicker";
 import { addDays, fmtCalendarDate, fmtDateTime, fmtTime, localDate, weekday } from "../format";
 
 const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -98,12 +99,10 @@ export function Calendar() {
 
         <form className="card" onSubmit={create}>
           <h3 style={{ marginTop: 0 }}>Agendar cita</h3>
-          <label className="label">Paciente</label>
-          <select className="input" required value={form.patient_id} style={{ marginBottom: 10 }}
-            onChange={(e) => setForm({ ...form, patient_id: e.target.value })}>
-            <option value="">Selecciona…</option>
-            {patients.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
-          </select>
+          <div style={{ marginBottom: 10 }}>
+            <PatientPicker patients={patients} value={form.patient_id}
+              onChange={(patient_id) => setForm({ ...form, patient_id })} />
+          </div>
           <label className="label">Fecha</label>
           <input className="input" type="date" required min={today} value={form.date} style={{ marginBottom: 10 }}
             onChange={(e) => setForm({ ...form, date: e.target.value })} />

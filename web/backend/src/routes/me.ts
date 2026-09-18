@@ -3,6 +3,7 @@ import { store } from "../store/index.js";
 import { requireAuth } from "../middleware/auth.js";
 import { serializeStudy } from "../services/studies.js";
 import { patientDetail } from "../services/patients.js";
+import { withDetails } from "../services/prescriptions.js";
 
 export const meRouter = Router();
 
@@ -25,5 +26,5 @@ meRouter.get("/me/studies", requireAuth, async (req, res) => {
 meRouter.get("/me/prescriptions", requireAuth, async (req, res) => {
   const p = await store.patientByUser(req.user!.id);
   if (!p) return res.status(404).json({ message: "Sin expediente vinculado." });
-  res.json(await store.prescriptionsOf(p.id));
+  res.json(await withDetails(await store.prescriptionsOf(p.id)));
 });

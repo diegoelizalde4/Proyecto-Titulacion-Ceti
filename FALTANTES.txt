@@ -1,0 +1,10 @@
+En el panel web, en las citas, al seleccionar pacientes, escribe una barra de busqueda para estos
+En la aplicacion movil, al momento de ingresar contraseña cuando creas cuenta, pon un icono de ojo, donde puedas ver la contraseña que estas escribiendo.
+En la pagina web, en el como se obtiene la señal, pon como se obtuvo con la imagen que subio el paciente, no una generica.
+En recetas, pon en medicamentos, otro, igual para corregir la clase de la ia, solo muestra 4 categorias, pero pon para que el doctor pueda agregar una nueva categoria.
+Desde la app movil no se puede abrir la receta, ademas, dentro de la receta, pon un boton que te lleve al reloj de tu telefono para configurar una alarma. Ponlo como: configurar alarma para medicamento.
+Igual, en la aplicacion movil, al iniciar sesion, pon un ojito para poder ver la contraseña que escribiste.
+En la seccion de Recetas de un paciente, anota que doctor la receto.
+
+Crear un panel "Secreto", para configurar doctores, crearles una cuenta nueva, etc.
+Cada doctor tiene sus pacientes, configurar una opcion para pasar(importar) los datos de los pacientes a otro doctor o configurarlo como doctor principal

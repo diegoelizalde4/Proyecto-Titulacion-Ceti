@@ -46,6 +46,10 @@ authRouter.post("/auth/login", async (req, res) => {
     await store.log(email, "login_failed", "auth");
     return res.status(401).json({ message: "Correo o contraseña incorrectos." });
   }
+  if (user.active === false) {
+    await store.log(email, "login_disabled", "auth");
+    return res.status(403).json({ message: "Tu cuenta está desactivada. Contacta al administrador." });
+  }
 
   if (user.role === "patient" && await isTrustedDevice(user.id, device_token)) {
     await store.log(user.email, "login", "auth:trusted_device");

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { vi, beforeEach, describe, it, expect } from "vitest";
@@ -25,7 +25,10 @@ beforeEach(() => {
     { id: "a1", patient_name: "María López", starts_at: `${today}T16:00:00.000Z`, ends_at: `${today}T16:30:00.000Z`,
       status: "confirmada", created_by: "patient", reason: "Control" },
   ]);
-  mocked.patients.mockResolvedValue({ data: [{ id: "p1", full_name: "María López" }] });
+  mocked.patients.mockResolvedValue({ data: [
+    { id: "p1", full_name: "María López", record_number: "EXP-001023" },
+    { id: "p2", full_name: "José Ramírez", record_number: "EXP-001044" },
+  ] });
   mocked.schedule.mockResolvedValue(SCHEDULE);
   mocked.saveSchedule.mockImplementation(async (body: any) => ({ doctor_id: "d1", ...body }));
 });
@@ -35,6 +38,22 @@ describe("Calendario del médico", () => {
     render(<MemoryRouter><Calendar /></MemoryRouter>);
     expect(await screen.findByText("Desde la app")).toBeInTheDocument();
     expect(screen.getByText("Control")).toBeInTheDocument();
+  });
+
+  it("busca al paciente por nombre sin acentos o por expediente y agenda con él", async () => {
+    mocked.createAppointment.mockResolvedValue({ patient_name: "José Ramírez", starts_at: new Date().toISOString() });
+    render(<MemoryRouter><Calendar /></MemoryRouter>);
+    const buscador = await screen.findByRole("combobox", { name: "Paciente" });
+    await userEvent.click(buscador);
+    await userEvent.type(buscador, "ramirez");
+    expect(within(screen.getByRole("listbox")).getAllByRole("option")).toHaveLength(1);
+    await userEvent.clear(buscador);
+    await userEvent.type(buscador, "001044");
+    await userEvent.keyboard("{Enter}");
+    expect(buscador).toHaveValue("José Ramírez");
+
+    await userEvent.click(screen.getByRole("button", { name: "Agendar" }));
+    expect(mocked.createAppointment).toHaveBeenCalledWith(expect.objectContaining({ patient_id: "p2" }));
   });
 
   it("muestra el horario y guarda los cambios", async () => {

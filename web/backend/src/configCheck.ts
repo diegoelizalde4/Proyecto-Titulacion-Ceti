@@ -12,7 +12,7 @@
 import { config } from "./config.js";
 
 const DEV_JWT_SECRET = "dev-secret-cardiodetect-change-me";
-const DEMO_PASSWORDS = ["CardioDetect2026!", "Paciente2026!", "Firma2026!"];
+const DEMO_PASSWORDS = ["CardioDetect2026!", "Paciente2026!", "Firma2026!", "Admin2026!"];
 
 export interface ConfigIssue {
   variable: string;
@@ -45,6 +45,11 @@ export function findConfigIssues(): ConfigIssue[] {
 
   if (DEMO_PASSWORDS.includes(config.patientUser.password))
     issues.push({ variable: "PATIENT_USER_PASSWORD", problema: "sigue siendo la credencial de demostración" });
+
+  // El administrador crea médicos y reparte pacientes: con la contraseña de
+  // demostración cualquiera que lea el repositorio se daría de alta como médico.
+  if (DEMO_PASSWORDS.includes(config.adminUser.password))
+    issues.push({ variable: "ADMIN_PASSWORD", problema: "sigue siendo la credencial de demostración" });
 
   return issues;
 }

@@ -248,6 +248,117 @@ def cap5_compute_row_bounds(grid_box, row_dividers):
 
 
 # =============================================================================
+# CAPA 3b: FILAS DE TRAZO (independiente del color de la cuadricula)
+# =============================================================================
+#
+# cap2/cap3 localizan la cuadricula por su color rosa y, si no lo encuentran, por
+# densidad de tinta. En una foto de pantalla o una impresion en gris el rosa no
+# existe, el encabezado del reporte entra en el recuadro y su doble linea cuenta
+# como la primera "linea base": todas las derivaciones quedan desplazadas una fila
+# (I se lee como II, aVR como aVL...). Esta capa busca las filas por los TRAZOS:
+# curvas largas que cruzan casi todo el ancho. Las letras y los puntos de la
+# rejilla son componentes pequenos, y las reglas horizontales se quitan antes.
+
+def _trace_component_mask(gray, adaptive=False, black_thresh=BLACK_THRESHOLD):
+    H, W = gray.shape
+    if adaptive:
+        dark = (cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                                      cv2.THRESH_BINARY_INV, 31, 15) > 0).astype(np.uint8)
+    else:
+        dark = (gray < black_thresh).astype(np.uint8)
+    rule_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (max(40, W // 6), 1))
+    rules = cv2.morphologyEx(dark, cv2.MORPH_OPEN, rule_kernel)
+    dark = dark & (1 - rules)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(dark, connectivity=8)
+    keep = np.zeros(n, bool)
+    keep[1:] = stats[1:, cv2.CC_STAT_WIDTH] >= max(25, W // 40)
+    return keep[labels].astype(np.uint8)
+
+
+def _longest_run(flags):
+    best, start, best_span = 0, None, (0, len(flags))
+    for i, f in enumerate(list(flags) + [False]):
+        if f and start is None:
+            start = i
+        elif not f and start is not None:
+            if i - start > best:
+                best, best_span = i - start, (start, i)
+            start = None
+    return best_span
+
+
+def cap3b_detect_trace_rows(gray, expected=4, black_thresh=BLACK_THRESHOLD, nbins=64):
+    """
+    Devuelve {"baselines", "spacing", "x0", "x1", "adaptive"} con las `expected`
+    primeras filas de trazo, o None si no hay filas regulares claras. Prueba primero
+    con el umbral fijo (imagenes limpias) y despues con umbral adaptativo (fotos).
+    """
+    from scipy.signal import find_peaks
+
+    H, W = gray.shape
+    for adaptive in (False, True):
+        mask = _trace_component_mask(gray, adaptive, black_thresh)
+        edges = np.linspace(0, W, nbins + 1).astype(int)
+        colbins = np.stack([mask[:, edges[i]:edges[i + 1]].max(axis=1)
+                            for i in range(nbins)], axis=1)
+        band = max(2, H // 300)
+        cover = cv2.dilate(colbins, np.ones((2 * band + 1, 1), np.uint8)).mean(axis=1)
+        win = max(3, H // 100)
+        cover = np.convolve(cover, np.ones(win) / win, mode="same")
+
+        peaks, props = find_peaks(cover, distance=max(10, H // 14), prominence=0.08, height=0.3)
+        if peaks.size < expected:
+            continue
+        heights = props["peak_heights"]
+        strong = peaks[heights >= 0.6 * heights.max()]
+        if strong.size < expected:
+            continue
+        rows = [int(y) for y in strong[:expected]]
+        gaps = np.diff(rows)
+        if gaps.min() <= 0 or gaps.max() / gaps.min() > 1.6:
+            continue
+        spacing = float(np.median(gaps))
+
+        # Extension horizontal: columnas con trazo en al menos la mitad de las filas.
+        half = int(spacing * 0.4)
+        present = np.stack([mask[max(0, y - half):y + half].max(axis=0) for y in rows])
+        frac = present.mean(axis=0)
+        smooth = max(3, W // 50)
+        frac = np.convolve(frac, np.ones(smooth) / smooth, mode="same")
+        x0, x1 = _longest_run(frac >= 0.5)
+        if x1 - x0 < W * 0.3:
+            continue
+        # El pulso de calibracion queda a la izquierda del primer trazo.
+        x0 = max(0, int(x0 - 0.05 * (x1 - x0)))
+        return {"baselines": rows, "spacing": spacing, "x0": int(x0), "x1": int(min(W - 1, x1)),
+                "adaptive": adaptive}
+    return None
+
+
+def refine_rows_with_traces(gray, grid_box, baselines, expected=4, black_thresh=BLACK_THRESHOLD):
+    """
+    Si las lineas base de cap3 no coinciden con las filas de trazo, devuelve un
+    recuadro y unas lineas base corregidos. Si coinciden (imagenes del dataset),
+    los deja igual para no alterar las caracteristicas con que se entreno el modelo.
+    Devuelve (grid_box, baselines, corregido: bool).
+    """
+    # ECG_ROWS_LEGACY=1 desactiva la correccion (comparar contra el pipeline anterior).
+    if os.environ.get("ECG_ROWS_LEGACY") == "1":
+        return grid_box, baselines, False
+    rows = cap3b_detect_trace_rows(gray, expected, black_thresh)
+    if rows is None or len(baselines) != expected:
+        return grid_box, baselines, False
+    sp = rows["spacing"]
+    desvio = max(abs(a - b) for a, b in zip(sorted(baselines), rows["baselines"]))
+    if desvio <= sp * 0.25:
+        return grid_box, baselines, False
+    H = gray.shape[0]
+    b = rows["baselines"]
+    new_box = (rows["x0"], max(0, int(b[0] - sp / 2)), rows["x1"], min(H - 1, int(b[-1] + sp / 2)))
+    return new_box, b, True
+
+
+# =============================================================================
 # CAPA 6: 12 DERIVACIONES (layout fijo)
 # =============================================================================
 

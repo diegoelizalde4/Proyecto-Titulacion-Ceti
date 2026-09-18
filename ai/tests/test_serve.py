@@ -55,6 +55,16 @@ def test_predict_200_contrato(client):
     for a in body["anomalies"]:
         assert {"lead", "label", "z"} <= set(a)
     assert {"mm_per_s", "mm_per_mV", "ok"} <= set(body["calibration"])
+    # El backend guarda estas imagenes junto al estudio (galeria y "como se obtuvo la senal").
+    assert set(body["visuals"]) == {"overlay", "calibration", "waveforms"}
+
+
+def test_predict_sin_imagenes_si_se_piden_desactivadas(client):
+    img = _sample()
+    with open(img, "rb") as f:
+        r = client.post("/predict", files={"image": (img.name, f, "image/jpeg")}, data={"visuals": "false"})
+    assert r.status_code == 200
+    assert "visuals" not in r.json()
 
 
 def test_predict_415_tipo_no_soportado(client):

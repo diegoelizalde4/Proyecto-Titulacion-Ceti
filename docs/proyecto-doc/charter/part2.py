@@ -46,17 +46,19 @@ def _descripcion(doc):
          "de código. La versión nativa en Kotlin, prevista originalmente, se mantiene como "
          "trabajo posterior (véanse las secciones 15 y 17).")
 
-    h2(doc, "6.2 Plataforma web para médicos y flujo de recetas (NOM-024-SSA3-2010)")
+    h2(doc, "6.2 Plataforma web para médicos y flujo de recetas (NOM-024-SSA3-2012)")
     para(doc,
          "Diseñada como una Single Page Application en React, esta interfaz funciona como el "
          "panel de control clínico y administrativo del especialista. A través de ella el "
          "cardiólogo gestiona sus expedientes y visualiza tanto la imagen original del ECG "
          "enviada por el paciente como la predicción generada por el modelo, con las regiones "
          "anómalas resaltadas. El módulo incorpora un motor de prescripción que permite emitir "
-         "recetas médicas electrónicas en apego a la NOM-024-SSA3-2010: el sistema exige una "
-         "firma electrónica simple —una segunda contraseña exclusiva para firmar documentos— y "
-         "obliga al llenado estructurado de la receta mediante catálogos oficiales de "
-         "medicamentos, dosis y vías de administración, evitando el texto libre.")
+         "recetas médicas electrónicas tomando como referencia la NOM-024-SSA3-2012. El sistema "
+         "exige una firma electrónica simple, que es una segunda contraseña exclusiva para "
+         "firmar documentos, y obliga al llenado estructurado de la receta mediante catálogos "
+         "oficiales de medicamentos, dosis y vías de administración, evitando el texto libre. "
+         "La norma pide firma electrónica avanzada del profesional de la salud (numeral "
+         "6.6.2), que el prototipo académico no implementa.")
 
     h2(doc, "6.3 Módulo de inteligencia artificial (pipeline en Python)")
     para(doc,
@@ -120,8 +122,9 @@ def _descripcion(doc):
          "orígenes permitidos, validación estricta de entradas y una verificación de "
          "configuración que impide arrancar en producción con secretos de desarrollo o "
          "credenciales de demostración. Toda transmisión de datos incorpora cifrado simétrico "
-         "con longitudes de llave de al menos 128 bits, conforme a las exigencias normativas "
-         "para registros electrónicos en salud.")
+         "con longitudes de llave de al menos 128 bits. Es una decisión de diseño del proyecto: "
+         "la NOM-024-SSA3-2012 exige mecanismos de cifrado para el intercambio de información, "
+         "pero no fija la longitud de la llave.")
 
 
 def _necesidad(doc):
@@ -145,9 +148,10 @@ def _necesidad(doc):
          "centralizar la emisión y recepción de recetas médicas electrónicas, permitiendo que "
          "el médico las genere desde su portal web y el paciente las consulte de forma segura "
          "en su teléfono. Para que esta transición sea comercial y legalmente viable, el "
-         "sistema debe cumplir estrictamente la NOM-024-SSA3-2010, incorporando requerimientos "
-         "innegociables como la firma electrónica simple, el uso del Cuadro Básico de "
-         "Medicamentos y algoritmos de cifrado avanzado.")
+         "sistema debe cumplir la NOM-024-SSA3-2012, que exige firma electrónica avanzada del "
+         "profesional de la salud, uso de catálogos fundamentales como el Cuadro Básico y "
+         "Catálogo de Medicamentos, y mecanismos de cifrado para el intercambio de "
+         "información.")
     para(doc,
          "Al satisfacer estas necesidades se disminuye el riesgo de abandono clínico por parte "
          "del paciente al ofrecerle mayor claridad en sus indicaciones. En última instancia, "
@@ -193,7 +197,7 @@ def _impacto(doc):
          "La mala caligrafía, las dosis ambiguas o la pérdida de indicaciones en papel son "
          "causas frecuentes de errores médicos y de falta de adherencia al tratamiento. Al "
          "integrar la emisión de recetas electrónicas bajo los lineamientos de la "
-         "NOM-024-SSA3-2010, el sistema obliga al médico a utilizar catálogos oficiales, "
+         "NOM-024-SSA3-2012, el sistema obliga al médico a utilizar catálogos oficiales, "
          "eliminando ambigüedades en nombres de fármacos, vías de administración y dosis, y "
          "protegiendo al paciente de reacciones adversas.")
 
@@ -221,9 +225,10 @@ def _alineacion(doc):
          "ecosistema digital interoperable, proporcionando una aplicación móvil para el "
          "paciente y una plataforma web para el médico. De manera crucial, alinea sus "
          "operaciones con la política nacional de salud al integrar un motor de recetas "
-         "electrónicas en cumplimiento de la NOM-024-SSA3-2010: firma electrónica simple, "
-         "catálogos oficiales para evitar errores de prescripción y cifrado simétrico de al "
-         "menos 128 bits para el intercambio seguro de datos personales.")
+         "electrónicas que toma como referencia la NOM-024-SSA3-2012: catálogos oficiales para "
+         "evitar errores de prescripción, autenticación y autorización por roles, y cifrado para "
+         "el intercambio seguro de datos personales. La firma electrónica avanzada que pide la "
+         "norma queda fuera del prototipo (sección 11.1).")
 
     h2(doc, "9.2 Inteligencia artificial centrada en el humano")
     para(doc,
@@ -334,7 +339,10 @@ def _limites(doc):
         "**Restricciones en la emisión de recetas.** El sistema limita la creación de "
         "prescripciones a un formato estructurado. No se permite la emisión de recetas con "
         "texto libre: el médico está obligado a utilizar catálogos oficiales y a firmar la "
-        "receta mediante firma electrónica simple.",
+        "receta mediante firma electrónica simple. La NOM-024-SSA3-2012 exige firma "
+        "electrónica avanzada del profesional de la salud (numeral 6.6.2); su integración "
+        "queda fuera de esta fase, por lo que las recetas del prototipo no tienen validez "
+        "legal.",
         "**Alcance patológico del modelo.** El clasificador no está entrenado para detectar "
         "anomalías fuera de las cuatro clases contempladas.",
         "**Sin validación clínica formal.** En esta fase no se realiza un estudio clínico con "
@@ -388,7 +396,7 @@ def _objetivos(doc):
          "electrocardiogramas en cuatro categorías clínicas predefinidas, con la finalidad de "
          "optimizar los tiempos de triaje del médico especialista y centralizar el seguimiento "
          "digital del tratamiento del paciente, incluyendo la emisión y recepción de recetas "
-         "médicas electrónicas en apego a la NOM-024-SSA3-2010, garantizando accesibilidad, "
+         "médicas electrónicas tomando como referencia la NOM-024-SSA3-2012, garantizando accesibilidad, "
          "confidencialidad y escalabilidad en la nube.")
 
     h2(doc, "12.2 Objetivos específicos")
@@ -530,9 +538,11 @@ def _requerimientos(doc):
               ["RNF-02", "**Seguridad, cifrado y firma electrónica.** Toda comunicación entre "
                          "clientes y servidor debe realizarse sobre HTTPS. La protección de "
                          "datos personales y la transmisión de recetas debe incorporar cifrado "
-                         "simétrico con llaves de al menos 128 bits. La autenticación médica "
-                         "debe contemplar doble contraseña (identificación y firma "
-                         "electrónica) conforme a la NOM-024-SSA3-2010."],
+                         "simétrico con llaves de al menos 128 bits, como decisión de diseño "
+                         "del proyecto. La autenticación médica debe contemplar doble "
+                         "contraseña (identificación y firma electrónica simple). La "
+                         "NOM-024-SSA3-2012 pide firma electrónica avanzada, que queda fuera "
+                         "del prototipo."],
               ["RNF-03", "**Privacidad de datos.** El sistema debe implementar control de "
                          "acceso basado en roles: un paciente solo puede ver su propia "
                          "información y el médico solo los expedientes vinculados a su perfil."],

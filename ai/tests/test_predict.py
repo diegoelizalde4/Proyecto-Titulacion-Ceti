@@ -54,3 +54,16 @@ def test_predict_cumple_contrato():
         assert {"lead", "label", "z"} <= set(a)
 
     assert result["processing_ms"] > 0
+
+
+def test_predict_devuelve_imagenes_del_procesamiento():
+    import base64
+    from predict import EcgPredictor
+    pred = EcgPredictor(model_path=MODEL)
+    sin = pred.predict(_any_sample())
+    assert "visuals" not in sin  # por defecto no se generan (build_features y validaciones)
+
+    con = pred.predict(_any_sample(), visuals=True)
+    assert set(con["visuals"]) == {"overlay", "calibration", "waveforms"}
+    for b64 in con["visuals"].values():
+        assert base64.b64decode(b64)[:3] == b"\xff\xd8\xff"  # JPEG

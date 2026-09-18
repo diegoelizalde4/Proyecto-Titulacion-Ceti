@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CardioDetect API
-  version: 0.2.0
+  version: 0.4.0
   description: >
     Contrato de la API REST central de CardioDetect (implementada en Node/Express, `web/backend`).
     Orquesta la comunicación entre la app móvil (paciente), la web (médico),
@@ -9,6 +9,12 @@ info:
     **Congelado en Sprint 0** — los cambios se gestionan vía control de cambios del proyecto.
     0.2.0 (2026-09-13): verificación en dos pasos, activación de cuentas y alta de pacientes
     (ver docs/cambios/2026-09-13-verificacion-y-alta-de-pacientes.md).
+    0.2.1 (2026-09-17): correcciones halladas por la prueba de contrato (tests/contratoOpenapi.test.ts):
+    campos obligatorios en las respuestas de /auth/login, que el oneOf no podía distinguir, e
+    image_url como referencia relativa firmada.
+    0.3.0 (2026-09-17): categorías de diagnóstico, medicamento «Otro», médico que receta, imágenes del
+    procesamiento del estudio, notificaciones, estadísticas del panel y administración (rol admin,
+    pacientes compartidos entre médicos).
   contact:
     name: Equipo CardioDetect
 servers:
@@ -23,6 +29,8 @@ tags:
   - name: Validación (HITL)
   - name: Recetas
   - name: Catálogos
+  - name: Administración
+  - name: Mensajes
 
 security:
   - bearerAuth: []
@@ -338,8 +346,10 @@ paths:
               properties:
                 action: { type: string, enum: [authorize, deny, correct] }
                 corrected_class:
-                  $ref: '#/components/schemas/EcgClass'
-                  description: Requerido solo cuando action = correct.
+                  type: string
+                  description: >
+                    Requerido solo cuando action = correct. Clave de una categoría de GET /categories:
+                    una de las 4 clases del modelo o una agregada por los médicos.
                 note: { type: string }
       responses:
         '200':
@@ -428,6 +438,184 @@ paths:
                 items: { $ref: '#/components/schemas/Prescription' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /categories:
+    get:
+      tags: [Validación (HITL)]
+      summary: Categorías de diagnóstico (4 del modelo + agregadas por médicos)
+      responses:
+        '200':
+          description: Catálogo
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/DiagnosisCategory' } }
+    post:
+      tags: [Validación (HITL)]
+      summary: Agrega una categoría compartida por todos los médicos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [label], properties: { label: { type: string, minLength: 3, maxLength: 60 } } }
+      responses:
+        '201':
+          description: Categoría creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagnosisCategory' }
+        '409': { description: Ya existe }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /notifications:
+    get:
+      tags: [Auth]
+      summary: Notificaciones del usuario (estudios subidos y citas pedidas desde la app)
+      responses:
+        '200':
+          description: Últimas 30
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  unread: { type: integer }
+                  data: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+
+  /patients/{id}/messages:
+    get:
+      tags: [Mensajes]
+      summary: Hilo de mensajes del paciente (médico con acceso al expediente)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Hilo completo, con lo que el médico no ha leído
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageThread' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Mensajes]
+      summary: Escribe en el hilo del paciente
+      description: >
+        No es un canal de urgencias ni sustituye a la receta: prescribir exige catálogo,
+        firma y bitácora. El anclaje (study_id o prescription_id) debe ser del mismo paciente.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageInput' }
+      responses:
+        '201':
+          description: Mensaje creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /patients/{id}/messages/read:
+    post:
+      tags: [Mensajes]
+      summary: Marca como leídos los mensajes que escribió el paciente
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Cuántos se marcaron
+          content:
+            application/json:
+              schema: { type: object, properties: { read: { type: integer } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/messages:
+    get:
+      tags: [Mensajes]
+      summary: Hilo del paciente autenticado (app móvil)
+      responses:
+        '200':
+          description: Hilo completo, con lo que el paciente no ha leído
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageThread' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Mensajes]
+      summary: El paciente escribe a su equipo médico
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageInput' }
+      responses:
+        '201':
+          description: Mensaje creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /me/messages/read:
+    post:
+      tags: [Mensajes]
+      summary: Marca como leídos los mensajes del equipo médico
+      responses:
+        '200':
+          description: Cuántos se marcaron
+          content:
+            application/json:
+              schema: { type: object, properties: { read: { type: integer } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /dashboard/stats:
+    get:
+      tags: [Pacientes]
+      summary: Estadísticas del panel del médico (diagnósticos por mes, concordancia IA-médico, cola de riesgo)
+      parameters:
+        - { name: months, in: query, schema: { type: integer, minimum: 3, maximum: 12, default: 6 } }
+      responses:
+        '200': { description: Estadísticas }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/doctors:
+    get:
+      tags: [Administración]
+      summary: Médicos con su número de pacientes y estado (sólo rol admin)
+      responses:
+        '200':
+          description: Lista
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/DoctorSummary' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Administración]
+      summary: Alta de médico (configura su autenticador al entrar por primera vez)
+      responses:
+        '201': { description: Médico creado }
+        '409': { description: Correo ya registrado }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /admin/patients/{id}/doctors:
+    post:
+      tags: [Administración]
+      summary: Comparte el paciente con un médico o lo hace principal (principal = true)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Médicos con acceso }
+
+  /admin/doctors/{id}/transfer:
+    post:
+      tags: [Administración]
+      summary: Pasa todos los pacientes de los que el médico es principal a otro médico
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Número de pacientes transferidos }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -463,6 +651,75 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    DiagnosisCategory:
+      type: object
+      properties:
+        key: { type: string, example: fibrilacion-auricular }
+        label: { type: string, example: Fibrilación auricular }
+        builtin: { type: boolean }
+
+    Notification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [study_uploaded, appointment_requested, message] }
+        title: { type: string }
+        body: { type: string }
+        link: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        read_at: { type: string, format: date-time, nullable: true }
+
+    Message:
+      type: object
+      required: [id, patient_id, sender_id, sender_role, body, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        patient_id: { type: string, format: uuid }
+        sender_id: { type: string, format: uuid }
+        sender_role: { type: string, enum: [doctor, patient] }
+        body: { type: string, maxLength: 2000 }
+        study_id: { type: string, format: uuid, nullable: true }
+        prescription_id: { type: string, format: uuid, nullable: true }
+        created_at: { type: string, format: date-time }
+        read_at: { type: string, format: date-time, nullable: true }
+        sender_name: { type: string }
+        anchor:
+          type: object
+          nullable: true
+          description: Estudio o receta al que se ancló el mensaje, ya resuelto para pintarlo.
+          properties:
+            kind: { type: string, enum: [study, prescription] }
+            id: { type: string, format: uuid }
+            label: { type: string, example: ECG del 14 de septiembre }
+
+    MessageThread:
+      type: object
+      required: [unread, data]
+      properties:
+        unread: { type: integer, description: Mensajes de la otra parte sin leer }
+        data: { type: array, items: { $ref: '#/components/schemas/Message' } }
+
+    MessageInput:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 2000 }
+        study_id: { type: string, format: uuid }
+        prescription_id: { type: string, format: uuid }
+
+    DoctorSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        full_name: { type: string }
+        email: { type: string, format: email }
+        specialty: { type: string, nullable: true }
+        license_number: { type: string, nullable: true }
+        active: { type: boolean }
+        has_authenticator: { type: boolean }
+        principal_patients: { type: integer }
+        shared_patients: { type: integer }
+
     EcgClass:
       type: string
       enum: [MI, HB, PMI, Normal]
@@ -470,6 +727,7 @@ components:
 
     AuthTokens:
       type: object
+      required: [access_token, refresh_token, user]
       properties:
         access_token: { type: string }
         refresh_token: { type: string }
@@ -488,6 +746,7 @@ components:
 
     MfaRequired:
       type: object
+      required: [mfa_required, mfa_token]
       properties:
         mfa_required: { type: boolean, enum: [true] }
         mfa_token: { type: string }
@@ -503,6 +762,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/AuthenticatorSetup'
         - type: object
+          required: [mfa_setup_required, mfa_token, secret]
           properties:
             mfa_setup_required: { type: boolean, enum: [true] }
             mfa_token: { type: string }
@@ -550,7 +810,7 @@ components:
       type: object
       properties:
         id: { type: string, format: uuid }
-        role: { type: string, enum: [patient, doctor] }
+        role: { type: string, enum: [patient, doctor, admin] }
         full_name: { type: string }
         email: { type: string, format: email }
 
@@ -583,7 +843,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         patient_id: { type: string, format: uuid }
-        image_url: { type: string, format: uri }
+        image_url: { type: string, format: uri-reference, description: 'Ruta relativa con token firmado (/api/studies/{id}/image?t=...).' }
         status: { type: string, enum: [procesando, prediagnosticado, validado, no_procesado] }
         created_at: { type: string, format: date-time }
 
@@ -608,6 +868,12 @@ components:
         anomalies:
           type: array
           items: { $ref: '#/components/schemas/Anomaly' }
+        visuals:
+          type: object
+          description: >
+            Imágenes del procesamiento de ESTE estudio (overlay de derivaciones, calibración, señal),
+            como rutas relativas con token firmado (/api/studies/{id}/visuals/{name}?t=...).
+          additionalProperties: { type: string, format: uri-reference }
 
     Anomaly:
       type: object
@@ -628,7 +894,7 @@ components:
         id: { type: string, format: uuid }
         doctor_id: { type: string, format: uuid }
         action: { type: string, enum: [authorize, deny, correct] }
-        final_class: { $ref: '#/components/schemas/EcgClass' }
+        final_class: { type: string, description: 'Clave de categoría (GET /categories).' }
         note: { type: string }
         validated_at: { type: string, format: date-time }
 
@@ -656,7 +922,9 @@ components:
       type: object
       required: [medication_key, dose, frequency, route, duration]
       properties:
-        medication_key: { type: string, example: '0501' }
+        medication_key: { type: string, example: '0501', description: 'OTRO = fuera del cuadro básico; exige medication_name.' }
+        medication_name: { type: string, example: Ivabradina 5 mg, description: 'Nombre libre con OTRO. En las respuestas, nombre resuelto del catálogo.' }
+        presentation: { type: string, nullable: true, readOnly: true }
         dose: { type: string, example: 1 tableta }
         frequency: { type: string, example: Cada 24 horas }
         route: { type: string, example: Oral }
@@ -672,6 +940,7 @@ components:
             status: { type: string, enum: [draft, signed] }
             signed_at: { type: string, format: date-time, nullable: true }
             created_at: { type: string, format: date-time }
+            doctor_name: { type: string, readOnly: true, description: Médico que emitió la receta. }
 
     Paginated:
       type: object

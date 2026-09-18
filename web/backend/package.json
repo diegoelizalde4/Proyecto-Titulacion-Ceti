@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:bdd": "npm run build && cucumber-js",
-    "test:all": "vitest run && npm run test:bdd"
+    "test:all": "vitest run && npm run test:bdd",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@azure/identity": "^4.13.2",
@@ -37,6 +38,9 @@
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
     "@types/supertest": "^6.0.2",
+    "@vitest/coverage-v8": "^2.1.9",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "supertest": "^7.0.0",
     "tsx": "^4.19.1",
     "typescript": "^5.6.2",

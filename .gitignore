@@ -93,3 +93,18 @@ desktop.ini
 
 # ── Material de referencia (no versionar) ──
 /Tabla de puntos..pdf
+
+# Reportes de cobertura
+coverage/
+htmlcov/
+.coverage
+
+# Playwright
+playwright-report/
+test-results/
+
+# Imágenes subidas en local (LocalDiskStorage). En Azure van a Blob Storage.
+web/backend/data/
+
+# PDFs generados a partir de los .docx del proyecto (regenerables con Word)
+docs/proyecto-doc/*.pdf

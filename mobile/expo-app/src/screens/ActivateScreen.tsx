@@ -2,6 +2,7 @@
 // contraseña nueva y autenticador. Al terminar, el teléfono queda de confianza.
 import { useState } from "react";
 import { View, Text, TextInput } from "react-native";
+import { PasswordInput } from "../components/PasswordInput";
 import { colors } from "../theme";
 import { api } from "../api";
 import { deviceName } from "../deviceTrust";
@@ -101,11 +102,11 @@ export function ActivateAccount({ initialEmail, onDone, onCancel }:
             Crea la contraseña con la que entrarás a CardioDetect. Usa al menos 8 caracteres, con letras y números.</Text>
           <ErrorBox text={error} />
           <Text style={styles.label}>Contraseña nueva</Text>
-          <TextInput testID="new-password" value={password} onChangeText={setPassword} secureTextEntry
-            autoComplete="password-new" style={styles.input} placeholder="••••••••" />
+          <PasswordInput testID="new-password" value={password} onChangeText={setPassword}
+            autoComplete="password-new" placeholder="••••••••" />
           <Text style={styles.label}>Repite la contraseña</Text>
-          <TextInput testID="confirm-password" value={confirm} onChangeText={setConfirm} secureTextEntry
-            autoComplete="password-new" style={styles.input} placeholder="••••••••"
+          <PasswordInput testID="confirm-password" value={confirm} onChangeText={setConfirm}
+            autoComplete="password-new" placeholder="••••••••"
             returnKeyType="next" onSubmitEditing={checkPassword} />
           <PrimaryButton testID="password-next" label="Continuar" onPress={checkPassword} disabled={!password || !confirm} />
           <LinkButton label="Atrás" onPress={() => go("code")} />

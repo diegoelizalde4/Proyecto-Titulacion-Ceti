@@ -20,6 +20,7 @@ const SEGURO = {
   SPECIAL_USER_PASSWORD: "otra-contrasena-larga",
   SPECIAL_USER_SIGNATURE: "otra-firma-larga",
   PATIENT_USER_PASSWORD: "otra-de-paciente",
+  ADMIN_PASSWORD: "otra-de-administracion",
 };
 
 const ORIGINAL = { ...process.env };
@@ -57,10 +58,11 @@ describe("Comprobación de configuración (P0-5)", () => {
       SPECIAL_USER_PASSWORD: "CardioDetect2026!",
       SPECIAL_USER_SIGNATURE: "Firma2026!",
       PATIENT_USER_PASSWORD: "Paciente2026!",
+      ADMIN_PASSWORD: "Admin2026!",
     });
     const vars = findConfigIssues().map((i) => i.variable);
     expect(vars).toEqual(expect.arrayContaining([
-      "SPECIAL_USER_PASSWORD", "SPECIAL_USER_SIGNATURE", "PATIENT_USER_PASSWORD",
+      "SPECIAL_USER_PASSWORD", "SPECIAL_USER_SIGNATURE", "PATIENT_USER_PASSWORD", "ADMIN_PASSWORD",
     ]));
   });
 

@@ -40,7 +40,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-MODEL_VERSION = "1.0.0"
+MODEL_VERSION = "1.1.0"  # 1.1.0 (2026-09-17): filas por trazos (capa 3b) y features del pipeline actual
 CLASSES = ["HB", "MI", "Normal", "PMI"]
 RANDOM_STATE = 42
 

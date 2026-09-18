@@ -1,4 +1,4 @@
-import { api, setToken, ApiError, API_BASE, postForm } from "./api";
+import { api, setToken, setTokenRenewer, ApiError, API_BASE, postForm } from "./api";
 
 /** XMLHttpRequest falso: guarda lo enviado y responde con `reply`. */
 function fakeXhr(reply: { status: number; body?: unknown; fail?: boolean }) {
@@ -105,5 +105,60 @@ describe("Cliente de API (TDD)", () => {
     await api.studies();
     const headers = fetchMock.mock.calls[0][1].headers;
     expect(headers.Authorization).toBe("Bearer mi-token");
+  });
+});
+
+// El access_token dura 15 minutos. Sin renovación, una app abierta más tiempo
+// empieza a responder 401 y parece rota; con ella, el paciente no se entera.
+describe("Renovación del token caducado", () => {
+  afterEach(() => { (global as any).fetch = undefined; setToken(null); setTokenRenewer(null); });
+
+  /** fetch que responde 401 la primera vez y 200 después. */
+  function fetchQueCaduca(ok: unknown) {
+    let primera = true;
+    return jest.fn().mockImplementation(async () => {
+      if (primera) { primera = false; return { ok: false, status: 401, json: async () => ({ message: "Token inválido." }) }; }
+      return { ok: true, status: 200, json: async () => ok };
+    });
+  }
+
+  it("renueva y repite la llamada, con el token nuevo", async () => {
+    const fetchMock = fetchQueCaduca([{ id: "s1" }]);
+    (global as any).fetch = fetchMock;
+    setToken("viejo");
+    setTokenRenewer(async () => { setToken("nuevo"); return "nuevo"; });
+
+    await expect(api.studies()).resolves.toEqual([{ id: "s1" }]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer viejo");
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe("Bearer nuevo");
+  });
+
+  it("si la renovación falla, el 401 llega a la app y se pedirá la contraseña", async () => {
+    const fetchMock = fetchQueCaduca([]);
+    (global as any).fetch = fetchMock;
+    setTokenRenewer(async () => null);
+
+    await expect(api.studies()).rejects.toMatchObject({ status: 401 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("no renueva en /auth: ahí un 401 es una credencial incorrecta", async () => {
+    const fetchMock = fetchQueCaduca({});
+    (global as any).fetch = fetchMock;
+    const renovar = jest.fn(async () => "nuevo");
+    setTokenRenewer(renovar);
+
+    await expect(api.login("x@y.z", "mala")).rejects.toMatchObject({ status: 401 });
+    expect(renovar).not.toHaveBeenCalled();
+  });
+
+  it("no entra en bucle: renueva una sola vez por llamada", async () => {
+    const fetchMock = jest.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
+    (global as any).fetch = fetchMock;
+    setTokenRenewer(async () => "nuevo");
+
+    await expect(api.studies()).rejects.toMatchObject({ status: 401 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

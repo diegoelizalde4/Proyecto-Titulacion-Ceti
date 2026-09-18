@@ -11,7 +11,7 @@ export interface IaError {
   message: string;
 }
 export type IaResult =
-  | { ok: true; prediction: Prediction }
+  | { ok: true; prediction: Prediction; visuals?: Record<string, string> }
   | IaError;
 
 export async function predictEcg(
@@ -50,6 +50,7 @@ export async function predictEcg(
       signals: b.signals ?? {},
       quality: b.quality,
     },
+    visuals: b.visuals ?? {},
   };
 }
 

@@ -3,7 +3,8 @@ import { api } from "../../api";
 import { fmtDateTime } from "../../format";
 
 const ROUTES = ["Oral", "Sublingual", "Intramuscular", "Intravenosa", "Subcutánea", "Tópica", "Inhalada"];
-const emptyItem = () => ({ medication_key: "", dose: "", frequency: "", route: "Oral", duration: "" });
+const OTHER = "OTRO";
+const emptyItem = () => ({ medication_key: "", medication_name: "", dose: "", frequency: "", route: "Oral", duration: "" });
 
 export function Prescriptions({ patient, studyId }: { patient: any; studyId: string | null }) {
   const [list, setList] = useState<any[]>([]);
@@ -27,13 +28,16 @@ export function Prescriptions({ patient, studyId }: { patient: any; studyId: str
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [patient.id]);
 
-  const medName = (key: string) => {
-    const m = meds.find((x) => x.key === key);
-    return m ? `${m.name} · ${m.presentation}` : key;
+  const medName = (it: any) => {
+    if (it.medication_key === OTHER) return `${it.medication_name} (fuera del cuadro básico)`;
+    const m = meds.find((x) => x.key === it.medication_key);
+    return m ? `${m.name} · ${m.presentation}` : (it.medication_name ?? it.medication_key);
   };
+  const catalog = meds.filter((m) => m.key !== OTHER);
   const updateItem = (i: number, patch: Record<string, string>) =>
     setItems(items.map((it, j) => (j === i ? { ...it, ...patch } : it)));
-  const complete = items.every((it) => it.medication_key && it.dose.trim() && it.frequency.trim() && it.duration.trim());
+  const complete = items.every((it) => it.medication_key && it.dose.trim() && it.frequency.trim() && it.duration.trim()
+    && (it.medication_key !== OTHER || it.medication_name.trim().length >= 2));
 
   function resetForm() {
     setItems([emptyItem()]); setGeneral(""); setDiet(""); setLinkedStudy(""); setCreating(false);
@@ -48,7 +52,8 @@ export function Prescriptions({ patient, studyId }: { patient: any; studyId: str
         study_id: linkedStudy || null,
         general_instructions: general.trim() || undefined,
         diet_recommendations: diet.trim() || undefined,
-        items,
+        items: items.map(({ medication_name, ...it }) =>
+          it.medication_key === OTHER ? { ...it, medication_name: medication_name.trim() } : it),
       });
       resetForm();
       await load();
@@ -87,11 +92,19 @@ export function Prescriptions({ patient, studyId }: { patient: any; studyId: str
           <form onSubmit={save} style={{ marginTop: 16 }}>
             {items.map((it, i) => (
               <div key={i} style={{ display: "grid", gridTemplateColumns: "2.2fr 1fr 1.2fr 1fr 1fr auto", gap: 8, marginBottom: 8 }}>
-                <select className="input" value={it.medication_key} aria-label="Medicamento"
-                  onChange={(e) => updateItem(i, { medication_key: e.target.value })}>
-                  <option value="">Medicamento del cuadro básico…</option>
-                  {meds.map((m) => <option key={m.key} value={m.key}>{m.name} · {m.presentation}</option>)}
-                </select>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <select className="input" value={it.medication_key} aria-label="Medicamento"
+                    onChange={(e) => updateItem(i, { medication_key: e.target.value })}>
+                    <option value="">Medicamento del cuadro básico…</option>
+                    {catalog.map((m) => <option key={m.key} value={m.key}>{m.name} · {m.presentation}</option>)}
+                    <option value={OTHER}>Otro (escribir nombre)…</option>
+                  </select>
+                  {it.medication_key === OTHER && (
+                    <input className="input" autoFocus aria-label="Nombre del medicamento" maxLength={120}
+                      placeholder="Nombre, concentración y presentación" value={it.medication_name}
+                      onChange={(e) => updateItem(i, { medication_name: e.target.value })} />
+                  )}
+                </div>
                 <input className="input" placeholder="Dosis" value={it.dose} onChange={(e) => updateItem(i, { dose: e.target.value })} />
                 <input className="input" placeholder="Frecuencia" value={it.frequency} onChange={(e) => updateItem(i, { frequency: e.target.value })} />
                 <select className="input" value={it.route} aria-label="Vía" onChange={(e) => updateItem(i, { route: e.target.value })}>
@@ -105,6 +118,11 @@ export function Prescriptions({ patient, studyId }: { patient: any; studyId: str
             <button type="button" className="btn btn-ghost" onClick={() => setItems([...items, emptyItem()])}>
               + Agregar medicamento
             </button>
+            {items.some((it) => it.medication_key === OTHER) && (
+              <p className="muted small" style={{ margin: "8px 0 0" }}>
+                La NOM-024 pide usar el catálogo oficial cuando el fármaco existe en él. Usa «Otro» sólo para lo que no está en el cuadro básico.
+              </p>
+            )}
 
             <div className="form-grid" style={{ marginTop: 14 }}>
               <div>
@@ -138,7 +156,10 @@ export function Prescriptions({ patient, studyId }: { patient: any; studyId: str
         {list.length === 0 ? <p className="muted">Este paciente no tiene recetas.</p> : list.map((rx) => (
           <div key={rx.id} className="list-row">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-              <b>Receta del {fmtDateTime(rx.created_at)}</b>
+              <div>
+                <b>Receta del {fmtDateTime(rx.created_at)}</b>
+                {rx.doctor_name && <div className="muted small">Recetó: {rx.doctor_name}</div>}
+              </div>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 {rx.status === "signed"
                   ? <span className="chip chip-green">Firmada {rx.signed_at ? `· ${fmtDateTime(rx.signed_at)}` : ""}</span>
@@ -150,7 +171,7 @@ export function Prescriptions({ patient, studyId }: { patient: any; studyId: str
             </div>
             <ul style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 14 }}>
               {rx.items.map((it: any, i: number) => (
-                <li key={i}><b>{medName(it.medication_key)}</b> — {it.dose}, {it.frequency}, vía {it.route.toLowerCase()}, durante {it.duration}</li>
+                <li key={i}><b>{medName(it)}</b> — {it.dose}, {it.frequency}, vía {it.route.toLowerCase()}, durante {it.duration}</li>
               ))}
             </ul>
             {rx.general_instructions && <div className="small" style={{ marginTop: 6 }}><b>Indicaciones:</b> {rx.general_instructions}</div>}

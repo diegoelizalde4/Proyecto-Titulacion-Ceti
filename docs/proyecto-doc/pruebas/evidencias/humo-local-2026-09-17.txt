@@ -1,0 +1,15 @@
+﻿
+ID    Comprobacion                     Resultado Detalle                              
+--    ------------                     --------- -------                              
+HU-01 Web publicada                    OK        HTTP 200, 67 ms                      
+HU-02 Backend /health con IA conectada OK        HTTP 200, ia_connected=True, 23 ms   
+HU-03 Login con contraseña incorrecta  OK        HTTP 401                             
+HU-04 Contraseña sola no abre sesión   OK        HTTP 200, segundo paso requerido=True
+HU-05 Pacientes sin token              OK        HTTP 401                             
+HU-06 Catálogo sin token               OK        HTTP 401                             
+HU-07 HTTPS y sin X-Powered-By         FALLA     X-Powered-By=Express                 
+HU-08 Revisiones de Container Apps     OK        omitida (sin -RevisarAzure)          
+
+
+
+Comprobaciones: 8 · fallas: 1

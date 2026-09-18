@@ -1,6 +1,8 @@
 // Tipos del dominio, alineados con docs/api/openapi.yaml
 export type EcgClass = "MI" | "HB" | "PMI" | "Normal";
-export type Role = "patient" | "doctor";
+export type Role = "patient" | "doctor" | "admin";
+/** Clase de diagnóstico final: una de las 4 del modelo o una del catálogo de categorías. */
+export type DiagnosisClass = string;
 
 export interface User {
   id: string;
@@ -20,6 +22,8 @@ export interface UserAuth extends User {
   /** Código de activación (hash) de una cuenta dada de alta por el médico. */
   activationCodeHash: string | null;
   activationExpiresAt: string | null;
+  /** false = cuenta desactivada por el administrador (no puede iniciar sesión). */
+  active?: boolean;
 }
 
 /** Estado de la cuenta de la app móvil de un paciente, visto por el médico. */
@@ -74,7 +78,7 @@ export interface Patient {
   weight_kg: number | null;
   height_cm: number | null;
   last_study_at: string | null;
-  last_result?: EcgClass;
+  last_result?: DiagnosisClass;
   /** Antecedentes personales patológicos. */
   background: string[];
   /** Antecedentes heredofamiliares. */
@@ -109,13 +113,15 @@ export interface Prediction {
   anomalies: Anomaly[];
   signals?: Record<string, LeadSignal>;
   quality?: { is_ecg: boolean; score: number; reasons: string[]; [k: string]: unknown };
+  /** Imágenes del procesamiento de ESTE estudio: nombre -> clave en el almacén. */
+  visuals?: Record<string, string>;
 }
 
 export interface Validation {
   id: string;
   doctor_id: string;
   action: "authorize" | "deny" | "correct";
-  final_class: EcgClass;
+  final_class: DiagnosisClass;
   note?: string;
   validated_at: string;
 }
@@ -141,8 +147,13 @@ export interface Medication {
   presentation: string;
 }
 
+/** Clave del catálogo para un medicamento fuera del cuadro básico (se escribe su nombre). */
+export const OTHER_MEDICATION_KEY = "OTRO";
+
 export interface PrescriptionItem {
   medication_key: string;
+  /** Nombre libre cuando medication_key = OTRO; en la respuesta, nombre resuelto del catálogo. */
+  medication_name?: string;
   dose: string;
   frequency: string;
   route: string;
@@ -160,6 +171,8 @@ export interface Prescription {
   status: "draft" | "signed";
   signed_at: string | null;
   created_at: string;
+  /** Nombre del médico que la emitió (sólo en respuestas). */
+  doctor_name?: string;
 }
 
 /** Nota clínica del expediente. Autor, fecha y hora las fija el servidor. */
@@ -220,4 +233,69 @@ export interface AuditEntry {
   action: string;
   entity: string;
   at: string;
+}
+
+/** Categoría de diagnóstico. Las 4 del modelo son fijas; el resto las agregan los médicos. */
+export interface DiagnosisCategory {
+  key: string;
+  label: string;
+  builtin: boolean;
+  created_at?: string;
+}
+
+/** Médico con acceso a un paciente. El principal recibe las citas y las notificaciones. */
+export interface PatientDoctor {
+  doctor_id: string;
+  full_name: string;
+  is_principal: boolean;
+}
+
+/** Resumen de un médico para el panel de administración. */
+export interface DoctorSummary {
+  id: string;
+  full_name: string;
+  email: string;
+  specialty: string | null;
+  license_number: string | null;
+  phone: string | null;
+  active: boolean;
+  has_authenticator: boolean;
+  principal_patients: number;
+  shared_patients: number;
+}
+
+export type NotificationType = "study_uploaded" | "appointment_requested" | "message";
+
+// ---------------------------------------------------------------------------
+// Mensajes entre el paciente y su equipo médico.
+//
+// Un solo hilo por paciente: escriben él y cualquier médico con acceso a su
+// expediente (principal o compartido), y cada mensaje lleva el nombre de quien
+// lo escribió. Se puede anclar a un estudio o a una receta, que es de lo que en
+// la práctica se pregunta («¿qué significa lo que salió en mi ECG?»).
+//
+// No se editan ni se borran: lo que el médico indica por escrito forma parte de
+// la comunicación clínica y debe poder reconstruirse tal cual se dijo.
+// ---------------------------------------------------------------------------
+export interface Message {
+  id: string;
+  patient_id: string;
+  sender_id: string;
+  sender_role: "doctor" | "patient";
+  body: string;
+  study_id: string | null;
+  prescription_id: string | null;
+  created_at: string;
+  read_at: string | null;
+}
+
+export interface AppNotification {
+  id: string;
+  user_id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  link: string | null;
+  created_at: string;
+  read_at: string | null;
 }

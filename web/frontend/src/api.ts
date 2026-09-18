@@ -79,4 +79,35 @@ export const api = {
   appointments: (from: string, to: string) => req<any[]>("GET", `/appointments?from=${from}&to=${to}`),
   createAppointment: (body: any) => req<any>("POST", "/appointments", body),
   cancelAppointment: (id: string) => req<any>("POST", `/appointments/${id}/cancel`),
+
+  // Categorías de diagnóstico, notificaciones y estadísticas
+  categories: () => req<any[]>("GET", "/categories"),
+  createCategory: (label: string) => req<any>("POST", "/categories", { label }),
+  notifications: () => req<{ unread: number; data: any[] }>("GET", "/notifications"),
+  readNotification: (id: string) => req<any>("POST", `/notifications/${id}/read`),
+  readAllNotifications: () => req<any>("POST", "/notifications/read-all"),
+  dashboardStats: (months = 6) => req<any>("GET", `/dashboard/stats?months=${months}`),
+
+  // Mensajes con el paciente (un hilo por expediente)
+  messages: (patientId: string) => req<{ unread: number; data: any[] }>("GET", `/patients/${patientId}/messages`),
+  sendMessage: (patientId: string, body: { body: string; study_id?: string; prescription_id?: string }) =>
+    req<any>("POST", `/patients/${patientId}/messages`, body),
+  readMessages: (patientId: string) => req<{ read: number }>("POST", `/patients/${patientId}/messages/read`),
+
+  // Administración
+  admin: {
+    doctors: () => req<any[]>("GET", "/admin/doctors"),
+    createDoctor: (body: any) => req<any>("POST", "/admin/doctors", body),
+    updateDoctor: (id: string, body: any) => req<any>("PUT", `/admin/doctors/${id}`, body),
+    setPasswords: (id: string, body: any) => req<any>("POST", `/admin/doctors/${id}/password`, body),
+    resetAuthenticator: (id: string) => req<any>("POST", `/admin/doctors/${id}/reset-authenticator`),
+    transfer: (id: string, to_doctor_id: string, keep_access: boolean) =>
+      req<any>("POST", `/admin/doctors/${id}/transfer`, { to_doctor_id, keep_access }),
+    patients: () => req<any[]>("GET", "/admin/patients"),
+    addDoctor: (patientId: string, doctor_id: string, principal = false) =>
+      req<any[]>("POST", `/admin/patients/${patientId}/doctors`, { doctor_id, principal }),
+    removeDoctor: (patientId: string, doctorId: string) =>
+      req<any[]>("DELETE", `/admin/patients/${patientId}/doctors/${doctorId}`),
+    audit: (limit = 50) => req<any[]>("GET", `/admin/audit?limit=${limit}`),
+  },
 };

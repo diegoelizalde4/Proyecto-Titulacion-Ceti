@@ -34,7 +34,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from ecg_layered_analyzer import (
     BLACK_THRESHOLD, LEAD_LAYOUT, ALL_LEADS_BASE, SECTION_COLORS,
-    cap1_load_image, cap2_detect_grid_box, cap3_detect_baselines,
+    cap1_load_image, cap2_detect_grid_box, cap3_detect_baselines, refine_rows_with_traces,
     cap4_compute_row_dividers, cap5_compute_row_bounds,
     cap7_detect_column_dividers, cap8_detect_extra_lead, make_extra_label,
 )
@@ -77,6 +77,10 @@ def process_one(image_path, output_dir, n_samples=N_SAMPLES_DEFAULT,
     # === Capa 2-7: deteccion del cuadriculado y derivaciones ===
     grid_box = cap2_detect_grid_box(rgb, gray, black_thresh)
     baselines = cap3_detect_baselines(gray, grid_box, black_thresh, expected=4)
+    # Fotos de pantalla o impresiones sin rejilla rosa: ubicar las filas por los trazos.
+    grid_box, baselines, rows_refined = refine_rows_with_traces(gray, grid_box, baselines, 4, black_thresh)
+    if verbose and rows_refined:
+        print(f"[3b] Filas corregidas por trazos: baselines={baselines}")
     row_dividers = cap4_compute_row_dividers(baselines, grid_box)
     h_bounds = cap5_compute_row_bounds(grid_box, row_dividers)
     v_bounds = cap7_detect_column_dividers(gray, grid_box, h_bounds, black_thresh)

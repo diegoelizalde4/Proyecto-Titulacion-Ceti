@@ -495,10 +495,10 @@ def _solicitudes(doc):
             "E2", "Mayor", "Asesores académicos", "**Propuesta**"],
            ["SC-12", "Contrastar los hallazgos clínicos con un cardiólogo en ejercicio, en "
                      "particular las respuestas C1 y C3.",
-            "§21.5", "Menor", "Project Manager", "**Propuesta**"],
+            "Sección 21.5", "Menor", "Project Manager", "**Propuesta**"],
            ["SC-13", "Entrevistar a un responsable de decisión institucional (jefatura, "
                      "dirección médica o compras) sobre adopción, requisitos y presupuesto.",
-            "§21.5, bloque E", "Menor", "Project Manager", "**Propuesta**"]],
+            "Sección 21.5, bloque E", "Menor", "Project Manager", "**Propuesta**"]],
           widths=[1.2, 5.6, 1.5, 1.4, 3.2, 3.0], size=8.5)
     caption(doc, "Tabla 37. Solicitudes de cambio derivadas de la entrevista.")
 
@@ -506,23 +506,23 @@ def _solicitudes(doc):
     table(doc,
           ["Hallazgo", "Sección afectada", "Consecuencia"],
           [["Alcance de cuatro clases insuficiente (C1, G2)",
-            "§10.1, §11.1, §18.2",
+            "Secciones 10.1, 11.1, 18.2",
             "La limitación ya está documentada; la entrevista la eleva de restricción asumida a "
             "objeción clínica expresa."],
            ["Uso como verificación y no como triaje (D2)",
-            "§5.3, §7, §13.1.2",
+            "Secciones 5.3, 7, 13.1.2",
             "La propuesta de valor debe admitir ambos puntos de uso; afecta al diseño de la "
             "pantalla de estudio."],
            ["Señal de precio por debajo del costo (E3)",
-            "§4.15, §7",
+            "Secciones 4.15, 7",
             "Evidencia débil por el perfil del informante. El hallazgo utilizable es que el "
             "modelo económico no se ha contrastado con quien decide presupuestos."],
            ["Certificación sanitaria exigida (E2)",
-            "§11.1",
+            "Sección 11.1",
             "Coincide con la barrera regulatoria que el documento ya asume; conviene documentar "
             "la ruta de certificación."],
            ["Latencia, validación registrada y receta electrónica respaldadas (D3, D6, E4)",
-            "§13.2 (RNF-05), §13.1.2 (RF-W04, RF-W05)",
+            "Sección 13.2 (RNF-05), sección 13.1.2 (RF-W04, RF-W05)",
             "Los requerimientos correspondientes quedan confirmados por evidencia de campo."]],
           widths=[4.6, 3.3, 8.0], size=8.5)
     caption(doc, "Tabla 38. Trazabilidad de los hallazgos de la entrevista hacia el documento.")

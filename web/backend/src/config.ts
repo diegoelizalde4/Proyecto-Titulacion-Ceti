@@ -37,6 +37,12 @@ export const config = {
     signaturePassword: process.env.SPECIAL_USER_SIGNATURE ?? "Firma2026!",
     fullName: process.env.SPECIAL_USER_NAME ?? "Dr. Diego Elizalde",
   },
+  // Administrador: da de alta médicos y reparte pacientes. Accede con segundo factor.
+  adminUser: {
+    email: process.env.ADMIN_EMAIL ?? "admin@cardiodetect.local",
+    password: process.env.ADMIN_PASSWORD ?? "Admin2026!",
+    fullName: process.env.ADMIN_NAME ?? "Administración CardioDetect",
+  },
   // Usuario paciente (para la app móvil). Vinculado a un expediente sembrado.
   patientUser: {
     email: process.env.PATIENT_USER_EMAIL ?? "paciente@cardiodetect.local",

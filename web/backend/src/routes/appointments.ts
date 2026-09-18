@@ -12,6 +12,7 @@ import {
   addDays, availableSlots, dayRange, isValidDate, localDate, validateBlocks, weekday, zonedTimeToUtc,
 } from "../services/schedule.js";
 import type { Appointment, Patient } from "../types.js";
+import { notify } from "../services/notify.js";
 
 export const appointmentsRouter = Router();
 
@@ -81,7 +82,7 @@ appointmentsRouter.post("/appointments", requireAuth, requireDoctor, async (req,
   const data = parsed.data;
 
   const patient = await store.findPatient(data.patient_id);
-  if (!patient || patient.doctor_id !== req.user!.id)
+  if (!patient || !(await store.canAccessPatient(patient.id, req.user!.id)))
     return res.status(422).json({ message: "patient_id inválido o sin acceso." });
 
   const schedule = await store.scheduleOf(req.user!.id);
@@ -206,6 +207,8 @@ appointmentsRouter.post("/me/appointments", requireAuth, async (req, res) => {
     return res.status(409).json({ message: "Ese horario acaba de ocuparse. Elige otro." });
 
   await store.log(req.user!.email, "appointment_requested", `appointment:${appointment.id}`);
+  await notify([p.doctor_id], "appointment_requested", "Nueva cita",
+    `${p.full_name} agendó una cita para el ${date} a las ${slot.label}.`, "/calendario");
   const doctor = await store.findUserById(p.doctor_id);
   res.status(201).json({
     ...appointment,

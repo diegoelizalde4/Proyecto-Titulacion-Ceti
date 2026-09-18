@@ -119,6 +119,10 @@ def _estado(doc):
                "(n = 30), y **entrevista estructurada** a un médico en formación en cardiología",
                "Sustentar los requerimientos y la pertinencia clínica con evidencia de campo. "
                "Los resultados generaron trece solicitudes de cambio (secciones 20 y 21)."],
+              ["Norma de referencia", "NOM-024-SSA3-2010", "**NOM-024-SSA3-2012**",
+               "La NOM-024-SSA3-2010 quedó sin efectos al entrar en vigor la de 2012 (DOF, "
+               "30/11/2012). La norma vigente pide firma electrónica avanzada y no fija longitud "
+               "de llave de cifrado; la firma simple se declara como limitación (sección 11.1)."],
           ],
           widths=[2.6, 4.0, 4.4, 4.9], size=8.5)
     caption(doc, "Tabla 11. Cambios registrados respecto a la versión inicial del documento.")
@@ -273,7 +277,7 @@ def _riesgos(doc):
               ["R-03", "Costo de la nube superior al presupuesto", "Baja", "Medio",
                "Contenedores con escalado a cero; monitoreo diario del gasto; plan de "
                "migración a una instancia única si se requiere reducción agresiva."],
-              ["R-04", "Cambio en la NOM-024-SSA3-2010 durante el desarrollo", "Baja", "Alto",
+              ["R-04", "Cambio en la NOM-024-SSA3-2012 durante el desarrollo", "Baja", "Alto",
                "Modularización del motor de prescripción para que los cambios normativos "
                "requieran ajustes localizados; seguimiento de publicaciones oficiales."],
               ["R-05", "Incompatibilidad de imágenes reales de teléfono con el pipeline",
@@ -295,7 +299,7 @@ def _riesgos(doc):
               ["R-09", "Resistencia del médico a usar la herramienta", "Media", "Alto",
                "**Confirmado empíricamente:** el 19.2 % del personal médico encuestado no "
                "confiaría en un prediagnóstico automatizado y el 28 % no validaría su "
-               "sugerencia (§20.5.2). Mitigación: diseño centrado en el especialista, énfasis "
+               "sugerencia (sección 20.5.2). Mitigación: diseño centrado en el especialista, énfasis "
                "explícito en pantalla en que la IA es apoyo y no reemplazo, explicabilidad "
                "mediante el resaltado de anomalías (valorado por el 69.2 %) y capacitación de "
                "menos de 30 minutos."],
@@ -340,7 +344,7 @@ def _organizacion(doc):
                "Diseño e implementación de la API REST, modelado y versionado del esquema "
                "PostgreSQL, integración con el microservicio de IA. Autenticación, control de "
                "acceso por roles, cifrado y gestión de secretos. Despliegue del backend y "
-               "cumplimiento de la NOM-024-SSA3-2010 a nivel servidor."],
+               "cumplimiento de la NOM-024-SSA3-2012 a nivel servidor."],
               ["Roman Armando Cruz Melendrez",
                "Frontend web y móvil",
                "Diseño e implementación de la aplicación móvil del paciente y de la plataforma "
@@ -458,7 +462,7 @@ def _organizacion(doc):
         "cambios.",
         "**Registros de decisiones de arquitectura.** Toda decisión técnica significativa se "
         "documenta en formato ADR, incluidas las que revierten decisiones previas.",
-        "**Registro de cambios normativos.** Si la NOM-024-SSA3-2010 se actualiza durante el "
+        "**Registro de cambios normativos.** Si la NOM-024-SSA3-2012 se actualiza durante el "
         "proyecto, se registra el cambio y su impacto en un documento dedicado.",
         "**Historial de versiones de este documento.** Se mantiene en la tabla siguiente.",
     ])
@@ -475,24 +479,31 @@ def _organizacion(doc):
                "resultados de encuestas y entrevista al especialista.",
                "Diego Alejandro Elizalde Ortiz"],
               ["2.1", "07/09/2026",
-               "Incorporación de los resultados de las dos encuestas aplicadas (§20): "
+               "Incorporación de los resultados de las dos encuestas aplicadas (sección 20): "
                "frecuencias por reactivo, análisis del reactivo abierto sobre garantías de "
                "seguridad, limitaciones de los instrumentos y seis solicitudes de cambio "
                "derivadas. Actualización de R-09 con evidencia empírica y del OKR O6.",
                "Diego Alejandro Elizalde Ortiz"],
               ["2.2", "08/09/2026",
-               "Rediseño del instrumento de la entrevista al cardiólogo (§21): se sustituye el "
+               "Rediseño del instrumento de la entrevista al cardiólogo (sección 21): se sustituye el "
                "guion semiestructurado abierto por un cuestionario estructurado de 36 reactivos "
                "—33 cerrados y 3 abiertos— en siete bloques, con reactivos sobre el estado de la "
                "inteligencia artificial en la disciplina, la viabilidad del proyecto, la "
                "adopción institucional y las proyecciones a cinco años.",
                "Diego Alejandro Elizalde Ortiz"],
               ["2.3", "09/09/2026",
-               "Incorporación de las respuestas de la entrevista (§21), con la síntesis por "
+               "Incorporación de las respuestas de la entrevista (sección 21), con la síntesis por "
                "bloque, los hallazgos, las tensiones detectadas y siete solicitudes de cambio "
                "nuevas (SC-07 a SC-13). Se precisa el perfil del informante —médico que cursa la "
                "especialidad en cardiología y realiza el internado— y se acota, en consecuencia, "
                "el peso atribuible a cada bloque del cuestionario.",
+               "Diego Alejandro Elizalde Ortiz"],
+              ["2.4", "13/09/2026",
+               "Actualización de la norma de referencia a la NOM-024-SSA3-2012 (DOF, "
+               "30/11/2012), que dejó sin efectos a la NOM-024-SSA3-2010. Se corrigen las "
+               "afirmaciones de cumplimiento: la norma vigente exige firma electrónica avanzada y "
+               "no fija longitud de llave, por lo que la firma simple se declara como limitación "
+               "(sección 11.1) y el cifrado de 128 bits como decisión de diseño (RNF-02).",
                "Diego Alejandro Elizalde Ortiz"],
           ],
           widths=[1.6, 2.2, 8.6, 3.5], size=9)

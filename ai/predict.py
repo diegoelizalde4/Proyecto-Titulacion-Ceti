@@ -31,6 +31,8 @@ USO COMO MODULO (lo importa serve.py):
 from __future__ import annotations
 
 import argparse
+import base64
+import io
 import json
 import sys
 import tempfile
@@ -65,6 +67,29 @@ def _signals_to_long_df(signals_physical: dict) -> pd.DataFrame:
                          "t_seg": p["t_seg"],
                          "voltage_mV": p["voltage_mV"]})
     return pd.DataFrame(rows)
+
+
+# Imagenes que genera process_one y nombre con que viajan en la respuesta.
+VISUALS = {"overlay": "overlay", "calibration": "calibration", "waveforms": "waveforms"}
+VISUAL_MAX_WIDTH = 1600
+
+
+def _encode_visuals(paths: dict) -> dict:
+    """Lee las imagenes del procesamiento, las reduce y las devuelve en JPEG base64."""
+    from PIL import Image
+    out = {}
+    for key, name in VISUALS.items():
+        p = paths.get(key)
+        if not p or not Path(p).exists():
+            continue
+        with Image.open(p) as im:
+            im = im.convert("RGB")
+            if im.width > VISUAL_MAX_WIDTH:
+                im = im.resize((VISUAL_MAX_WIDTH, round(im.height * VISUAL_MAX_WIDTH / im.width)))
+            buf = io.BytesIO()
+            im.save(buf, format="JPEG", quality=82, optimize=True)
+        out[name] = base64.b64encode(buf.getvalue()).decode("ascii")
+    return out
 
 
 class EcgPredictor:
@@ -128,11 +153,13 @@ class EcgPredictor:
         return out
 
     # -- prediccion ---------------------------------------------------------
-    def predict(self, image_path, z_thresh: float = 3.0) -> dict:
+    def predict(self, image_path, z_thresh: float = 3.0, visuals: bool = False) -> dict:
+        """visuals=True agrega las imagenes del procesamiento de ESTA imagen (JPEG en base64)."""
         t0 = time.time()
         with tempfile.TemporaryDirectory() as tmp:
             result = process_one(Path(image_path), output_dir=Path(tmp),
-                                 save_csv=False, save_viz=False, verbose=False)
+                                 save_csv=False, save_viz=visuals, verbose=False)
+            images = _encode_visuals(result.get("paths", {})) if visuals else {}
         signals = result["signals"]
         scale = result.get("scale", {}) or {}
         cells = result.get("cells", {}) or {}
@@ -176,6 +203,7 @@ class EcgPredictor:
                 "ok": calibration_ok,
             },
             "quality": quality,
+            **({"visuals": images} if visuals else {}),
             "processing_ms": round((time.time() - t0) * 1000, 1),
         }
 

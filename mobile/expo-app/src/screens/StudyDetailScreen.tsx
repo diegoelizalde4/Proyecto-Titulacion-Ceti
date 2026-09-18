@@ -6,6 +6,10 @@ import { ClassBadge } from "../components/ClassBadge";
 
 const CLASSES = ["MI", "HB", "PMI", "Normal"];
 
+const fechaCorta = (iso: string) =>
+  new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "long" });
+
+
 export function StudyDetailScreen({ id, navigate }: { id: string; navigate: (s: string, p?: any) => void }) {
   const [study, setStudy] = useState<any>(null);
   useEffect(() => { api.study(id).then(setStudy).catch(() => {}); }, [id]);
@@ -17,7 +21,18 @@ export function StudyDetailScreen({ id, navigate }: { id: string; navigate: (s: 
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 20 }}>
       <TouchableOpacity onPress={() => navigate("studies")}><Text style={{ color: colors.blue, marginBottom: 8 }}>← Mis estudios</Text></TouchableOpacity>
       <Text style={{ fontSize: 22, fontWeight: "800", color: colors.navy }}>Resultado del ECG</Text>
-      <Text style={{ color: colors.text2, marginBottom: 16 }}>{new Date(study.created_at).toLocaleString()}</Text>
+      <Text style={{ color: colors.text2, marginBottom: 12 }}>{new Date(study.created_at).toLocaleString()}</Text>
+
+      {/* Lo que el paciente hace después de leer un resultado: preguntar. */}
+      <TouchableOpacity testID="preguntar-estudio" accessibilityRole="button"
+        accessibilityLabel="Preguntar a mi médico sobre este estudio"
+        onPress={() => navigate("messages", {
+          anchor: { kind: "study", id: study.id, label: `ECG del ${fechaCorta(study.created_at)}` },
+        })}
+        style={{ backgroundColor: colors.blueSoft, borderRadius: 12, padding: 14, marginBottom: 16 }}>
+        <Text style={{ color: colors.blue, fontWeight: "700", textAlign: "center" }}>
+          Preguntar a mi médico sobre este estudio</Text>
+      </TouchableOpacity>
 
       {study.status === "validado" && (
         <View style={{ backgroundColor: colors.greenSoft, borderRadius: 12, padding: 12, marginBottom: 14 }}>

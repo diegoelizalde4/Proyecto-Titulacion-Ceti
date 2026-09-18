@@ -246,3 +246,84 @@ ALTER TABLE patients ADD COLUMN IF NOT EXISTS weight_kg                      NUM
 ALTER TABLE patients ADD COLUMN IF NOT EXISTS height_cm                      INT CHECK (height_cm > 20 AND height_cm < 260);
 ALTER TABLE patients ADD COLUMN IF NOT EXISTS family_history                 JSONB NOT NULL DEFAULT '[]';
 ALTER TABLE patients ADD COLUMN IF NOT EXISTS current_medications            JSONB NOT NULL DEFAULT '[]';
+
+-- ============================================================
+-- Ampliación 2026-09-17: administrador, pacientes compartidos entre médicos,
+-- categorías de diagnóstico, medicamentos fuera del cuadro básico,
+-- notificaciones e imágenes del procesamiento de cada estudio. Idempotente.
+-- ============================================================
+
+-- Rol de administrador (panel de alta de médicos).
+ALTER TYPE user_role ADD VALUE IF NOT EXISTS 'admin';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT true;
+
+-- El diagnóstico final puede ser una categoría agregada por los médicos, así que
+-- deja de ser el enum de las 4 clases del modelo.
+DO $$ BEGIN
+  IF (SELECT data_type FROM information_schema.columns
+      WHERE table_name = 'validations' AND column_name = 'final_class') <> 'text' THEN
+    ALTER TABLE validations ALTER COLUMN final_class TYPE TEXT USING final_class::text;
+  END IF;
+  IF (SELECT data_type FROM information_schema.columns
+      WHERE table_name = 'patients' AND column_name = 'last_result') <> 'text' THEN
+    ALTER TABLE patients ALTER COLUMN last_result TYPE TEXT USING last_result::text;
+  END IF;
+END $$;
+
+CREATE TABLE IF NOT EXISTS diagnosis_categories (
+    key        TEXT PRIMARY KEY,
+    label      TEXT NOT NULL,
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Acceso compartido. patients.doctor_id sigue siendo el médico principal y también
+-- tiene su fila aquí.
+CREATE TABLE IF NOT EXISTS patient_doctors (
+    patient_id UUID NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    doctor_id  UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (patient_id, doctor_id)
+);
+CREATE INDEX IF NOT EXISTS idx_patient_doctors_doctor ON patient_doctors(doctor_id);
+INSERT INTO patient_doctors (patient_id, doctor_id)
+    SELECT id, doctor_id FROM patients WHERE doctor_id IS NOT NULL
+    ON CONFLICT DO NOTHING;
+
+-- Medicamento fuera del cuadro básico: clave OTRO y nombre escrito por el médico.
+ALTER TABLE prescription_items ADD COLUMN IF NOT EXISTS medication_name TEXT;
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type       TEXT NOT NULL,
+    title      TEXT NOT NULL,
+    body       TEXT NOT NULL,
+    link       TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    read_at    TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
+
+-- Imágenes del procesamiento del estudio (claves en el almacén de objetos).
+ALTER TABLE predictions ADD COLUMN IF NOT EXISTS visuals JSONB NOT NULL DEFAULT '{}';
+
+-- ============================================================
+-- Ampliación 2026-09-18: mensajes entre el paciente y su equipo médico.
+-- Un hilo por paciente; escriben el paciente y los médicos con acceso.
+-- Idempotente.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS messages (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    patient_id      UUID NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    sender_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    sender_role     TEXT NOT NULL,
+    body            TEXT NOT NULL,
+    -- Anclaje opcional. ON DELETE SET NULL: si el estudio desaparece, el mensaje
+    -- sigue siendo parte de la conversación aunque pierda su referencia.
+    study_id        UUID REFERENCES studies(id) ON DELETE SET NULL,
+    prescription_id UUID REFERENCES prescriptions(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    read_at         TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_messages_patient ON messages(patient_id, created_at);

@@ -108,9 +108,11 @@ export class LocalDiskStorage implements ObjectStorage {
 export class AzureBlobStorage implements ObjectStorage {
   private service: BlobServiceClient;
 
-  constructor(account: string) {
-    this.service = new BlobServiceClient(
-      `https://${account}.blob.core.windows.net`, new DefaultAzureCredential());
+  /** Con el nombre de la cuenta usa la identidad administrada; las pruebas pasan un cliente de Azurite. */
+  constructor(account: string | BlobServiceClient) {
+    this.service = typeof account === "string"
+      ? new BlobServiceClient(`https://${account}.blob.core.windows.net`, new DefaultAzureCredential())
+      : account;
   }
 
   private blob(key: string) {

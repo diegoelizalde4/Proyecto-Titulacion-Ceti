@@ -4,28 +4,89 @@
     {
       "name": "web-backend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "web/backend"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "web/backend"
+      ],
       "port": 4000
     },
     {
       "name": "web-backend-sinwatch",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["node_modules/tsx/dist/cli.mjs", "src/server.ts"],
+      "runtimeArgs": [
+        "node_modules/tsx/dist/cli.mjs",
+        "src/server.ts"
+      ],
       "cwd": "web/backend",
       "port": 4000
     },
     {
       "name": "web-frontend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "web/frontend"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "web/frontend"
+      ],
       "port": 5173
     },
     {
       "name": "mobile-expo-web",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["expo", "start", "--web", "--port", "8081"],
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--web",
+        "--port",
+        "8081"
+      ],
       "cwd": "mobile/expo-app",
       "port": 8081
+    },
+    {
+      "name": "web-backend-pruebas",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "node_modules/tsx/dist/cli.mjs",
+        "src/server.ts"
+      ],
+      "cwd": "web/backend",
+      "port": 4100,
+      "env": {
+        "PORT": "4100",
+        "IA_URL": "http://localhost:8001"
+      }
+    },
+    {
+      "name": "web-frontend-pruebas",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
+      "cwd": "web/frontend",
+      "port": 5174,
+      "env": {
+        "VITE_BACKEND_URL": "http://localhost:4100"
+      }
+    },
+    {
+      "name": "ia-local",
+      "runtimeExecutable": "D:/Proyecto Ceti/ai/.venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "serve:app",
+        "--port",
+        "8001"
+      ],
+      "cwd": "ai",
+      "port": 8001
     }
   ]
 }

@@ -85,6 +85,7 @@ def health() -> dict:
 @app.post("/predict")
 async def predict(image: UploadFile = File(...),
                   study_id: str | None = Form(None),
+                  visuals: bool = Form(True),
                   x_service_key: str | None = Header(default=None)):
     # Autenticacion de servicio (opcional, gated por env)
     expected = os.getenv("ECG_SERVICE_KEY")
@@ -112,7 +113,7 @@ async def predict(image: UploadFile = File(...),
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
             tmp.write(data)
             tmp_path = Path(tmp.name)
-        result = predictor.predict(tmp_path)
+        result = predictor.predict(tmp_path, visuals=visuals)
         # Compuerta de validez: si la senal no es un ECG plausible -> 422.
         quality = result.get("quality", {})
         if not quality.get("is_ecg", True):

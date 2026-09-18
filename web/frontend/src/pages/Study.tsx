@@ -4,19 +4,24 @@ import { api } from "../api";
 import { ClassBadge } from "../components/ClassBadge";
 import { SignalChart } from "../components/SignalChart";
 import { ImageViewer } from "../components/ImageViewer";
+import { AnomalyZoom } from "../components/AnomalyZoom";
+import { Icon } from "../components/Icon";
 
-const CLASSES = ["MI", "HB", "PMI", "Normal"];
+const MODEL_CLASSES = ["MI", "HB", "PMI", "Normal"];
 const LEAD_COLORS = ["#E5484D", "#F59E0B", "#2F6BED", "#7C3AED", "#0EA5E9"];
+
+type View = "hallazgos" | "original" | "senal" | "derivaciones";
 
 export function Study() {
   const { id } = useParams();
   const [study, setStudy] = useState<any>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [correctTo, setCorrectTo] = useState("Normal");
   const [imgSize, setImgSize] = useState<{ w: number; h: number } | null>(null);
   const [activeAnomaly, setActiveAnomaly] = useState(0);
+  const [zoomed, setZoomed] = useState<number | null>(null);
   const [imageMissing, setImageMissing] = useState(false);
+  const [view, setView] = useState<View>("hallazgos");
   const imgRef = useRef<HTMLImageElement>(null);
 
   function load() { api.study(id!).then(setStudy).catch(() => setError("No se pudo cargar el estudio.")); }
@@ -28,67 +33,103 @@ export function Study() {
     catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
 
-  if (error) return <div className="alert alert-error">{error}</div>;
+  if (error && !study) return <div className="alert alert-error">{error}</div>;
   if (!study) return <p className="muted">Cargando…</p>;
 
   const pred = study.prediction;
+  const visuals: Record<string, string> = pred?.visuals ?? {};
   const validated = study.status === "validado";
   const anomalies: any[] = pred?.anomalies ?? [];
   const hasFindings = anomalies.length > 0;
+
+  const gallery: Array<{ key: View; title: string; src?: string; hint: string }> = [
+    { key: "hallazgos", title: "Hallazgos marcados", src: study.image_url,
+      hint: "Recuadros en las derivaciones con señal fuera de lo normal." },
+    { key: "original", title: "Foto original", src: study.image_url, hint: "La imagen tal como se subió." },
+    { key: "senal", title: "Señal extraída", src: visuals.waveforms, hint: "Cada derivación convertida a mV contra segundos." },
+    { key: "derivaciones", title: "Derivaciones detectadas", src: visuals.overlay,
+      hint: "Cómo dividió la IA la hoja en las 12 derivaciones y la tira de ritmo." },
+  ];
+  const current = gallery.find((g) => g.key === view)!;
 
   return (
     <div>
       <Link to={`/pacientes/${study.patient_id}`} className="muted">← Expediente del paciente</Link>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
         <h1>Estudio de ECG</h1>
-        <Link className="btn btn-primary" to={`/pacientes/${study.patient_id}?tab=recetas&study=${study.id}`}>
-          Crear receta
-        </Link>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Link className="btn btn-ghost" to={`/pacientes/${study.patient_id}?tab=mensajes&study=${study.id}`}>
+            Explicar al paciente
+          </Link>
+          <Link className="btn btn-primary" to={`/pacientes/${study.patient_id}?tab=recetas&study=${study.id}`}>
+            Crear receta
+          </Link>
+        </div>
       </div>
+      {error && <div className="alert alert-error" style={{ marginBottom: 12 }}>{error}</div>}
       <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 16 }}>
-        {/* Imagen del ECG con overlay de anomalías */}
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Trazado</h3>
-          <div style={{ position: "relative", lineHeight: 0 }}>
-            <img ref={imgRef} src={study.image_url} alt="ECG"
-              style={{ width: "100%", borderRadius: 8, background: "#f0f0f0" }}
-              onLoad={(e) => { const t = e.currentTarget; setImgSize({ w: t.naturalWidth, h: t.naturalHeight }); }}
-              onError={(e) => { (e.target as HTMLImageElement).style.opacity = "0.3"; setImageMissing(true); }} />
-            {/* Cuadros que marcan DÓNDE está la anomalía */}
-            {imgSize && anomalies.map((a, i) => a.bbox && (
-              <div key={i}
-                onMouseEnter={() => setActiveAnomaly(i)}
-                title={`${a.lead} · ${a.label}`}
-                style={{
-                  position: "absolute",
-                  left: `${(a.bbox[0] / imgSize.w) * 100}%`,
-                  top: `${(a.bbox[1] / imgSize.h) * 100}%`,
-                  width: `${(a.bbox[2] / imgSize.w) * 100}%`,
-                  height: `${(a.bbox[3] / imgSize.h) * 100}%`,
-                  border: `2px solid ${i === activeAnomaly ? "var(--red)" : "rgba(229,72,77,0.6)"}`,
-                  borderRadius: 6, boxShadow: i === activeAnomaly ? "0 0 0 3px rgba(229,72,77,0.15)" : "none",
-                  cursor: "pointer",
-                }}>
-                <span style={{ position: "absolute", top: -18, left: -1, background: "var(--red)",
-                  color: "#fff", fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 4,
-                  whiteSpace: "nowrap", lineHeight: 1.4 }}>{a.lead} · {a.label}</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+            <h3 style={{ margin: 0 }}>{current.title}</h3>
+            <span className="muted small">{current.hint}</span>
+          </div>
+
+          <div style={{ marginTop: 10 }}>
+            {view === "hallazgos" || view === "original" ? (
+              <div style={{ position: "relative", lineHeight: 0 }}>
+                <img ref={imgRef} src={study.image_url} alt="ECG"
+                  style={{ width: "100%", borderRadius: 8, background: "#f0f0f0" }}
+                  onLoad={(e) => { const t = e.currentTarget; setImgSize({ w: t.naturalWidth, h: t.naturalHeight }); }}
+                  onError={(e) => { (e.target as HTMLImageElement).style.opacity = "0.3"; setImageMissing(true); }} />
+                {view === "hallazgos" && imgSize && anomalies.map((a, i) => a.bbox && (
+                  <button key={i} type="button" className="anomaly-box"
+                    onMouseEnter={() => setActiveAnomaly(i)} onFocus={() => setActiveAnomaly(i)}
+                    onClick={() => { setActiveAnomaly(i); setZoomed(i); }}
+                    aria-label={`Ampliar ${a.lead}: ${a.label}`}
+                    data-active={i === activeAnomaly}
+                    style={{
+                      left: `${(a.bbox[0] / imgSize.w) * 100}%`,
+                      top: `${(a.bbox[1] / imgSize.h) * 100}%`,
+                      width: `${(a.bbox[2] / imgSize.w) * 100}%`,
+                      height: `${(a.bbox[3] / imgSize.h) * 100}%`,
+                    }}>
+                    <span className="anomaly-tag">{a.lead} · {a.label}</span>
+                  </button>
+                ))}
               </div>
+            ) : current.src ? (
+              <img src={current.src} alt={current.title} style={{ width: "100%", borderRadius: 8, background: "#F7F9FC" }} />
+            ) : (
+              <p className="muted" style={{ padding: 24, textAlign: "center", background: "#F7F9FC", borderRadius: 8 }}>
+                Este estudio se procesó antes de que la IA guardara sus imágenes. Vuelve a subir el ECG para verlas.
+              </p>
+            )}
+          </div>
+
+          <div className="gallery" role="tablist" aria-label="Vistas del estudio">
+            {gallery.map((g) => (
+              <button key={g.key} type="button" role="tab" aria-selected={view === g.key}
+                className={`gallery-item${view === g.key ? " active" : ""}`} onClick={() => setView(g.key)}
+                disabled={!g.src}>
+                {g.src ? <img src={g.src} alt="" /> : <span className="gallery-empty"><Icon name="image" /></span>}
+                <span>{g.title}</span>
+              </button>
             ))}
           </div>
+
           {imageMissing && <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
             La foto ya no está disponible: las imágenes de ECG se conservan 90 días. El resultado sigue en el expediente.</p>}
-          {hasFindings && <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
-            Los recuadros señalan la derivación y la región donde la señal se aleja de lo normal.</p>}
+          {view === "hallazgos" && hasFindings && <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+            Pulsa un recuadro para ampliar esa zona.</p>}
         </div>
 
-        {/* Prediagnóstico + HITL */}
         <div>
           <div className="card" style={{ marginBottom: 16 }}>
             <div className="label">Prediagnóstico de la IA</div>
             {pred ? (
               <>
                 <div style={{ margin: "6px 0 14px" }}><ClassBadge cls={pred.predicted_class} /></div>
-                {CLASSES.map((c) => {
+                {MODEL_CLASSES.map((c) => {
                   const v = Math.round((pred.confidence[c] ?? 0) * 100);
                   return (
                     <div key={c} style={{ marginBottom: 8 }}>
@@ -118,80 +159,145 @@ export function Study() {
                   <button className="btn btn-green" disabled={busy} onClick={() => validate("authorize")}>Autorizar</button>
                   <button className="btn btn-red" disabled={busy} onClick={() => validate("deny")}>Denegar</button>
                 </div>
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <select className="input" style={{ maxWidth: 140 }} value={correctTo}
-                    onChange={(e) => setCorrectTo(e.target.value)}>
-                    {CLASSES.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                  <button className="btn btn-amber" disabled={busy}
-                    onClick={() => validate("correct", correctTo)}>Corregir a esta clase</button>
-                </div>
+                <CorrectClass busy={busy} onCorrect={(cls) => validate("correct", cls)} />
               </>
             )}
           </div>
         </div>
       </div>
 
-      {/* ===== Panel de análisis debajo de la imagen ===== */}
       {pred && (
-        <AnalysisPanel pred={pred} anomalies={anomalies} active={activeAnomaly} setActive={setActiveAnomaly} />
+        <AnalysisPanel pred={pred} anomalies={anomalies} active={activeAnomaly} setActive={setActiveAnomaly}
+          onZoom={(i) => { setView("hallazgos"); setZoomed(i); }} />
       )}
 
-      <SignalPipeline />
+      <SignalPipeline study={study} />
+
+      {zoomed !== null && imgSize && anomalies[zoomed]?.bbox && (
+        <AnomalyZoom src={study.image_url} imageSize={imgSize} anomaly={anomalies[zoomed]}
+          index={zoomed} total={anomalies.length}
+          onNavigate={(i) => { setActiveAnomaly(i); setZoomed(i); }} onClose={() => setZoomed(null)} />
+      )}
     </div>
   );
 }
 
-// Pasos reales del pipeline, con capturas del propio procesamiento (ai/).
-const PIPELINE_STEPS = [
-  { img: "/pipeline/input.jpg", title: "1. Foto del ECG impreso",
-    text: "Se parte de la fotografía o el escaneo del electrocardiograma de 12 derivaciones en papel (25 mm/s, 10 mm/mV)." },
-  { img: "/pipeline/capas.jpg", title: "2. Estructura de la hoja",
-    text: "Se detectan el cuadriculado, la línea base de cada fila y las divisiones entre filas y columnas para ubicar cada derivación." },
-  { img: "/pipeline/mi-overlay.jpg", title: "3. Derivaciones y pulso patrón",
-    text: "Cada una de las 13 derivaciones (12 más la tira de ritmo) queda recortada por separado y se localiza su pulso de calibración." },
-  { img: "/pipeline/calibracion.jpg", title: "4. Calibración física",
-    text: "El pulso patrón mide 1 mV × 200 ms. Con él se calcula cuántos píxeles equivalen a un milivoltio y a un milisegundo." },
-];
+/** Corregir a una clase del modelo o a una categoría del catálogo, que se puede ampliar. */
+function CorrectClass({ busy, onCorrect }: { busy: boolean; onCorrect: (cls: string) => void }) {
+  const [categories, setCategories] = useState<any[]>([]);
+  const [value, setValue] = useState("Normal");
+  const [adding, setAdding] = useState(false);
+  const [label, setLabel] = useState("");
+  const [error, setError] = useState("");
 
-function SignalPipeline() {
+  useEffect(() => { api.categories().then(setCategories).catch(() => {}); }, []);
+
+  async function add() {
+    setError("");
+    try {
+      const created = await api.createCategory(label.trim());
+      setCategories((prev) => [...prev, created]);
+      setValue(created.key);
+      setAdding(false); setLabel("");
+    } catch (e: any) {
+      if (e.status === 409) {
+        const existing = categories.find((c) => c.label.toLowerCase() === label.trim().toLowerCase());
+        if (existing) { setValue(existing.key); setAdding(false); setLabel(""); return; }
+      }
+      setError(e.errors?.label?.[0] ?? e.message);
+    }
+  }
+
+  const builtin = categories.filter((c) => c.builtin);
+  const custom = categories.filter((c) => !c.builtin);
+
+  return (
+    <div>
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <select className="input" style={{ maxWidth: 230 }} value={value} aria-label="Clase corregida"
+          onChange={(e) => { if (e.target.value === "__nueva") setAdding(true); else setValue(e.target.value); }}>
+          {builtin.length === 0 && MODEL_CLASSES.map((c) => <option key={c} value={c}>{c}</option>)}
+          {builtin.length > 0 && <optgroup label="Clases del modelo">
+            {builtin.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</optgroup>}
+          {custom.length > 0 && <optgroup label="Agregadas por médicos">
+            {custom.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</optgroup>}
+          <option value="__nueva">+ Nueva categoría…</option>
+        </select>
+        <button className="btn btn-amber" disabled={busy} onClick={() => onCorrect(value)}>Corregir a esta clase</button>
+      </div>
+      {adding && (
+        <div style={{ marginTop: 10 }}>
+          <label className="label" htmlFor="nueva-categoria">Nombre de la nueva categoría</label>
+          <div style={{ display: "flex", gap: 8 }}>
+            <input id="nueva-categoria" className="input" autoFocus maxLength={60} value={label}
+              placeholder="Ej. Fibrilación auricular" onChange={(e) => setLabel(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (label.trim().length >= 3) add(); } }} />
+            <button className="btn btn-primary" disabled={label.trim().length < 3} onClick={add}>Agregar</button>
+            <button className="btn btn-ghost" onClick={() => { setAdding(false); setLabel(""); setError(""); }}>Cancelar</button>
+          </div>
+          {error && <div className="field-error">{error}</div>}
+          <p className="muted small" style={{ margin: "6px 0 0" }}>
+            Queda disponible para todos los médicos. El modelo sigue prediciendo sus 4 clases; la categoría sirve como
+            diagnóstico final y como dato para reentrenarlo.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Referencia para estudios procesados antes de que la IA guardara sus propias imágenes.
+const REFERENCE_STEPS = ["/pipeline/input.jpg", "/pipeline/mi-overlay.jpg", "/pipeline/calibracion.jpg"];
+
+function SignalPipeline({ study }: { study: any }) {
   const [open, setOpen] = useState<number | null>(null);
-  const opened = open === null ? null : PIPELINE_STEPS[open];
+  const v: Record<string, string> = study.prediction?.visuals ?? {};
+  const own = Boolean(v.overlay || v.waveforms);
+
+  const steps = [
+    { img: study.image_url, title: "1. Foto de este estudio",
+      text: "La imagen que se subió: electrocardiograma de 12 derivaciones en papel (25 mm/s, 10 mm/mV)." },
+    { img: own ? v.overlay : REFERENCE_STEPS[1], title: "2. Hoja y derivaciones",
+      text: "Se detectan el cuadriculado, las filas de trazo y las divisiones entre columnas. Cada recuadro de color es una derivación recortada por separado." },
+    { img: own ? v.calibration : REFERENCE_STEPS[2], title: "3. Calibración física",
+      text: "El pulso patrón mide 1 mV × 200 ms. Con él se calcula cuántos píxeles equivalen a un milivoltio y a un milisegundo." },
+    { img: own ? v.waveforms : undefined, title: "4. Señal digital",
+      text: "Cada derivación queda como 500 muestras de voltaje contra tiempo. Sobre esa señal se miden los rasgos clínicos (frecuencia, QRS, desnivel ST…) que usa el modelo." },
+  ];
+  const opened = open === null ? null : steps[open];
 
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <h3 style={{ marginTop: 0 }}>¿Cómo se obtiene la señal?</h3>
+      <h3 style={{ marginTop: 0 }}>¿Cómo se obtuvo la señal de este estudio?</h3>
       <p className="muted small" style={{ marginTop: -6 }}>
         La IA no «mira» la foto como una imagen: primero la convierte en señales eléctricas medidas en milivoltios y
-        segundos, igual que las registró el electrocardiógrafo. Las gráficas de <b>Señales obtenidas</b> de este estudio
-        son el resultado del paso 5.
+        segundos, igual que las registró el electrocardiógrafo.
+        {!own && <b> Este estudio se procesó antes de que la IA guardara sus imágenes: los pasos 2 y 3 muestran un ejemplo de referencia.</b>}
       </p>
       <div className="pipeline">
-        {PIPELINE_STEPS.map((s, i) => (
-          <figure key={s.img}>
-            <button type="button" className="pipeline-thumb" onClick={() => setOpen(i)} title="Ampliar imagen">
-              <img src={s.img} alt={s.title} loading="lazy" />
-            </button>
+        {steps.map((s, i) => (
+          <figure key={s.title}>
+            {s.img ? (
+              <button type="button" className="pipeline-thumb" onClick={() => setOpen(i)} title="Ampliar imagen">
+                <img src={s.img} alt={s.title} loading="lazy" />
+              </button>
+            ) : (
+              <div style={{ height: 180, display: "flex", alignItems: "center", justifyContent: "center",
+                background: "#F7F9FC", color: "var(--blue)", fontSize: 44, fontWeight: 800 }}>mV · s</div>
+            )}
             <figcaption><b>{s.title}</b><br />{s.text}</figcaption>
           </figure>
         ))}
-        <figure>
-          <div style={{ height: 180, display: "flex", alignItems: "center", justifyContent: "center",
-            background: "#F7F9FC", color: "var(--blue)", fontSize: 44, fontWeight: 800 }}>mV · s</div>
-          <figcaption><b>5. Señal digital</b><br />
-            Cada derivación se convierte en 500 muestras de voltaje contra tiempo. Sobre esa señal se miden los rasgos
-            clínicos (frecuencia, QRS, desnivel ST…) que usa el modelo.</figcaption>
-        </figure>
       </div>
-      {opened && (
+      {opened?.img && (
         <ImageViewer src={opened.img} title={opened.title} caption={opened.text} onClose={() => setOpen(null)} />
       )}
     </div>
   );
 }
 
-function AnalysisPanel({ pred, anomalies, active, setActive }:
-  { pred: any; anomalies: any[]; active: number; setActive: (i: number) => void }) {
+function AnalysisPanel({ pred, anomalies, active, setActive, onZoom }:
+  { pred: any; anomalies: any[]; active: number; setActive: (i: number) => void; onZoom: (i: number) => void }) {
   const signals: Record<string, { t: number[]; v: number[] }> = pred.signals ?? {};
   const q = pred.quality ?? {};
   const anomalyLeads = Array.from(new Set(anomalies.map((a) => a.lead)));
@@ -207,17 +313,20 @@ function AnalysisPanel({ pred, anomalies, active, setActive }:
 
   return (
     <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-      {/* 1) Dónde y qué es anómalo */}
       <div className="card">
         <h3 style={{ marginTop: 0 }}>¿Dónde y qué es anómalo?</h3>
         {anomalies.map((a, i) => (
           <div key={i} onMouseEnter={() => setActive(i)}
-            style={{ padding: 10, borderRadius: 10, marginBottom: 8, cursor: "pointer",
+            style={{ padding: 10, borderRadius: 10, marginBottom: 8,
               background: i === active ? "var(--red-soft)" : "#F7F9FC",
               border: `1px solid ${i === active ? "var(--red)" : "#EAEFF7"}` }}>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
               <b>{a.label} · derivación {a.lead}</b>
-              <span className="badge badge-MI">|z| = {Math.abs(a.z).toFixed(1)}</span>
+              <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                <span className="badge badge-MI">|z| = {Math.abs(a.z).toFixed(1)}</span>
+                {a.bbox && <button className="btn btn-ghost" style={{ padding: "4px 8px" }} aria-label={`Ampliar ${a.lead}`}
+                  onClick={() => onZoom(i)}><Icon name="zoom" size={15} /></button>}
+              </span>
             </div>
             {a.value != null && (
               <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
@@ -229,7 +338,6 @@ function AnalysisPanel({ pred, anomalies, active, setActive }:
         ))}
       </div>
 
-      {/* 4) Qué tan lejos de lo normal (estadísticas) */}
       <div className="card">
         <h3 style={{ marginTop: 0 }}>¿Qué tan lejos de lo normal?</h3>
         <p className="muted" style={{ fontSize: 13, marginTop: -6 }}>
@@ -258,7 +366,6 @@ function AnalysisPanel({ pred, anomalies, active, setActive }:
         </div>
       </div>
 
-      {/* 2) Señales obtenidas */}
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Señales obtenidas</h3>
         <p className="muted" style={{ fontSize: 13, marginTop: -6 }}>
@@ -272,7 +379,6 @@ function AnalysisPanel({ pred, anomalies, active, setActive }:
         {signals["II"] && <SignalChart signal={signals["II"]} label="Derivación II (referencia)" color="#16A34A" />}
       </div>
 
-      {/* 3) Cómo se reconoce el patrón */}
       <div className="card">
         <h3 style={{ marginTop: 0 }}>¿Cómo se reconoce el patrón?</h3>
         <ol style={{ paddingLeft: 18, fontSize: 13, lineHeight: 1.7 }}>

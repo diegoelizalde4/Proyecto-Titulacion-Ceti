@@ -218,7 +218,7 @@ def _metodologia_admin(doc):
                "≥ 1 entrevista y 2 encuestas",
                "**2 encuestas** (n = 26 y n = 30) y **1 entrevista** aplicadas · cumplido. "
                "Pendientes de contraste: cardiólogo en ejercicio y responsable institucional "
-               "(§21.5)"],
+               "(sección 21.5)"],
           ],
           widths=[4.6, 5.4, 2.4, 3.5], size=8.5)
     caption(doc, "Tabla 7. Objetivos y resultados clave del proyecto.")

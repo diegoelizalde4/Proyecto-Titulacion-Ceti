@@ -198,7 +198,9 @@ def _medicos(doc):
               ["**Cumplimiento normativo**",
                "Que la plataforma cumpla con la NOM-024 de expedientes clínicos electrónicos.",
                "**En curso.** Es un requisito estructural del proyecto: firma electrónica "
-               "simple, catálogos oficiales y llenado estructurado (RF-W05)."],
+               "simple, catálogos oficiales y llenado estructurado (RF-W05). La norma vigente, "
+               "NOM-024-SSA3-2012, pide firma electrónica avanzada, que el prototipo no "
+               "implementa (sección 11.1)."],
               ["**Umbral de exactitud**",
                "Que el modelo tenga al menos un 95 % de certeza.",
                "**Cumplido sobre el conjunto de datos** (0.949 en validación cruzada, 0.978 en "
@@ -392,45 +394,45 @@ def _hallazgos(doc):
               ["61.5 % del personal médico no usa software de expedientes.",
                "Confirma la oportunidad y obliga a minimizar la fricción de adopción: el "
                "sistema no compite con otro software, pero tampoco puede apoyarse en hábitos "
-               "digitales previos.", "§5.3, §7"],
+               "digitales previos.", "Secciones 5.3, 7"],
               ["Solo el 50 % percibe que la lectura manual del ECG le resta tiempo.",
                "Se matiza el argumento del ahorro de tiempo como propuesta de valor "
                "principal; el énfasis se traslada a la priorización de casos críticos y a la "
-               "trazabilidad.", "§5.1, §7"],
+               "trazabilidad.", "Secciones 5.1, 7"],
               ["69.2 % recibe pacientes sin su historial clínico.",
                "Refuerza la centralización del expediente y la consulta del historial desde la "
-               "aplicación del paciente.", "§5.2, §8.4"],
+               "aplicación del paciente.", "Secciones 5.2, 8.4"],
               ["19.2 % no confiaría en la IA y 28 % no validaría su sugerencia.",
                "El riesgo R-09 se mantiene vigente. Se refuerza la comunicación del esquema "
-               "HITL en la propia interfaz.", "§18.3 (R-09)"],
+               "HITL en la propia interfaz.", "Sección 18.3 (R-09)"],
               ["69.2 % considera útil el resaltado automático de anomalías.",
                "Valida RF-B02 y RF-W03 como funcionalidad de alto valor percibido.",
-               "§13.1.2, §13.1.3"],
+               "Secciones 13.1.2, 13.1.3"],
               ["65.4 % prefiere la predicción como probabilidad porcentual.",
                "**Ajuste de interfaz:** mostrar la confianza numérica por clase de forma "
-               "explícita, no solo una etiqueta categórica de riesgo.", "§13.1.2 (RF-W03)"],
+               "explícita, no solo una etiqueta categórica de riesgo.", "Sección 13.1.2 (RF-W03)"],
               ["70.8 % prefiere tablas numéricas sobre gráficas de tendencia.",
                "**Ajuste de interfaz:** la tabla es la vista primaria del expediente; la "
-               "gráfica pasa a complemento.", "§13.1.2 (RF-W02)"],
+               "gráfica pasa a complemento.", "Sección 13.1.2 (RF-W02)"],
               ["92.3 % necesita compartir el expediente para interconsulta.",
                "**Solicitud de cambio:** el modelo de acceso vincula el expediente a un solo "
-               "médico. Requiere un mecanismo de acceso compartido auditado.", "§11, §13.2 "
+               "médico. Requiere un mecanismo de acceso compartido auditado.", "Secciones 11, 13.2 "
                "(RNF-03)"],
               ["65.4 % requiere exportar informes en PDF o JSON.",
                "**Solicitud de cambio:** la interoperabilidad externa está hoy fuera de "
-               "alcance.", "§11.2"],
+               "alcance.", "Sección 11.2"],
               ["43.3 % de la población general desea notificaciones de medicación.",
                "**Solicitud de cambio:** el seguimiento activo de la medicación está hoy fuera "
-               "de alcance.", "§11.3"],
+               "de alcance.", "Sección 11.3"],
               ["69.2 % no dedicaría más de 30 minutos a capacitarse.",
                "Restricción de usabilidad: el flujo de validación debe aprenderse en una sola "
-               "sesión corta.", "§13.2, §14.6"],
+               "sesión corta.", "Secciones 13.2, 14.6"],
               ["13.3 % de la población general no dispone de teléfono inteligente.",
                "El supuesto de acceso se cumple parcialmente: debe conservarse una vía de "
-               "carga del estudio asistida por la clínica.", "§18.1"],
+               "carga del estudio asistida por la clínica.", "Sección 18.1"],
               ["El reactivo 4 de la encuesta B quedó anulado.",
                "El extravío de recetas en papel queda sin sustento empírico; debe volver a "
-               "preguntarse.", "§5.2, §20.4.1"],
+               "preguntarse.", "Secciones 5.2, 20.4.1"],
           ],
           widths=[5.0, 8.0, 2.9], size=8.5)
     caption(doc, "Tabla 25. Trazabilidad de los hallazgos de las encuestas hacia el proyecto.")
@@ -455,7 +457,7 @@ def _hallazgos(doc):
                "Menor", "Responsable del componente", "**Propuesta**"],
               ["SC-05", "Notificaciones de recordatorio de medicación en la aplicación del "
                         "paciente.",
-               "Mayor", "Asesores académicos", "**Propuesta** (hoy excluida en §11.3)"],
+               "Mayor", "Asesores académicos", "**Propuesta** (hoy excluida en la sección 11.3)"],
               ["SC-06", "Reaplicación del reactivo 4 de la encuesta B con las opciones "
                         "correctamente etiquetadas.",
                "Menor", "Project Manager", "**Propuesta**"],
