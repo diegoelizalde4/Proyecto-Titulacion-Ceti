@@ -9,6 +9,7 @@ import { store } from "../store/index.js";
 import { hashPassword } from "../auth/password.js";
 import { requireAdmin, requireAuth } from "../middleware/auth.js";
 import { patientCard } from "../services/patients.js";
+import { transferPatient } from "../services/transfer.js";
 
 export const adminRouter = Router();
 adminRouter.use("/admin", requireAuth, requireAdmin);
@@ -124,10 +125,8 @@ adminRouter.post("/admin/doctors/:id/transfer", async (req, res) => {
   if (to.id === from.id) return res.status(422).json({ message: "Elige un médico distinto." });
 
   const patients = (await store.allPatients()).filter((p) => p.doctor_id === from.id);
-  for (const p of patients) {
-    await store.setPrincipalDoctor(p.id, to.id);
-    if (!parsed.data.keep_access) await store.unsharePatient(p.id, from.id);
-  }
+  for (const p of patients)
+    await transferPatient(p, to.id, { keepAccess: parsed.data.keep_access, byName: "El administrador" });
   await store.log(req.user!.email, `admin_transfer:${patients.length}`, `user:${from.id}->user:${to.id}`);
   res.json({ transferred: patients.length });
 });
@@ -153,7 +152,7 @@ adminRouter.post("/admin/patients/:id/doctors", async (req, res) => {
   if (!parsed.success) return invalid(res, parsed.error);
   const d = await doctorOr404(parsed.data.doctor_id, res);
   if (!d) return;
-  if (parsed.data.principal) await store.setPrincipalDoctor(p.id, d.id);
+  if (parsed.data.principal) await transferPatient(p, d.id, { keepAccess: true, byName: "El administrador" });
   else await store.sharePatient(p.id, d.id);
   await store.log(req.user!.email, parsed.data.principal ? "admin_patient_principal" : "admin_patient_shared",
     `patient:${p.id}->user:${d.id}`);

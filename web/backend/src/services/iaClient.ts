@@ -2,7 +2,7 @@
 // y devuelve la predicción del contrato ia-openapi.yaml. Node 20+ trae fetch,
 // FormData y Blob nativos.
 import { config } from "../config.js";
-import type { Prediction } from "../types.js";
+import type { LeadLayout, Prediction } from "../types.js";
 
 export interface IaError {
   ok: false;
@@ -15,11 +15,13 @@ export type IaResult =
   | IaError;
 
 export async function predictEcg(
-  buffer: Buffer, filename: string, contentType: string,
+  buffer: Buffer, filename: string, contentType: string, layout?: LeadLayout,
 ): Promise<IaResult> {
   const form = new FormData();
   const blob = new Blob([new Uint8Array(buffer)], { type: contentType });
   form.append("image", blob, filename);
+  // Distribución corregida por el médico: la IA no detecta nada, usa ésta.
+  if (layout) form.append("layout", JSON.stringify(layout));
 
   const headers: Record<string, string> = {};
   if (config.iaServiceKey) headers["X-Service-Key"] = config.iaServiceKey;
@@ -49,6 +51,7 @@ export async function predictEcg(
       anomalies: b.anomalies ?? [],
       signals: b.signals ?? {},
       quality: b.quality,
+      layout: b.layout ?? null,
     },
     visuals: b.visuals ?? {},
   };

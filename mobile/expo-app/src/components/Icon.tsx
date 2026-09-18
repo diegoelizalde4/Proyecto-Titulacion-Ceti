@@ -16,6 +16,9 @@ const PATHS: Record<string, string[]> = {
   chevronRight: ["M9 6l6 6-6 6"],
   check: ["M5 12.5l4.5 4.5L19 7.5"],
   chat: ["M21 12a8 8 0 0 1-8 8H8l-5 3 1.2-4.2A8 8 0 1 1 21 12z"],
+  bell: ["M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9", "M10.3 21a1.9 1.9 0 0 0 3.4 0"],
+  megaphone: ["M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z", "M16 8.5a5 5 0 0 1 0 7", "M19 5.5a9 9 0 0 1 0 13"],
+  shield: ["M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", "M9 12l2 2 4-4"],
 };
 
 export function Icon({ name, size = 24, color = "#14233A" }: { name: string; size?: number; color?: string }) {

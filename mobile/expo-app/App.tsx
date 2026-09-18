@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ActivityIndicator, View, Text, TouchableOpacity, ScrollView } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, View, Text, TouchableOpacity } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "./src/theme";
@@ -15,6 +15,10 @@ import { PrescriptionsScreen } from "./src/screens/PrescriptionsScreen";
 import { PrescriptionDetailScreen } from "./src/screens/PrescriptionDetailScreen";
 import { AppointmentsScreen } from "./src/screens/AppointmentsScreen";
 import { MessagesScreen } from "./src/screens/MessagesScreen";
+import { ProfileScreen } from "./src/screens/ProfileScreen";
+import { NotificationsScreen } from "./src/screens/NotificationsScreen";
+import { AnnouncementScreen } from "./src/screens/AnnouncementScreen";
+import { alTocarAviso, apagarAvisos, prepararAvisos, revisarAvisos, type Destino } from "./src/notifications";
 
 const TABS = [
   { key: "home", label: "Inicio", icon: "home" },
@@ -61,7 +65,33 @@ function Main() {
   }, [user, screen]);
 
   function navigate(s: string, p: any = {}) { setScreen(s); setParams(p); }
-  function logout() { void clearSession(); setToken(null); setUser(null); setScreen("home"); }
+  function logout() {
+    void apagarAvisos(); void clearSession(); setToken(null); setUser(null); setScreen("home");
+  }
+
+  // Avisos: con sesión se piden los permisos (la primera vez) y se revisa cada
+  // minuto; lo nuevo sale como notificación del teléfono. Con la app cerrada lo
+  // hace la tarea en segundo plano (src/notifications.ts).
+  const [avisos, setAvisos] = useState(0);
+  const revisar = useCallback(() => { revisarAvisos().then(setAvisos).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!user) return;
+    void prepararAvisos();
+    revisar();
+    const t = setInterval(revisar, 60_000);
+    return () => clearInterval(t);
+  }, [user, revisar]);
+
+  // Tocar un aviso (en la lista o en la notificación del teléfono) lleva a lo que avisa.
+  const ir = useCallback(async (d: Destino) => {
+    if (d.screen === "prescriptionDetail") {
+      const rx = (await api.prescriptions().catch(() => [])).find((r: any) => r.id === d.id);
+      if (rx) navigate("prescriptionDetail", { prescription: rx }); else navigate("prescriptions");
+    } else if ("id" in d) navigate(d.screen, { id: d.id });
+    else navigate(d.screen);
+    revisar();
+  }, [revisar]);
+  useEffect(() => (user ? alTocarAviso((d) => { void ir(d); }) : undefined), [user, ir]);
 
   if (comprobando) return <Splash />;
   if (!user) return (<><StatusBar style="light" /><LoginScreen onLogin={(u) => { setUser(u); setScreen("home"); }} /></>);
@@ -70,14 +100,16 @@ function Main() {
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <StatusBar style="dark" />
       <View style={{ flex: 1 }}>
-        {screen === "home" && <HomeScreen user={user} navigate={navigate} />}
+        {screen === "home" && <HomeScreen user={user} navigate={navigate} avisos={avisos} />}
         {screen === "studies" && <StudiesScreen navigate={navigate} />}
         {screen === "studyDetail" && <StudyDetailScreen id={params.id} navigate={navigate} />}
         {screen === "appointments" && <AppointmentsScreen />}
         {screen === "prescriptions" && <PrescriptionsScreen navigate={navigate} />}
         {screen === "prescriptionDetail" && <PrescriptionDetailScreen prescription={params.prescription} navigate={navigate} />}
         {screen === "messages" && <MessagesScreen anchor={params.anchor} />}
-        {screen === "profile" && <Profile user={user} onLogout={logout} />}
+        {screen === "profile" && <ProfileScreen user={user} onLogout={logout} />}
+        {screen === "notifications" && <NotificationsScreen go={(d) => { void ir(d); }} onChange={revisar} />}
+        {screen === "announcement" && <AnnouncementScreen id={params.id} onBack={() => navigate("notifications")} />}
       </View>
 
       {/* Barra inferior: ícono + texto, zona táctil de al menos 56 px y respeta la barra de gestos. */}
@@ -124,45 +156,5 @@ function Splash() {
       <LogoMark size={64} />
       <ActivityIndicator color="#fff" />
     </View>
-  );
-}
-
-function Profile({ user, onLogout }: { user: any; onLogout: () => void }) {
-  const [profile, setProfile] = useState<any>(null);
-  useEffect(() => { api.profile().then(setProfile).catch(() => {}); }, []);
-
-  const row = (label: string, value?: string | null) => (
-    <View style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
-      <Text style={{ color: colors.text2, fontSize: 12 }}>{label}</Text>
-      <Text style={{ color: colors.navy, fontSize: 15 }}>{value || "—"}</Text>
-    </View>
-  );
-
-  return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 20 }}>
-      <Text style={{ fontSize: 24, fontWeight: "800", color: colors.navy, marginBottom: 16 }}>Perfil</Text>
-      <View style={{ backgroundColor: "#fff", borderRadius: 14, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 16 }}>
-        <Text style={{ fontSize: 18, fontWeight: "700", color: colors.navy }}>{user.full_name}</Text>
-        <Text style={{ color: colors.text2, marginBottom: 8 }}>{user.email}</Text>
-        {profile && (
-          <>
-            {row("Expediente", profile.record_number)}
-            {row("Edad", profile.age != null ? `${profile.age} años` : null)}
-            {row("Teléfono", profile.phone)}
-            {row("Contacto de emergencia", profile.emergency_contact_name
-              ? `${profile.emergency_contact_name}${profile.emergency_contact_phone ? ` · ${profile.emergency_contact_phone}` : ""}`
-              : null)}
-            {row("Alergias", profile.allergies?.join(", "))}
-          </>
-        )}
-        <Text style={{ color: colors.muted, marginTop: 8, fontSize: 12 }}>
-          Si algún dato no es correcto, pide a tu médico que lo actualice.
-        </Text>
-      </View>
-      <TouchableOpacity testID="logout" onPress={onLogout}
-        style={{ backgroundColor: colors.redSoft, borderRadius: 12, padding: 16, alignItems: "center" }}>
-        <Text style={{ color: colors.red, fontWeight: "700", fontSize: 15 }}>Cerrar sesión</Text>
-      </TouchableOpacity>
-    </ScrollView>
   );
 }

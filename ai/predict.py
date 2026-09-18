@@ -70,7 +70,7 @@ def _signals_to_long_df(signals_physical: dict) -> pd.DataFrame:
 
 
 # Imagenes que genera process_one y nombre con que viajan en la respuesta.
-VISUALS = {"overlay": "overlay", "calibration": "calibration", "waveforms": "waveforms"}
+VISUALS = {"overlay": "overlay", "calibration": "calibration", "waveforms": "waveforms", "grid": "grid"}
 VISUAL_MAX_WIDTH = 1600
 
 
@@ -153,20 +153,29 @@ class EcgPredictor:
         return out
 
     # -- prediccion ---------------------------------------------------------
-    def predict(self, image_path, z_thresh: float = 3.0, visuals: bool = False) -> dict:
-        """visuals=True agrega las imagenes del procesamiento de ESTA imagen (JPEG en base64)."""
+    def predict(self, image_path, z_thresh: float = 3.0, visuals: bool = False,
+                layout: dict | None = None) -> dict:
+        """
+        visuals=True agrega las imagenes del procesamiento de ESTA imagen (JPEG en base64).
+        layout: distribucion manual de las derivaciones (ecg_grid.validate_layout).
+        """
         t0 = time.time()
         with tempfile.TemporaryDirectory() as tmp:
             result = process_one(Path(image_path), output_dir=Path(tmp),
-                                 save_csv=False, save_viz=visuals, verbose=False)
+                                 save_csv=False, save_viz=visuals, verbose=False, layout=layout)
             images = _encode_visuals(result.get("paths", {})) if visuals else {}
         signals = result["signals"]
         scale = result.get("scale", {}) or {}
-        cells = result.get("cells", {}) or {}
+        # Recuadros en coordenadas de la foto subida (si se enderezo, ya vienen
+        # de vuelta desde el lienzo del dataset).
+        cells = result.get("cells_photo") or result.get("cells", {}) or {}
 
         calibration_ok = not bool(scale.get("fallback", True))
         # Compuerta de validez: ¿la señal extraída es un ECG plausible?
         quality = sq.assess_quality(signals, calibration_ok=calibration_ok)
+        # Como se ubico la cuadricula: "rosa" (imagen limpia), "marco" (foto
+        # enderezada por su marco) o "estimada" (no se encontro: revisar las derivaciones).
+        quality["grid"] = result.get("grid_method", "estimada")
 
         feats = self._features_row(signals)
         X = pd.DataFrame([{c: feats.get(c, np.nan)
@@ -203,6 +212,8 @@ class EcgPredictor:
                 "ok": calibration_ok,
             },
             "quality": quality,
+            # Donde quedaron el marco y las divisiones: la web lo dibuja para corregirlo.
+            "layout": result.get("layout"),
             **({"visuals": images} if visuals else {}),
             "processing_ms": round((time.time() - t0) * 1000, 1),
         }

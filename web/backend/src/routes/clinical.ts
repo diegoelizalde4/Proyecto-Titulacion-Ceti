@@ -45,6 +45,17 @@ clinicalRouter.post("/notifications/:id/read", requireAuth, async (req, res) => 
   res.json({ ok: true });
 });
 
+// Limpiar la campana: una (al abrirla) o todas. Sólo afecta las del usuario.
+clinicalRouter.delete("/notifications/:id", requireAuth, async (req, res) => {
+  await store.deleteNotification(req.params.id, req.user!.id);
+  res.status(204).send();
+});
+
+clinicalRouter.delete("/notifications", requireAuth, async (req, res) => {
+  await store.clearNotifications(req.user!.id);
+  res.status(204).send();
+});
+
 // ---- estadísticas del panel ----------------------------------------------
 const MONTHS_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 

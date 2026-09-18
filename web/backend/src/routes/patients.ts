@@ -11,6 +11,7 @@ import { storage } from "../services/storage.js";
 import { PHONE_RE, clearableText, safeFileName, sniffType } from "../services/validation.js";
 import { signResourceToken, verifyResourceToken } from "../auth/jwt.js";
 import { newActivationCode, pendingPatientAccount } from "../services/mfa.js";
+import { transferPatient } from "../services/transfer.js";
 import type { AccountStatus, ClinicalNote, Patient, PatientFile, PatientUpdate } from "../types.js";
 
 export const patientsRouter = Router();
@@ -231,6 +232,45 @@ patientsRouter.put("/patients/:id", requireAuth, requireDoctor, async (req, res)
   const updated = await store.updatePatient(p.id, patch);
   await store.log(req.user!.email, "patient_updated", `patient:${p.id}`);
   res.json(patientDetail(updated!));
+});
+
+// ---------------------------------------------------------------------------
+// Transferencia a otro médico titular. Sólo la hace el titular actual: un médico
+// con acceso compartido puede consultar el expediente, no decidir quién lo lleva.
+// ---------------------------------------------------------------------------
+
+// Médicos registrados y activos, para elegir a quién transferir.
+patientsRouter.get("/doctors/directory", requireAuth, requireDoctor, async (req, res) => {
+  const list = (await store.listDoctors()).filter((d) => d.active && d.id !== req.user!.id);
+  res.json(list.map((d) => ({ id: d.id, full_name: d.full_name, specialty: d.specialty })));
+});
+
+const transferSchema = z.object({
+  to_doctor_id: z.string({ required_error: "Elige al médico." }).min(1, "Elige al médico."),
+  keep_access: z.boolean().default(true),
+  reason: z.string().trim().max(300).optional(),
+}).strict();
+
+patientsRouter.post("/patients/:id/transfer", requireAuth, requireDoctor, async (req, res) => {
+  const p = await ownPatient(req, res);
+  if (!p) return;
+  if (p.doctor_id !== req.user!.id)
+    return res.status(403).json({ message: "Sólo el médico titular puede transferir al paciente." });
+  const parsed = transferSchema.safeParse(req.body);
+  if (!parsed.success)
+    return res.status(422).json({ message: "Datos inválidos.", errors: parsed.error.flatten().fieldErrors });
+  const { to_doctor_id, keep_access, reason } = parsed.data;
+  const to = await store.findUserById(to_doctor_id);
+  if (!to || to.role !== "doctor" || to.active === false)
+    return res.status(422).json({ message: "Ese médico no existe o está desactivado.",
+      errors: { to_doctor_id: ["Elige un médico registrado y activo."] } });
+  if (to.id === req.user!.id)
+    return res.status(422).json({ message: "Ya eres el médico titular.", errors: { to_doctor_id: ["Elige a otro médico."] } });
+
+  await transferPatient(p, to.id, { keepAccess: keep_access, byName: req.user!.full_name, reason: reason || undefined });
+  await store.log(req.user!.email, keep_access ? "patient_transferred" : "patient_transferred_no_access",
+    `patient:${p.id}->user:${to.id}`);
+  res.json({ doctors: await store.doctorsOfPatient(p.id), still_has_access: keep_access });
 });
 
 // ---------------------------------------------------------------------------

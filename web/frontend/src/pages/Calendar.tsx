@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api";
 import { PatientPicker } from "../components/PatientPicker";
+import { useFeedback } from "../components/Feedback";
 import { addDays, fmtCalendarDate, fmtDateTime, fmtTime, localDate, weekday } from "../format";
 
 const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -21,6 +22,7 @@ export function Calendar() {
   const [form, setForm] = useState({ patient_id: "", date: today, time: "09:00", reason: "" });
   const [formNotice, setFormNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const { confirm, toast } = useFeedback();
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const load = () => api.appointments(weekStart, addDays(weekStart, 6))
@@ -44,8 +46,19 @@ export function Calendar() {
   }
 
   async function cancel(a: any) {
-    if (!window.confirm(`¿Cancelar la cita de ${a.patient_name} (${fmtDateTime(a.starts_at)})?`)) return;
-    await api.cancelAppointment(a.id).catch(() => {});
+    const ok = await confirm({
+      title: "¿Cancelar la cita?",
+      message: <><b>{a.patient_name}</b> · {fmtDateTime(a.starts_at)}<br />
+        El paciente recibirá un aviso en su app y el horario quedará libre.</>,
+      confirmLabel: "Cancelar cita", cancelLabel: "No, mantenerla", danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api.cancelAppointment(a.id);
+      toast(`Cita de ${a.patient_name} cancelada. Se avisó al paciente.`);
+    } catch (e: any) {
+      toast(e.message ?? "No se pudo cancelar la cita.", "error");
+    }
     load();
   }
 
@@ -83,7 +96,7 @@ export function Calendar() {
                           {a.created_by === "patient" ? "Desde la app" : "Consultorio"}
                         </span>
                         {a.status === "confirmada" && (
-                          <button onClick={() => cancel(a)} aria-label="Cancelar cita"
+                          <button onClick={() => cancel(a)} aria-label={`Cancelar la cita de ${a.patient_name}`}
                             style={{ border: "none", background: "none", color: "var(--red)", cursor: "pointer", fontSize: 12 }}>
                             Cancelar
                           </button>

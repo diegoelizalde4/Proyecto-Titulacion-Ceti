@@ -12,6 +12,7 @@ import { appointmentsRouter } from "./routes/appointments.js";
 import { adminRouter } from "./routes/admin.js";
 import { clinicalRouter } from "./routes/clinical.js";
 import { messagesRouter } from "./routes/messages.js";
+import { announcementsRouter } from "./routes/announcements.js";
 import { iaHealth } from "./services/iaClient.js";
 import { config } from "./config.js";
 
@@ -42,6 +43,7 @@ export function createApp() {
   app.use("/api", appointmentsRouter);
   app.use("/api", clinicalRouter);
   app.use("/api", messagesRouter);
+  app.use("/api", announcementsRouter);
   app.use("/api", adminRouter);
 
   app.use((_req, res) => res.status(404).json({ message: "Ruta no encontrada." }));

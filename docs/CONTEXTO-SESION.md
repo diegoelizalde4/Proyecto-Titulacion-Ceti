@@ -66,6 +66,32 @@ tiene 1 réplica). El código de activación existe para que nadie active la cue
    el Galaxy M35 el 2026-09-13 a las 10:38 (`mx.ceti.cardiodetect`, versionName 1.0.0, versionCode 1).
    Apunta al backend de Azure ya desplegado.
 
+### Ronda 2026-09-18, tarde (sin desplegar)
+
+Detalle en [`cambios/2026-09-18-cuadricula-del-ecg.md`](cambios/2026-09-18-cuadricula-del-ecg.md) y
+[`cambios/2026-09-18-avisos-y-anuncios.md`](cambios/2026-09-18-avisos-y-anuncios.md).
+
+| Pedido | Dónde quedó |
+|---|---|
+| La IA no ubicaba la cuadrícula en una foto de pantalla y corría las derivaciones una fila | `ai/ecg_grid.py` (capa 2): marco de la cuadrícula, foto enderezada al lienzo del dataset; pestaña «Cuadrícula ubicada» en el estudio |
+| Teclado tapaba el campo en Mensajes (app) | `src/useKeyboardOverlap.ts` |
+| Editar teléfono, contacto de emergencia y alergias en la app | Perfil → «Editar mis datos» · `PUT /api/me/profile` |
+| Alarma sin permiso mostraba error | Abre los ajustes de la app en el teléfono |
+| Cancelar cita usaba el cuadro del navegador | `components/Feedback.tsx` (diálogo y avisos propios) |
+| Ojito y confirmación de contraseñas en el panel de administración | `components/PasswordField.tsx`, `pages/Admin.tsx` |
+| Transferir paciente a otro médico, con avisos al médico y al paciente | Expediente → «Transferir paciente» · `POST /api/patients/:id/transfer` |
+| Avisos al teléfono del paciente (ECG revisado, receta, citas…) | `src/notifications.ts` (notificaciones locales + tarea en segundo plano, sin Firebase) |
+| Anuncios del administrador con mensaje extendido | Administración → «Anuncios» · `/api/admin/announcements` |
+| La web se quedaba en blanco a los 15 min | `api.ts` renueva el acceso con el `refresh_token` (sessionStorage); si no puede, vuelve al login con aviso |
+| Limpiar notificaciones; abrir una la quita | Campana: «Limpiar todas», ×, `DELETE /api/notifications[/:id]` |
+| Categoría nueva: marcar en qué derivación se vio | Ventana con la foto y los 13 recuadros · `leads` al validar |
+| Acomodar a mano las 12 derivaciones y volver a analizar (opcional) | Estudio → «Ajustar derivaciones…» · `POST /api/studies/:id/reanalyze` · campo `layout` de la IA |
+
+Detalle de las últimas cuatro en [`cambios/2026-09-18-derivaciones-y-sesion.md`](cambios/2026-09-18-derivaciones-y-sesion.md).
+
+**Para desplegar:** IA `v3`, backend `v5`, frontend `v6` y APK 1.2.0 (versionCode 3) con
+`prebuild --clean` (se agregaron `expo-notifications`, `expo-background-task` y `expo-task-manager`).
+
 **Ramas:** sólo existe `master`. La rama `docs/documento-tecnico-expandido` tenía código (PostgreSQL,
 imagen del ECG, cámara) y se fusionó el 2026-09-12. **No volver a trabajar código en ramas de documentación.**
 

@@ -10,12 +10,13 @@ import { Study } from "./pages/Study";
 import { Calendar } from "./pages/Calendar";
 import { Profile } from "./pages/Profile";
 import { Admin } from "./pages/Admin";
+import { AnnouncementPage } from "./pages/AnnouncementPage";
 import type { ReactNode } from "react";
 
 function Protected({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
   const { user, loading } = useAuth();
   if (loading) return <div style={{ padding: 40 }}>Cargando…</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" replace state={{ from: window.location.pathname + window.location.search }} />;
   // El administrador sólo usa su panel; los médicos no entran a él.
   if (admin && user.role !== "admin") return <Navigate to="/" replace />;
   if (!admin && user.role === "admin") return <Navigate to="/admin" replace />;
@@ -33,6 +34,7 @@ export function App() {
       <Route path="/estudios/:id" element={<Protected><Study /></Protected>} />
       <Route path="/calendario" element={<Protected><Calendar /></Protected>} />
       <Route path="/perfil" element={<Protected><Profile /></Protected>} />
+      <Route path="/anuncios/:id" element={<Protected><AnnouncementPage /></Protected>} />
       <Route path="/admin" element={<Protected admin><Admin /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

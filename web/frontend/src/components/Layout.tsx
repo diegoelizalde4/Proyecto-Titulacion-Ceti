@@ -77,13 +77,42 @@ export function Layout({ children }: { children: ReactNode }) {
           <button className="btn btn-ghost" style={{ display: "flex", alignItems: "center", gap: 6 }}
             onClick={() => { logout(); nav("/login"); }}><Icon name="logout" size={16} />Salir</button>
         </header>
+        {!isAdmin && <MaintenanceBanner />}
         <main style={{ padding: 28, flex: 1 }}>{children}</main>
       </div>
     </div>
   );
 }
 
-/** Campana con los estudios subidos y las citas pedidas desde la app. */
+/** Mantenimientos programados que aún no terminan (anuncios del administrador). */
+function MaintenanceBanner() {
+  const [list, setList] = useState<any[]>([]);
+  useEffect(() => {
+    const load = () => api.currentAnnouncements().then(setList).catch(() => {});
+    load();
+    const id = window.setInterval(load, 5 * 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  if (list.length === 0) return null;
+  const a = list[0];
+  return (
+    <div className="maintenance-banner" role="status">
+      <Icon name="shield" size={18} />
+      <span style={{ flex: 1 }}>
+        <b>{a.title}.</b> {a.summary}
+        {a.starts_at && <> Desde {fmtDateTime(a.starts_at)}</>}{a.ends_at && <> hasta {fmtDateTime(a.ends_at)}</>}.
+      </span>
+      <Link to={`/anuncios/${a.id}`}>Ver aviso</Link>
+    </div>
+  );
+}
+
+const NOTIF_ICON: Record<string, string> = {
+  study_uploaded: "activity", appointment_requested: "calendar", appointment_cancelled: "calendar",
+  message: "chat", patient_transferred: "transfer", patient_updated: "pencil", announcement: "megaphone",
+};
+
+/** Campana: estudios subidos, citas, mensajes, pacientes transferidos y anuncios. */
 export function Notifications() {
   const [data, setData] = useState<{ unread: number; data: any[] }>({ unread: 0, data: [] });
   const [open, setOpen] = useState(false);
@@ -106,10 +135,25 @@ export function Notifications() {
     return () => { document.removeEventListener("mousedown", onClick); document.removeEventListener("keydown", onKey); };
   }, [open]);
 
+  // Abrir una notificación la quita de la campana: ya cumplió su función.
   async function go(n: any) {
     setOpen(false);
-    if (!n.read_at) { await api.readNotification(n.id).catch(() => {}); load(); }
+    setData((d) => ({ unread: d.unread - (n.read_at ? 0 : 1), data: d.data.filter((x) => x.id !== n.id) }));
+    await api.deleteNotification(n.id).catch(() => {});
+    load();
     if (n.link) nav(n.link);
+  }
+
+  async function dismiss(n: any) {
+    setData((d) => ({ unread: d.unread - (n.read_at ? 0 : 1), data: d.data.filter((x) => x.id !== n.id) }));
+    await api.deleteNotification(n.id).catch(() => {});
+    load();
+  }
+
+  async function clearAll() {
+    setData({ unread: 0, data: [] });
+    await api.clearNotifications().catch(() => {});
+    load();
   }
 
   return (
@@ -123,17 +167,17 @@ export function Notifications() {
         <div className="notif-panel" role="dialog" aria-label="Notificaciones">
           <div className="notif-head">
             <b>Notificaciones</b>
-            {data.unread > 0 && (
-              <button className="link-btn" onClick={async () => { await api.readAllNotifications(); load(); }}>
-                Marcar todas como leídas</button>
+            {data.data.length > 0 && (
+              <button className="link-btn" onClick={clearAll}>Limpiar todas</button>
             )}
           </div>
           {data.data.length === 0 ? <p className="muted small" style={{ padding: "8px 14px" }}>Sin notificaciones.</p> : (
             <ul className="notif-list">
               {data.data.map((n) => (
-                <li key={n.id}>
+                <li key={n.id} className="notif-row">
+                  <button className="notif-dismiss" aria-label={`Quitar: ${n.title}`} onClick={() => dismiss(n)}>×</button>
                   <button className={`notif-item${n.read_at ? "" : " unread"}`} onClick={() => go(n)}>
-                    <span className="notif-icon"><Icon name={n.type === "study_uploaded" ? "activity" : "calendar"} size={16} /></span>
+                    <span className="notif-icon"><Icon name={NOTIF_ICON[n.type] ?? "bell"} size={16} /></span>
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <b>{n.title}</b>
                       <span className="notif-body">{n.body}</span>

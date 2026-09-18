@@ -24,6 +24,7 @@ DEPENDENCIAS: fastapi, uvicorn[standard], python-multipart (+ las del modelo)
 
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -31,6 +32,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, Form, Header, UploadFile
 from fastapi.responses import JSONResponse
 
+from ecg_grid import LayoutError
 from predict import EcgPredictor
 
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/bmp", "image/tiff"}
@@ -86,6 +88,7 @@ def health() -> dict:
 async def predict(image: UploadFile = File(...),
                   study_id: str | None = Form(None),
                   visuals: bool = Form(True),
+                  layout: str | None = Form(None),
                   x_service_key: str | None = Header(default=None)):
     # Autenticacion de servicio (opcional, gated por env)
     expected = os.getenv("ECG_SERVICE_KEY")
@@ -101,6 +104,14 @@ async def predict(image: UploadFile = File(...),
     if len(data) > MAX_BYTES:
         return _error(413, "payload_too_large", "Imagen demasiado grande (>15MB).")
 
+    # Distribucion manual de las derivaciones (el medico corrigio la cuadricula).
+    manual_layout = None
+    if layout:
+        try:
+            manual_layout = json.loads(layout)
+        except ValueError:
+            return _error(422, "invalid_layout", "La distribucion manual no es JSON valido.")
+
     # Modelo cargado?
     try:
         predictor = get_predictor()
@@ -113,7 +124,10 @@ async def predict(image: UploadFile = File(...),
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
             tmp.write(data)
             tmp_path = Path(tmp.name)
-        result = predictor.predict(tmp_path, visuals=visuals)
+        try:
+            result = predictor.predict(tmp_path, visuals=visuals, layout=manual_layout)
+        except LayoutError as e:
+            return _error(422, "invalid_layout", "La distribucion manual no es valida.", str(e))
         # Compuerta de validez: si la senal no es un ECG plausible -> 422.
         quality = result.get("quality", {})
         if not quality.get("is_ecg", True):

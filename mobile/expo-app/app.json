@@ -3,7 +3,7 @@
     "name": "CardioDetect",
     "slug": "cardiodetect",
     "scheme": "cardiodetect",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "mx.ceti.cardiodetect",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -43,7 +43,15 @@
           "photosPermission": "CardioDetect accede a tus fotos para que subas la imagen de tu electrocardiograma."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-background-task",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#2F6BED"
+        }
+      ]
     ],
     "extra": {
       "comentario": "EXPO_PUBLIC_API_URL debe apuntar al backend desplegado. Sin definirla, la app usa localhost (web) o 10.0.2.2 (emulador Android), que no funcionan en un teléfono real."

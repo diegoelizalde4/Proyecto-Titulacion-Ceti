@@ -1,5 +1,17 @@
-// Cliente tipado del API. Guarda el access token en memoria + localStorage.
+// Cliente tipado del API.
+//
+// El access_token dura 15 minutos. Antes la web no lo renovaba: al vencer, cada
+// petición respondía 401 y las páginas se quedaban en blanco sin explicación.
+// Ahora, ante un 401, se canjea el refresh_token por una sesión nueva y se repite
+// la petición una vez; si ya no se puede, se avisa (evento `cd:session-expired`)
+// y la app regresa al inicio de sesión.
+//
+// El refresh_token (7 días) se guarda en sessionStorage, no en localStorage: la
+// sesión termina al cerrar el navegador, que es lo prudente en una computadora
+// de consultorio que usa más de una persona.
 const TOKEN_KEY = "cd_token";
+const REFRESH_KEY = "cd_refresh";
+export const SESSION_EXPIRED_EVENT = "cd:session-expired";
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -8,6 +20,38 @@ export function setToken(t: string | null) {
   if (t) localStorage.setItem(TOKEN_KEY, t);
   else localStorage.removeItem(TOKEN_KEY);
 }
+export function setRefreshToken(t: string | null) {
+  try {
+    if (t) sessionStorage.setItem(REFRESH_KEY, t);
+    else sessionStorage.removeItem(REFRESH_KEY);
+  } catch { /* sin almacenamiento: la sesión dura lo que el access_token */ }
+}
+const getRefreshToken = () => { try { return sessionStorage.getItem(REFRESH_KEY); } catch { return null; } };
+
+// Varias peticiones pueden recibir 401 a la vez (la campana, la página): una
+// sola renovación para todas.
+let renewing: Promise<string | null> | null = null;
+function renewSession(): Promise<string | null> {
+  const refresh = getRefreshToken();
+  if (!refresh) return Promise.resolve(null);
+  renewing ??= fetch("/api/auth/refresh", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: refresh }),
+  }).then(async (res) => {
+    if (!res.ok) return null;
+    const data = await res.json();
+    setToken(data.access_token);
+    setRefreshToken(data.refresh_token);
+    return data.access_token as string;
+  }).catch(() => null).finally(() => { renewing = null; });
+  return renewing;
+}
+
+function expireSession() {
+  setToken(null);
+  setRefreshToken(null);
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public errors: Record<string, string[]> = {}) {
@@ -15,7 +59,7 @@ export class ApiError extends Error {
   }
 }
 
-async function req<T>(method: string, path: string, body?: unknown, isForm = false): Promise<T> {
+async function req<T>(method: string, path: string, body?: unknown, isForm = false, retry = false): Promise<T> {
   const headers: Record<string, string> = {};
   const token = getToken();
   if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -24,6 +68,12 @@ async function req<T>(method: string, path: string, body?: unknown, isForm = fal
   else if (body !== undefined) { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
 
   const res = await fetch(`/api${path}`, { method, headers, body: payload });
+  // Token vencido: se renueva una vez y se repite. Las rutas /auth quedan fuera
+  // (su 401 significa credenciales o código incorrectos, no sesión vencida).
+  if (res.status === 401 && !path.startsWith("/auth/")) {
+    if (!retry && (await renewSession())) return req<T>(method, path, body, isForm, true);
+    if (token) expireSession();
+  }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, (data as any).message ?? "Error de red", (data as any).errors);
@@ -54,6 +104,9 @@ export const api = {
     return req<any>("POST", "/studies", fd, true);
   },
   validate: (studyId: string, body: any) => req<any>("POST", `/studies/${studyId}/validate`, body),
+  /** Vuelve a analizar la foto con la distribución de derivaciones que acomodó el médico. */
+  reanalyzeStudy: (studyId: string, layout: { quad: [number, number][]; rows: number[]; cols: number[] }) =>
+    req<any>("POST", `/studies/${studyId}/reanalyze`, { layout }),
   medications: (search = "") => req<any>("GET", `/medications?search=${encodeURIComponent(search)}`),
   createPrescription: (body: any) => req<any>("POST", "/prescriptions", body),
   signPrescription: (id: string, signature_password: string) =>
@@ -86,6 +139,8 @@ export const api = {
   notifications: () => req<{ unread: number; data: any[] }>("GET", "/notifications"),
   readNotification: (id: string) => req<any>("POST", `/notifications/${id}/read`),
   readAllNotifications: () => req<any>("POST", "/notifications/read-all"),
+  deleteNotification: (id: string) => req<void>("DELETE", `/notifications/${id}`),
+  clearNotifications: () => req<void>("DELETE", "/notifications"),
   dashboardStats: (months = 6) => req<any>("GET", `/dashboard/stats?months=${months}`),
 
   // Mensajes con el paciente (un hilo por expediente)
@@ -93,6 +148,15 @@ export const api = {
   sendMessage: (patientId: string, body: { body: string; study_id?: string; prescription_id?: string }) =>
     req<any>("POST", `/patients/${patientId}/messages`, body),
   readMessages: (patientId: string) => req<{ read: number }>("POST", `/patients/${patientId}/messages/read`),
+
+  // Transferencia del paciente a otro médico titular
+  doctorDirectory: () => req<any[]>("GET", "/doctors/directory"),
+  transferPatient: (patientId: string, body: { to_doctor_id: string; keep_access: boolean; reason?: string }) =>
+    req<any>("POST", `/patients/${patientId}/transfer`, body),
+
+  // Anuncios del administrador (lectura)
+  announcement: (id: string) => req<any>("GET", `/announcements/${id}`),
+  currentAnnouncements: () => req<any[]>("GET", "/announcements/current"),
 
   // Administración
   admin: {
@@ -109,5 +173,9 @@ export const api = {
     removeDoctor: (patientId: string, doctorId: string) =>
       req<any[]>("DELETE", `/admin/patients/${patientId}/doctors/${doctorId}`),
     audit: (limit = 50) => req<any[]>("GET", `/admin/audit?limit=${limit}`),
+    announcements: () => req<any[]>("GET", "/admin/announcements"),
+    createAnnouncement: (body: any) => req<any>("POST", "/admin/announcements", body),
+    uploadAnnouncementImage: (image: File) =>
+      req<{ key: string }>("POST", "/admin/announcements/images", form({ image }), true),
   },
 };

@@ -11,7 +11,7 @@ import type {
   Medication, Prescription, AuditEntry, EcgClass, StudyStatus, LeadSignal,
   DoctorProfile, DoctorProfileUpdate, ClinicalNote, PatientFile,
   DoctorSchedule, Appointment, TrustedDevice,
-  DiagnosisCategory, PatientDoctor, DoctorSummary, AppNotification, Message,
+  DiagnosisCategory, PatientDoctor, DoctorSummary, AppNotification, Message, Announcement,
 } from "../types.js";
 import { OTHER_MEDICATION_KEY } from "../types.js";
 import { BUILTIN_CATEGORIES } from "../services/categories.js";
@@ -75,6 +75,7 @@ export class MemoryStore implements Store {
   customCategories: DiagnosisCategory[] = [];
   notifications: AppNotification[] = [];
   messages: Message[] = [];
+  announcementList: Announcement[] = [];
 
   constructor() {
     this.seed();
@@ -381,6 +382,27 @@ export class MemoryStore implements Store {
   }
   async markAllNotificationsRead(userId: string, at: string) {
     for (const n of this.notifications) if (n.user_id === userId && !n.read_at) n.read_at = at;
+  }
+  async deleteNotification(id: string, userId: string) {
+    this.notifications = this.notifications.filter((n) => !(n.id === id && n.user_id === userId));
+  }
+  async clearNotifications(userId: string) {
+    this.notifications = this.notifications.filter((n) => n.user_id !== userId);
+  }
+
+  // ---- anuncios ----
+  async activeUserIds(roles: Array<"doctor" | "patient">) {
+    // Una cuenta de paciente pendiente de activar no tiene contraseña: no la usa nadie aún.
+    return this.users.filter((u) => roles.includes(u.role as "doctor" | "patient")
+      && u.active !== false && u.passwordHash !== "").map((u) => u.id);
+  }
+  async createAnnouncement(a: Announcement) { this.announcementList.push({ ...a }); }
+  async findAnnouncement(id: string) {
+    const a = this.announcementList.find((x) => x.id === id);
+    return a ? { ...a } : undefined;
+  }
+  async announcements(limit = 50) {
+    return [...this.announcementList].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit);
   }
 
   // ---- mensajes ----

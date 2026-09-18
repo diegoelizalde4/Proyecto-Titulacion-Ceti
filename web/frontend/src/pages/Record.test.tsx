@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Providers } from "../test/providers";
 import { vi, beforeEach, describe, it, expect } from "vitest";
 
 vi.mock("../api", () => ({
@@ -31,6 +32,7 @@ function renderAt(url: string) {
     <MemoryRouter initialEntries={[url]}>
       <Routes><Route path="/pacientes/:id" element={<Record />} /></Routes>
     </MemoryRouter>,
+    { wrapper: Providers },
   );
 }
 

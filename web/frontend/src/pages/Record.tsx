@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api";
+import { useAuth } from "../auth";
+import { useFeedback } from "../components/Feedback";
+import { Icon } from "../components/Icon";
 import { PatientData } from "./record/PatientData";
+import { TransferPatient } from "./record/TransferPatient";
 import { Expediente } from "./record/Expediente";
 import { Prescriptions } from "./record/Prescriptions";
 import { Messages } from "./record/Messages";
@@ -22,12 +26,14 @@ export function Record() {
   const [uploadError, setUploadError] = useState("");
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [transferring, setTransferring] = useState(false);
+  const { user } = useAuth();
+  const { toast } = useFeedback();
 
   const tab = TABS.some((t) => t.key === params.get("tab")) ? params.get("tab")! : "expediente";
 
-  useEffect(() => {
-    api.patient(id!).then(setRec).catch(() => setLoadError("No se pudo cargar el expediente."));
-  }, [id]);
+  const load = () => api.patient(id!).then(setRec).catch(() => setLoadError("No se pudo cargar el expediente."));
+  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [id]);
 
   async function upload(file: File) {
     setUploading(true); setUploadError("");
@@ -42,6 +48,9 @@ export function Record() {
   if (loadError) return <div className="alert alert-error">{loadError}</div>;
   if (!rec) return <p className="muted">Cargando…</p>;
 
+  const principal = rec.doctors?.find((d: any) => d.is_principal);
+  const isPrincipal = principal?.doctor_id === user?.id;
+
   return (
     <div>
       <Link to="/pacientes" className="muted">← Pacientes</Link>
@@ -51,8 +60,18 @@ export function Record() {
           <div className="muted">
             {rec.record_number} · {rec.age} años · {rec.sex === "F" ? "Femenino" : "Masculino"}
           </div>
+          {principal && (
+            <div className="muted small" style={{ marginTop: 4 }}>
+              Médico titular: <b style={{ color: "var(--navy)" }}>{isPrincipal ? "tú" : principal.full_name}</b>
+              {!isPrincipal && " · tienes acceso compartido"}
+            </div>
+          )}
         </div>
-        <div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {isPrincipal && (
+            <button className="btn btn-ghost" style={{ display: "flex", alignItems: "center", gap: 6 }}
+              onClick={() => setTransferring(true)}><Icon name="transfer" size={16} />Transferir paciente</button>
+          )}
           <button className="btn btn-primary" disabled={uploading} onClick={() => fileRef.current?.click()}>
             {uploading ? "Analizando con IA…" : "Subir ECG"}
           </button>
@@ -78,6 +97,15 @@ export function Record() {
       {tab === "datos" && <PatientData patient={rec} onSaved={(p) => setRec({ ...rec, ...p })} />}
       {tab === "recetas" && <Prescriptions patient={rec} studyId={params.get("study")} />}
       {tab === "mensajes" && <Messages patient={rec} studyId={params.get("study")} />}
+
+      {transferring && (
+        <TransferPatient patient={rec} onClose={() => setTransferring(false)}
+          onDone={({ toName, keepAccess }) => {
+            setTransferring(false);
+            toast(`${rec.full_name} ahora está a cargo de ${toName}. Se avisó al médico y al paciente.`);
+            if (keepAccess) load(); else nav("/pacientes");
+          }} />
+      )}
     </div>
   );
 }

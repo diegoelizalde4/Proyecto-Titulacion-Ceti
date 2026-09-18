@@ -6,6 +6,7 @@ import { requireAuth, requireDoctor } from "../middleware/auth.js";
 import { verifyPassword } from "../auth/password.js";
 import { OTHER_MEDICATION_KEY, type Prescription } from "../types.js";
 import { withDetails } from "../services/prescriptions.js";
+import { notifyPatient } from "../services/notify.js";
 
 export const prescriptionsRouter = Router();
 
@@ -74,6 +75,10 @@ prescriptionsRouter.post("/prescriptions/:id/sign", requireAuth, requireDoctor, 
   const signedAt = new Date().toISOString();
   await store.markPrescriptionSigned(rx.id, signedAt);
   await store.log(req.user!.email, "prescription_signed", `rx:${rx.id}`);
+  const patient = await store.findPatient(rx.patient_id);
+  if (patient) await notifyPatient(patient, "prescription_signed", "Tienes una receta nueva",
+    `${req.user!.full_name} firmó tu receta. Ábrela para ver tus medicamentos y programar alarmas.`,
+    `app:prescription:${rx.id}`);
   res.json((await withDetails([{ ...rx, status: "signed", signed_at: signedAt }]))[0]);
 });
 

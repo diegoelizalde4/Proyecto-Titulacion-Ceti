@@ -1,4 +1,4 @@
-import { notify, doctorIdsOf } from "../services/notify.js";
+import { notify, notifyPatient, doctorIdsOf, dayLabel } from "../services/notify.js";
 import { verifyResourceToken } from "../auth/jwt.js";
 import { Router } from "express";
 import multer from "multer";
@@ -10,12 +10,26 @@ import { predictEcg } from "../services/iaClient.js";
 import { storage } from "../services/storage.js";
 import { serializeStudy } from "../services/studies.js";
 import { verifyImageToken } from "../auth/jwt.js";
-import type { Study, Validation, EcgClass, Patient } from "../types.js";
+import { ECG_LEADS, type Study, type Validation, type EcgClass, type Patient, type Prediction } from "../types.js";
 
 export const studiesRouter = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
 
 const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
+/** Las imágenes del procesamiento se guardan junto a la foto y se sirven firmadas. */
+async function saveVisuals(encoded: Record<string, string> | undefined): Promise<Record<string, string>> {
+  const visuals: Record<string, string> = {};
+  for (const [name, b64] of Object.entries(encoded ?? {})) {
+    if (!/^[a-z_]{1,20}$/.test(name) || typeof b64 !== "string") continue;
+    try {
+      visuals[name] = await storage.save("ecg", Buffer.from(b64, "base64"), "image/jpeg");
+    } catch (e) {
+      console.warn(`[studies] No se pudo guardar la imagen ${name}:`, e);
+    }
+  }
+  return visuals;
+}
 
 // POST /studies — sube imagen, la almacena, orquesta la IA y persiste la predicción.
 // Médico: requiere patient_id. Paciente: usa su propio expediente vinculado.
@@ -50,17 +64,7 @@ studiesRouter.post("/studies", requireAuth, upload.single("image"), async (req, 
   // Llamada al microservicio de IA
   const result = await predictEcg(req.file.buffer, req.file.originalname || "ecg.jpg", contentType);
   if (result.ok) {
-    // Las imágenes del procesamiento se guardan junto a la foto y se sirven firmadas.
-    const visuals: Record<string, string> = {};
-    for (const [name, b64] of Object.entries(result.visuals ?? {})) {
-      if (!/^[a-z_]{1,20}$/.test(name) || typeof b64 !== "string") continue;
-      try {
-        visuals[name] = await storage.save("ecg", Buffer.from(b64, "base64"), "image/jpeg");
-      } catch (e) {
-        console.warn(`[studies] No se pudo guardar la imagen ${name}:`, e);
-      }
-    }
-    result.prediction.visuals = visuals;
+    result.prediction.visuals = await saveVisuals(result.visuals);
     study.prediction = result.prediction;
     study.status = "prediagnosticado";
     await store.setStudyPrediction(study.id, result.prediction, "prediagnosticado");
@@ -134,6 +138,9 @@ const validateSchema = z.object({
   // Una de las 4 clases del modelo o una categoría del catálogo (GET /categories).
   corrected_class: z.string().trim().min(1).max(60).optional(),
   note: z.string().optional(),
+  // Derivaciones donde el médico ubicó el hallazgo.
+  leads: z.array(z.enum(ECG_LEADS, { errorMap: () => ({ message: "Derivación desconocida." }) }))
+    .max(ECG_LEADS.length).optional(),
 });
 
 // POST /studies/:id/validate — decisión clínica (HITL) + bitácora.
@@ -150,8 +157,16 @@ studiesRouter.post("/studies/:id/validate", requireAuth, requireDoctor, async (r
   const { action, corrected_class, note } = parsed.data;
   if (action === "correct" && !corrected_class)
     return res.status(422).json({ message: "corrected_class es requerido al corregir." });
-  if (action === "correct" && !(await store.categories()).some((c) => c.key === corrected_class))
+  const category = action === "correct" ? (await store.categories()).find((c) => c.key === corrected_class) : undefined;
+  if (action === "correct" && !category)
     return res.status(422).json({ message: "La categoría no existe. Agrégala primero al catálogo." });
+  // Una categoría que agregaron los médicos no la conoce el modelo: para que el
+  // caso sirva de ejemplo (y para el siguiente médico que lo lea) se indica en qué
+  // derivaciones se vio.
+  const leads = [...new Set(parsed.data.leads ?? [])];
+  if (category && !category.builtin && leads.length === 0)
+    return res.status(422).json({ message: "Marca en qué derivación viste el hallazgo.",
+      errors: { leads: ["Marca al menos una derivación."] } });
 
   const predicted = s.prediction?.predicted_class ?? "Normal";
   const finalClass: string =
@@ -161,9 +176,60 @@ studiesRouter.post("/studies/:id/validate", requireAuth, requireDoctor, async (r
   const validation: Validation = {
     id: randomUUID(), doctor_id: req.user!.id, action,
     final_class: finalClass, note, validated_at: new Date().toISOString(),
+    ...(leads.length ? { leads } : {}),
   };
   await store.setStudyValidation(s.id, validation);
   await store.updatePatientLastResult(s.patient_id, finalClass, s.created_at);
   await store.log(req.user!.email, `validate:${action}`, `study:${s.id}`);
+  // Sin el diagnóstico en el texto: una notificación se ve en la pantalla
+  // bloqueada, y el resultado se lee dentro de la app.
+  await notifyPatient(patient, "study_validated", "Tu médico revisó tu ECG",
+    `Ya puedes ver el resultado de tu electrocardiograma del ${dayLabel(s.created_at)}.`, `app:study:${s.id}`);
   res.json(validation);
+});
+
+// ---------------------------------------------------------------------------
+// POST /studies/:id/reanalyze — el médico corrige dónde están la cuadrícula y
+// las 12 derivaciones y la IA vuelve a analizar la MISMA foto con esa
+// distribución. Es opcional: sólo corre si el médico lo pide. La predicción
+// anterior se reemplaza (queda en la bitácora que se reanalizó y por quién).
+// No aplica a un estudio ya validado: la decisión se tomó sobre el análisis que
+// había entonces.
+// ---------------------------------------------------------------------------
+const fraction = z.number().gt(0).lt(1);
+const layoutSchema = z.object({
+  quad: z.array(z.tuple([z.number().finite(), z.number().finite()])).length(4),
+  rows: z.array(fraction).length(3),
+  cols: z.array(fraction).length(3),
+}).strict();
+
+studiesRouter.post("/studies/:id/reanalyze", requireAuth, requireDoctor, async (req, res) => {
+  const s = await store.findStudy(req.params.id);
+  if (!s) return res.status(404).json({ message: "Estudio no encontrado." });
+  const patient = await store.findPatient(s.patient_id);
+  if (!patient || !(await store.canAccessPatient(patient.id, req.user!.id)))
+    return res.status(403).json({ message: "Sin acceso a este estudio." });
+  if (s.status === "validado")
+    return res.status(409).json({ message: "El estudio ya está validado; no se puede volver a analizar." });
+  const parsed = z.object({ layout: layoutSchema }).safeParse(req.body);
+  if (!parsed.success)
+    return res.status(422).json({ message: "Distribución inválida.", errors: parsed.error.flatten().fieldErrors });
+
+  const image = s.image_key ? await storage.read(s.image_key) : undefined;
+  if (!image)
+    return res.status(404).json({ message: "La foto ya no está disponible (se conservan 90 días)." });
+
+  const result = await predictEcg(image.buffer, "ecg.jpg", image.contentType, parsed.data.layout);
+  if (!result.ok) {
+    await store.log(req.user!.email, `reanalyze_error:${result.error}`, `study:${s.id}`);
+    // La predicción anterior se conserva.
+    return res.status(result.status === 503 ? 503 : 422).json({ message: result.message, error: result.error });
+  }
+  const previous: Prediction | null | undefined = s.prediction;
+  result.prediction.visuals = await saveVisuals(result.visuals);
+  await store.setStudyPrediction(s.id, result.prediction, "prediagnosticado");
+  await store.updatePatientLastResult(patient.id, result.prediction.predicted_class, s.created_at);
+  for (const key of Object.values(previous?.visuals ?? {})) await storage.remove(key).catch(() => undefined);
+  await store.log(req.user!.email, "study_reanalyzed_manual_layout", `study:${s.id}`);
+  res.json(serializeStudy({ ...s, status: "prediagnosticado", prediction: result.prediction }));
 });

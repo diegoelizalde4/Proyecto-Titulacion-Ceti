@@ -4,7 +4,8 @@ Process Single ECG (debug + visualizacion)
 Procesa UNA imagen de ECG y genera el CSV en unidades fisicas (segundos, mV)
 mas tres visualizaciones de verificacion para revisar cada paso del pipeline:
 
-  1. <name>_overlay.jpg     - imagen original con celdas detectadas + pulso
+  0. <name>_grid.jpg        - foto original con el marco de la cuadricula (solo si hubo que enderezar)
+  1. <name>_overlay.jpg     - imagen (enderezada) con celdas detectadas + pulso
   2. <name>_calibration.jpg - zoom del pulso de calibracion (verifica escala)
   3. <name>_waveforms.jpg   - 13 mini-graficas con la senal en mV/segundos
 
@@ -19,6 +20,7 @@ DEPENDENCIAS:
 Este script depende de:
     ecg_layered_analyzer.py  (deteccion del cuadriculado)
     ecg_physical.py          (deteccion del pulso + escala fisica)
+    ecg_grid.py              (capa 2: ubicar la cuadricula y enderezar la foto)
 """
 
 from __future__ import annotations
@@ -35,9 +37,12 @@ from PIL import Image, ImageDraw, ImageFont
 from ecg_layered_analyzer import (
     BLACK_THRESHOLD, LEAD_LAYOUT, ALL_LEADS_BASE, SECTION_COLORS,
     cap1_load_image, cap2_detect_grid_box, cap3_detect_baselines, refine_rows_with_traces,
+    cap3b_detect_trace_rows,
     cap4_compute_row_dividers, cap5_compute_row_bounds,
     cap7_detect_column_dividers, cap8_detect_extra_lead, make_extra_label,
 )
+from ecg_grid import (CANON_ROWS, canonical_scale, draw_grid_location, layout_of, locate_grid,
+                      manual_grid, scale_agrees, validate_layout)
 from ecg_physical import (
     detect_calibration_scale, fallback_scale_from_grid,
     extract_signal_physical,
@@ -53,9 +58,11 @@ N_SAMPLES_DEFAULT = 500
 
 def process_one(image_path, output_dir, n_samples=N_SAMPLES_DEFAULT,
                 black_thresh=BLACK_THRESHOLD, label=None,
-                save_csv=True, save_viz=True, verbose=True):
+                save_csv=True, save_viz=True, verbose=True, layout=None):
     """
-    Pipeline completo para UNA imagen. Devuelve dict con todos los resultados:
+    Pipeline completo para UNA imagen. Con `layout` (ver ecg_grid.validate_layout)
+    no se detecta nada: se usan las esquinas y divisiones que marco el medico.
+    Devuelve dict con todos los resultados:
       - signals_physical: {lead: [{sample_idx, t_seg, voltage_mV, x_px, y_px}, ...]}
       - cells: {lead: (x0, y0, x1, y1)}
       - scale: dict con escala fisica
@@ -74,16 +81,49 @@ def process_one(image_path, output_dir, n_samples=N_SAMPLES_DEFAULT,
     if verbose:
         print(f"[1] Imagen cargada: {W} x {H} px")
 
-    # === Capa 2-7: deteccion del cuadriculado y derivaciones ===
-    grid_box = cap2_detect_grid_box(rgb, gray, black_thresh)
-    baselines = cap3_detect_baselines(gray, grid_box, black_thresh, expected=4)
-    # Fotos de pantalla o impresiones sin rejilla rosa: ubicar las filas por los trazos.
-    grid_box, baselines, rows_refined = refine_rows_with_traces(gray, grid_box, baselines, 4, black_thresh)
-    if verbose and rows_refined:
-        print(f"[3b] Filas corregidas por trazos: baselines={baselines}")
-    row_dividers = cap4_compute_row_dividers(baselines, grid_box)
-    h_bounds = cap5_compute_row_bounds(grid_box, row_dividers)
-    v_bounds = cap7_detect_column_dividers(gray, grid_box, h_bounds, black_thresh)
+    # === Capa 2: ubicar la cuadricula ANTES que nada ===
+    # Todo lo demas (filas, columnas, pulso) se busca dentro de ella. En una foto
+    # la cuadricula se endereza al lienzo del dataset; desde aqui se trabaja sobre
+    # esa imagen y los recuadros se devuelven tambien en coordenadas de la foto.
+    photo_rgb = rgb
+    manual = validate_layout(layout, W, H) if layout is not None else None
+    grid_loc = manual_grid(rgb, gray, manual["quad"]) if manual else locate_grid(rgb, gray, black_thresh)
+    if grid_loc is not None:
+        rgb, gray, grid_box = grid_loc.rgb, grid_loc.gray, grid_loc.grid_box
+        grid_method = grid_loc.method
+    else:
+        grid_box = cap2_detect_grid_box(rgb, gray, black_thresh)
+        grid_method = "estimada"
+    if verbose:
+        print(f"[2] Cuadricula: {grid_method}"
+              + (f" (esquinas en la foto: {grid_loc.quad.astype(int).tolist()})"
+                 if grid_loc is not None and grid_loc.quad is not None else ""))
+
+    # === Capa 3-7: filas y columnas dentro de la cuadricula ===
+    if manual:
+        # Divisiones marcadas por el medico: nada que detectar.
+        gx0, gy0, gx1, gy1 = grid_box
+        h_bounds = [gy0] + [int(round(gy0 + f * (gy1 - gy0))) for f in manual["rows"]] + [gy1]
+        v_bounds = [gx0] + [int(round(gx0 + f * (gx1 - gx0))) for f in manual["cols"]] + [gx1]
+    elif grid_method == "marco":
+        # Cuadricula conocida: las filas se buscan por los trazos DENTRO de ella
+        # (fuera queda el encabezado, que no debe contarse como fila).
+        gx0, gy0, gx1, gy1 = grid_box
+        rows = cap3b_detect_trace_rows(gray[gy0:gy1, gx0:gx1], 4, black_thresh)
+        if rows is not None:
+            baselines = [gy0 + y for y in rows["baselines"]]
+        else:
+            baselines = [int(gy0 + f * (gy1 - gy0)) for f in CANON_ROWS]
+    else:
+        baselines = cap3_detect_baselines(gray, grid_box, black_thresh, expected=4)
+        # Fotos de pantalla o impresiones sin rejilla rosa: ubicar las filas por los trazos.
+        grid_box, baselines, rows_refined = refine_rows_with_traces(gray, grid_box, baselines, 4, black_thresh)
+        if verbose and rows_refined:
+            print(f"[3b] Filas corregidas por trazos: baselines={baselines}")
+    if not manual:
+        row_dividers = cap4_compute_row_dividers(baselines, grid_box)
+        h_bounds = cap5_compute_row_bounds(grid_box, row_dividers)
+        v_bounds = cap7_detect_column_dividers(gray, grid_box, h_bounds, black_thresh)
     if verbose:
         print(f"[2-5] Grid: x=[{grid_box[0]}, {grid_box[2]}] "
               f"y=[{grid_box[1]}, {grid_box[3]}]")
@@ -101,7 +141,13 @@ def process_one(image_path, output_dir, n_samples=N_SAMPLES_DEFAULT,
         x_right=pulse_search_x_right,
         black_thresh=black_thresh,
     )
-    if scale is None:
+    if grid_method in ("marco", "manual") and not scale_agrees(scale):
+        # Foto enderezada al lienzo del dataset: si el pulso no se midio bien, la
+        # escala es la del lienzo (la misma con que se entreno el modelo).
+        if verbose:
+            print("[CAL] Pulso no medible en la foto; escala de la cuadricula enderezada")
+        scale = canonical_scale()
+    elif scale is None:
         if verbose:
             print("[CAL] Pulso de calibracion NO detectado, usando fallback")
         scale = fallback_scale_from_grid(grid_box, h_bounds)
@@ -165,6 +211,10 @@ def process_one(image_path, output_dir, n_samples=N_SAMPLES_DEFAULT,
             print(f"\n[CSV] {n_rows:,} filas -> {csv_path}")
 
     if save_viz:
+        if grid_loc is not None and grid_loc.quad is not None:
+            viz0 = output_dir / f"{image_path.stem}_grid.jpg"
+            Image.fromarray(draw_grid_location(photo_rgb, grid_loc)).save(str(viz0), quality=90)
+            paths["grid"] = viz0
         viz1 = output_dir / f"{image_path.stem}_overlay.jpg"
         viz2 = output_dir / f"{image_path.stem}_calibration.jpg"
         viz3 = output_dir / f"{image_path.stem}_waveforms.jpg"
@@ -183,9 +233,18 @@ def process_one(image_path, output_dir, n_samples=N_SAMPLES_DEFAULT,
             print(f"      Calibration: {viz2}")
             print(f"      Waveforms:   {viz3}")
 
+    # Recuadros en la foto tal como se subio (la web los dibuja sobre ella).
+    if grid_loc is not None:
+        cells_photo = {lead: grid_loc.to_original(box) for lead, box in cells.items()}
+    else:
+        cells_photo = dict(cells)
+
     return {
         "signals": signals_physical,
         "cells": cells,
+        "cells_photo": cells_photo,
+        "grid_method": grid_method,
+        "layout": layout_of(grid_loc, grid_box, h_bounds, v_bounds),
         "scale": scale,
         "extra_label": extra_label,
         "paths": paths,
@@ -298,6 +357,10 @@ def render_overlay(rgb, grid_box, h_bounds, v_bounds, cells, scale, output_path)
     if scale:
         if scale.get("fallback"):
             info_lines.append("Escala: FALLBACK (pulso no detectado)")
+        elif scale.get("source") == "cuadricula":
+            info_lines.append("Escala: la de la cuadricula enderezada")
+            info_lines.append(f"px/mm vert: {scale['px_per_mm_y']:.1f}  "
+                              f"horz: {scale['px_per_mm_x']:.1f}")
         else:
             info_lines.append(f"Pulso: {scale['pulse_height_px']:.0f} x "
                               f"{scale['pulse_width_px']:.0f} px ({scale['n_pulses']} filas)")

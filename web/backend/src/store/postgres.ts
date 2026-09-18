@@ -16,7 +16,7 @@ import type {
   Medication, Prescription, AuditEntry, EcgClass, StudyStatus,
   DoctorProfile, DoctorProfileUpdate, ClinicalNote, PatientFile,
   DoctorSchedule, Appointment, TrustedDevice,
-  DiagnosisCategory, PatientDoctor, DoctorSummary, AppNotification, Message,
+  DiagnosisCategory, PatientDoctor, DoctorSummary, AppNotification, Message, Announcement,
 } from "../types.js";
 import { OTHER_MEDICATION_KEY } from "../types.js";
 import { BUILTIN_CATEGORIES } from "../services/categories.js";
@@ -44,6 +44,13 @@ const toUser = (r: any): UserAuth => ({
 const toNotification = (r: any): AppNotification => ({
   id: r.id, user_id: r.user_id, type: r.type, title: r.title, body: r.body,
   link: r.link ?? null, created_at: iso(r.created_at), read_at: r.read_at ? iso(r.read_at) : null,
+});
+
+const toAnnouncement = (r: any): Announcement => ({
+  id: r.id, kind: r.kind, audience: r.audience, title: r.title, summary: r.summary,
+  body: r.body ?? null, images: r.images ?? [], links: r.links ?? [],
+  starts_at: r.starts_at ? iso(r.starts_at) : null, ends_at: r.ends_at ? iso(r.ends_at) : null,
+  created_by: r.created_by, created_at: iso(r.created_at), recipients: r.recipients ?? 0,
 });
 
 const toMessage = (r: any): Message => ({
@@ -123,7 +130,7 @@ function toStudy(r: any): Study {
       model_version: r.model_version, predicted_class: r.predicted_class,
       confidence: r.confidence, anomalies: r.anomalies ?? [],
       signals: r.signals ?? {}, quality: r.quality ?? undefined,
-      visuals: r.visuals ?? {},
+      visuals: r.visuals ?? {}, layout: r.layout ?? null,
     } as Prediction;
   }
   if (r.validation_action) {
@@ -131,6 +138,7 @@ function toStudy(r: any): Study {
       id: r.validation_id, doctor_id: r.validation_doctor_id,
       action: r.validation_action, final_class: r.final_class,
       note: r.note ?? undefined,
+      leads: r.leads ?? [],
       validated_at: iso(r.validated_at),
     };
   }
@@ -140,9 +148,9 @@ function toStudy(r: any): Study {
 // Consulta reutilizada: estudio + su predicción y validación.
 const STUDY_SELECT = `
   SELECT s.*,
-         p.model_version, p.predicted_class, p.confidence, p.anomalies, p.signals, p.quality, p.visuals,
+         p.model_version, p.predicted_class, p.confidence, p.anomalies, p.signals, p.quality, p.visuals, p.layout,
          v.id AS validation_id, v.doctor_id AS validation_doctor_id,
-         v.action AS validation_action, v.final_class, v.note, v.validated_at
+         v.action AS validation_action, v.final_class, v.note, v.leads, v.validated_at
   FROM studies s
   LEFT JOIN predictions p ON p.study_id = s.id
   LEFT JOIN validations v ON v.study_id = s.id`;
@@ -502,8 +510,8 @@ export class PostgresStore implements Store {
       await client.query("UPDATE studies SET status = $2 WHERE id = $1", [studyId, status]);
       if (prediction) {
         await client.query(
-          `INSERT INTO predictions (study_id, model_version, predicted_class, confidence, anomalies, signals, quality, visuals)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+          `INSERT INTO predictions (study_id, model_version, predicted_class, confidence, anomalies, signals, quality, visuals, layout)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
            ON CONFLICT (study_id) DO UPDATE SET
              model_version = EXCLUDED.model_version,
              predicted_class = EXCLUDED.predicted_class,
@@ -511,11 +519,13 @@ export class PostgresStore implements Store {
              anomalies = EXCLUDED.anomalies,
              signals = EXCLUDED.signals,
              quality = EXCLUDED.quality,
-             visuals = EXCLUDED.visuals`,
+             visuals = EXCLUDED.visuals,
+             layout = EXCLUDED.layout`,
           [studyId, prediction.model_version, prediction.predicted_class,
            JSON.stringify(prediction.confidence), JSON.stringify(prediction.anomalies ?? []),
            JSON.stringify(prediction.signals ?? {}), JSON.stringify(prediction.quality ?? {}),
-           JSON.stringify(prediction.visuals ?? {})]);
+           JSON.stringify(prediction.visuals ?? {}),
+           prediction.layout ? JSON.stringify(prediction.layout) : null]);
       }
       await client.query("COMMIT");
     } catch (e) {
@@ -531,13 +541,14 @@ export class PostgresStore implements Store {
     try {
       await client.query("BEGIN");
       await client.query(
-        `INSERT INTO validations (id, study_id, doctor_id, action, final_class, note, validated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+        `INSERT INTO validations (id, study_id, doctor_id, action, final_class, note, leads, validated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          ON CONFLICT (study_id) DO UPDATE SET
            doctor_id = EXCLUDED.doctor_id, action = EXCLUDED.action,
-           final_class = EXCLUDED.final_class, note = EXCLUDED.note,
+           final_class = EXCLUDED.final_class, note = EXCLUDED.note, leads = EXCLUDED.leads,
            validated_at = EXCLUDED.validated_at`,
-        [v.id, studyId, v.doctor_id, v.action, v.final_class, v.note ?? null, v.validated_at]);
+        [v.id, studyId, v.doctor_id, v.action, v.final_class, v.note ?? null,
+         JSON.stringify(v.leads ?? []), v.validated_at]);
       await client.query("UPDATE studies SET status = 'validado' WHERE id = $1", [studyId]);
       await client.query("COMMIT");
     } catch (e) {
@@ -702,6 +713,36 @@ export class PostgresStore implements Store {
   async markAllNotificationsRead(userId: string, at: string) {
     await this.pool.query(
       "UPDATE notifications SET read_at = $2 WHERE user_id = $1 AND read_at IS NULL", [userId, at]);
+  }
+  async deleteNotification(id: string, userId: string) {
+    await this.pool.query("DELETE FROM notifications WHERE id = $1 AND user_id = $2", [id, userId]);
+  }
+  async clearNotifications(userId: string) {
+    await this.pool.query("DELETE FROM notifications WHERE user_id = $1", [userId]);
+  }
+
+  // ---- anuncios ----
+  async activeUserIds(roles: Array<"doctor" | "patient">) {
+    const { rows } = await this.pool.query(
+      "SELECT id FROM users WHERE role = ANY($1) AND active IS NOT FALSE AND password_hash <> ''", [roles]);
+    return rows.map((r) => r.id as string);
+  }
+  async createAnnouncement(a: Announcement) {
+    await this.pool.query(
+      `INSERT INTO announcements (id, kind, audience, title, summary, body, images, links,
+                                  starts_at, ends_at, created_by, created_at, recipients)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+      [a.id, a.kind, a.audience, a.title, a.summary, a.body, JSON.stringify(a.images), JSON.stringify(a.links),
+        a.starts_at, a.ends_at, a.created_by, a.created_at, a.recipients]);
+  }
+  async findAnnouncement(id: string) {
+    const { rows } = await this.pool.query("SELECT * FROM announcements WHERE id = $1", [id]);
+    return rows[0] ? toAnnouncement(rows[0]) : undefined;
+  }
+  async announcements(limit = 50) {
+    const { rows } = await this.pool.query(
+      "SELECT * FROM announcements ORDER BY created_at DESC LIMIT $1", [limit]);
+    return rows.map(toAnnouncement);
   }
 
   // ---- mensajes ----

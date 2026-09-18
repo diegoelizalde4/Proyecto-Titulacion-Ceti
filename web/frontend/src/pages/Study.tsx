@@ -6,11 +6,13 @@ import { SignalChart } from "../components/SignalChart";
 import { ImageViewer } from "../components/ImageViewer";
 import { AnomalyZoom } from "../components/AnomalyZoom";
 import { Icon } from "../components/Icon";
+import { useFeedback } from "../components/Feedback";
+import { LeadsDialog, leadPolygon } from "./study/LeadsDialog";
 
 const MODEL_CLASSES = ["MI", "HB", "PMI", "Normal"];
 const LEAD_COLORS = ["#E5484D", "#F59E0B", "#2F6BED", "#7C3AED", "#0EA5E9"];
 
-type View = "hallazgos" | "original" | "senal" | "derivaciones";
+type View = "hallazgos" | "original" | "cuadricula" | "senal" | "derivaciones";
 
 export function Study() {
   const { id } = useParams();
@@ -23,13 +25,24 @@ export function Study() {
   const [imageMissing, setImageMissing] = useState(false);
   const [view, setView] = useState<View>("hallazgos");
   const imgRef = useRef<HTMLImageElement>(null);
+  // Ventana de derivaciones: marcar el sitio del hallazgo (al corregir con una
+  // categoría agregada) o acomodar la cuadrícula a mano (opcional).
+  const [leadsDialog, setLeadsDialog] = useState<{ mode: "marcar" | "ajustar"; cls?: string } | null>(null);
+  const { toast } = useFeedback();
 
   function load() { api.study(id!).then(setStudy).catch(() => setError("No se pudo cargar el estudio.")); }
   useEffect(load, [id]);
+  // Los enlaces de las imágenes vencen a los 10 minutos: con el estudio abierto
+  // más tiempo, el zoom o la ventana de derivaciones pedirían una imagen con un
+  // enlace vencido. Se renuevan en silencio.
+  useEffect(() => {
+    const t = window.setInterval(() => { api.study(id!).then(setStudy).catch(() => {}); }, 8 * 60_000);
+    return () => window.clearInterval(t);
+  }, [id]);
 
-  async function validate(action: string, corrected_class?: string) {
+  async function validate(action: string, corrected_class?: string, leads?: string[]) {
     setBusy(true); setError("");
-    try { await api.validate(id!, { action, corrected_class }); load(); }
+    try { await api.validate(id!, { action, corrected_class, ...(leads ? { leads } : {}) }); setLeadsDialog(null); load(); }
     catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
 
@@ -46,6 +59,10 @@ export function Study() {
     { key: "hallazgos", title: "Hallazgos marcados", src: study.image_url,
       hint: "Recuadros en las derivaciones con señal fuera de lo normal." },
     { key: "original", title: "Foto original", src: study.image_url, hint: "La imagen tal como se subió." },
+    // Sólo existe cuando la IA tuvo que enderezar una foto: el marco verde es la
+    // cuadrícula que encontró antes de cortar las derivaciones.
+    ...(visuals.grid ? [{ key: "cuadricula" as View, title: "Cuadrícula ubicada", src: visuals.grid,
+      hint: "Primero la IA ubica la cuadrícula (marco verde) y endereza la foto." }] : []),
     { key: "senal", title: "Señal extraída", src: visuals.waveforms, hint: "Cada derivación convertida a mV contra segundos." },
     { key: "derivaciones", title: "Derivaciones detectadas", src: visuals.overlay,
       hint: "Cómo dividió la IA la hoja en las 12 derivaciones y la tira de ritmo." },
@@ -81,6 +98,14 @@ export function Study() {
                   style={{ width: "100%", borderRadius: 8, background: "#f0f0f0" }}
                   onLoad={(e) => { const t = e.currentTarget; setImgSize({ w: t.naturalWidth, h: t.naturalHeight }); }}
                   onError={(e) => { (e.target as HTMLImageElement).style.opacity = "0.3"; setImageMissing(true); }} />
+                {view === "hallazgos" && imgSize && pred?.layout && (study.validation?.leads ?? []).length > 0 && (
+                  <svg className="doctor-leads" viewBox={`0 0 ${imgSize.w} ${imgSize.h}`} preserveAspectRatio="none" aria-hidden="true">
+                    {study.validation.leads.map((lead: string) => (
+                      <polygon key={lead} points={leadPolygon(pred.layout, lead).map((p) => p.join(",")).join(" ")}
+                        strokeWidth={imgSize.w / 350} />
+                    ))}
+                  </svg>
+                )}
                 {view === "hallazgos" && imgSize && anomalies.map((a, i) => a.bbox && (
                   <button key={i} type="button" className="anomaly-box"
                     onMouseEnter={() => setActiveAnomaly(i)} onFocus={() => setActiveAnomaly(i)}
@@ -117,6 +142,19 @@ export function Study() {
             ))}
           </div>
 
+          {pred?.quality?.grid === "estimada" && (
+            <div className="alert alert-error" style={{ marginTop: 10, fontSize: 13 }}>
+              La IA no pudo ubicar la cuadrícula del ECG y estimó dónde está cada derivación. Revisa
+              «Derivaciones detectadas» antes de validar; si no coinciden, pide al paciente una foto de frente,
+              con la hoja completa y sin reflejos.
+            </div>
+          )}
+          {pred && !validated && !imageMissing && (
+            <button type="button" className="link-btn" style={{ marginTop: 10, display: "inline-flex", gap: 6, alignItems: "center" }}
+              onClick={() => setLeadsDialog({ mode: "ajustar" })}>
+              <Icon name="pencil" size={14} />Ajustar derivaciones a mano y volver a analizar (opcional)
+            </button>
+          )}
           {imageMissing && <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
             La foto ya no está disponible: las imágenes de ECG se conservan 90 días. El resultado sigue en el expediente.</p>}
           {view === "hallazgos" && hasFindings && <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
@@ -152,6 +190,9 @@ export function Study() {
               <div className="alert" style={{ background: "var(--green-soft)", color: "var(--green)" }}>
                 Estudio validado — decisión: <b>{study.validation.action}</b> ·
                 clase final <ClassBadge cls={study.validation.final_class} />
+                {study.validation.leads?.length > 0 && (
+                  <div style={{ marginTop: 6 }}>Hallazgo marcado en: <b>{study.validation.leads.join(", ")}</b></div>
+                )}
               </div>
             ) : !pred ? <p className="muted">No hay prediagnóstico que validar.</p> : (
               <>
@@ -159,7 +200,11 @@ export function Study() {
                   <button className="btn btn-green" disabled={busy} onClick={() => validate("authorize")}>Autorizar</button>
                   <button className="btn btn-red" disabled={busy} onClick={() => validate("deny")}>Denegar</button>
                 </div>
-                <CorrectClass busy={busy} onCorrect={(cls) => validate("correct", cls)} />
+                <CorrectClass busy={busy} onCorrect={(cls, custom) => {
+                  // Una categoría agregada por médicos no la conoce el modelo: se marca dónde se vio.
+                  if (custom) setLeadsDialog({ mode: "marcar", cls });
+                  else validate("correct", cls);
+                }} />
               </>
             )}
           </div>
@@ -173,6 +218,15 @@ export function Study() {
 
       <SignalPipeline study={study} />
 
+      {leadsDialog && (
+        <LeadsDialog study={study} mode={leadsDialog.mode} onClose={() => setLeadsDialog(null)}
+          onReanalyzed={(updated) => {
+            setStudy(updated); setView("derivaciones");
+            toast("La IA volvió a analizar el ECG con tu distribución.");
+          }}
+          onConfirmLeads={(leads) => validate("correct", leadsDialog.cls, leads)} />
+      )}
+
       {zoomed !== null && imgSize && anomalies[zoomed]?.bbox && (
         <AnomalyZoom src={study.image_url} imageSize={imgSize} anomaly={anomalies[zoomed]}
           index={zoomed} total={anomalies.length}
@@ -183,7 +237,7 @@ export function Study() {
 }
 
 /** Corregir a una clase del modelo o a una categoría del catálogo, que se puede ampliar. */
-function CorrectClass({ busy, onCorrect }: { busy: boolean; onCorrect: (cls: string) => void }) {
+function CorrectClass({ busy, onCorrect }: { busy: boolean; onCorrect: (cls: string, custom: boolean) => void }) {
   const [categories, setCategories] = useState<any[]>([]);
   const [value, setValue] = useState("Normal");
   const [adding, setAdding] = useState(false);
@@ -223,7 +277,8 @@ function CorrectClass({ busy, onCorrect }: { busy: boolean; onCorrect: (cls: str
             {custom.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</optgroup>}
           <option value="__nueva">+ Nueva categoría…</option>
         </select>
-        <button className="btn btn-amber" disabled={busy} onClick={() => onCorrect(value)}>Corregir a esta clase</button>
+        <button className="btn btn-amber" disabled={busy}
+          onClick={() => onCorrect(value, categories.some((c) => c.key === value && !c.builtin))}>Corregir a esta clase</button>
       </div>
       {adding && (
         <div style={{ marginTop: 10 }}>

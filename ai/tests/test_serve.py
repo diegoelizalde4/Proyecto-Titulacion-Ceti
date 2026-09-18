@@ -4,6 +4,7 @@
 Usa FastAPI TestClient. Requiere el modelo entrenado (outputs/model/model.pkl)
 y una imagen de muestra; si faltan, se salta.
 """
+import json
 from pathlib import Path
 
 import pytest
@@ -119,3 +120,27 @@ def test_predict_200_incluye_quality(client):
     assert r.status_code == 200
     q = r.json()["quality"]
     assert q["is_ecg"] is True and q["n_valid_leads"] >= 6
+
+
+def test_predict_devuelve_la_distribucion_y_acepta_una_manual(client):
+    img = SAMPLES / "dataset_MI_ejemplo.jpg"
+    with open(img, "rb") as f:
+        r = client.post("/predict", files={"image": (img.name, f, "image/jpeg")}, data={"visuals": "false"})
+    layout = r.json()["layout"]
+    assert len(layout["quad"]) == 4 and len(layout["rows"]) == 3 and len(layout["cols"]) == 3
+    with open(img, "rb") as f:
+        m = client.post("/predict", files={"image": (img.name, f, "image/jpeg")},
+                        data={"visuals": "false", "layout": json.dumps(layout)})
+    assert m.status_code == 200
+    assert m.json()["quality"]["grid"] == "manual"
+    assert m.json()["predicted_class"] == r.json()["predicted_class"]
+
+
+@pytest.mark.parametrize("layout", ["no-es-json", json.dumps({"quad": [[0, 0]], "rows": [], "cols": []})])
+def test_predict_422_distribucion_manual_invalida(client, layout):
+    img = SAMPLES / "dataset_MI_ejemplo.jpg"
+    with open(img, "rb") as f:
+        r = client.post("/predict", files={"image": (img.name, f, "image/jpeg")},
+                        data={"visuals": "false", "layout": layout})
+    assert r.status_code == 422
+    assert r.json()["error"] == "invalid_layout"

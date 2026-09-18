@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CardioDetect — Microservicio de IA
-  version: 1.0.0
+  version: 1.1.0
   description: >
     Contrato HTTP del microservicio de IA (FastAPI) que clasifica una imagen de
     ECG impreso en 4 clases (HB, MI, Normal, PMI) y localiza anomalías.
@@ -58,6 +58,13 @@ paths:
                 study_id:
                   type: string
                   description: Identificador para trazabilidad/log; el servicio NO lo persiste.
+                layout:
+                  type: string
+                  description: >
+                    Opcional (1.1.0). JSON con la distribución que corrigió el médico:
+                    {"quad": [[x,y] x4], "rows": [3 fracciones], "cols": [3 fracciones]}. Con él no se
+                    detecta la cuadrícula: se endereza con esas esquinas y se cortan las derivaciones en
+                    esas divisiones. Inválido → 422 invalid_layout.
       responses:
         "200":
           description: Predicción exitosa
@@ -142,6 +149,16 @@ components:
           $ref: "#/components/schemas/Calibration"
         quality:
           $ref: "#/components/schemas/Quality"
+        layout:
+          type: object
+          description: >
+            (1.1.0) Distribución usada: esquinas de la cuadrícula en la foto (sup-izq, sup-der, inf-der,
+            inf-izq) y fin de las filas y columnas 1-3 como fracción. quality.grid dice cómo se obtuvo:
+            rosa, marco, estimada o manual.
+          properties:
+            quad: { type: array, items: { type: array, items: { type: number } } }
+            rows: { type: array, items: { type: number } }
+            cols: { type: array, items: { type: number } }
         processing_ms:
           type: number
           description: Latencia de procesamiento en milisegundos (RNF-05 < 5000).

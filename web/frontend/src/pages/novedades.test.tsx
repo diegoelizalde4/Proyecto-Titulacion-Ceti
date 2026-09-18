@@ -3,11 +3,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Providers } from "../test/providers";
 import { vi, beforeEach, describe, it, expect } from "vitest";
 
 vi.mock("../api", () => ({
   api: {
     notifications: vi.fn(), readNotification: vi.fn(), readAllNotifications: vi.fn(),
+    deleteNotification: vi.fn(), clearNotifications: vi.fn(), reanalyzeStudy: vi.fn(),
     categories: vi.fn(), createCategory: vi.fn(), study: vi.fn(), validate: vi.fn(),
     prescriptions: vi.fn(), medications: vi.fn(), createPrescription: vi.fn(), signPrescription: vi.fn(),
     dashboardStats: vi.fn(), appointments: vi.fn(),
@@ -34,12 +36,12 @@ beforeEach(() => {
 });
 
 describe("Notificaciones", () => {
-  it("muestra el contador, abre la lista y lleva al estudio marcándolo como leído", async () => {
+  it("muestra el contador, abre la lista y al abrir una la quita de la campana", async () => {
     m.notifications.mockResolvedValue({ unread: 1, data: [
       { id: "n1", type: "study_uploaded", title: "Nuevo estudio de ECG", body: "María subió un electrocardiograma.",
         link: "/estudios/s9", created_at: "2026-09-17T10:00:00Z", read_at: null },
     ] });
-    m.readNotification.mockResolvedValue({ ok: true });
+    m.deleteNotification.mockResolvedValue(undefined);
     render(
       <MemoryRouter initialEntries={["/"]}>
         <Routes>
@@ -50,9 +52,34 @@ describe("Notificaciones", () => {
     );
     const bell = await screen.findByRole("button", { name: /1 sin leer/ });
     await userEvent.click(bell);
-    await userEvent.click(screen.getByRole("button", { name: /Nuevo estudio de ECG/ }));
-    expect(m.readNotification).toHaveBeenCalledWith("n1");
+    await userEvent.click(screen.getByRole("button", { name: /^Nuevo estudio de ECG/ }));
+    expect(m.deleteNotification).toHaveBeenCalledWith("n1");
     expect(await screen.findByText("Página del estudio")).toBeInTheDocument();
+  });
+
+  it("«Limpiar todas» vacía la campana y la × quita una sin abrirla", async () => {
+    const lista = [
+      { id: "n1", type: "message", title: "Mensaje de un paciente", body: "…", link: "/pacientes/p1",
+        created_at: "2026-09-17T10:00:00Z", read_at: null },
+      { id: "n2", type: "study_uploaded", title: "Nuevo estudio de ECG", body: "…", link: "/estudios/s9",
+        created_at: "2026-09-17T09:00:00Z", read_at: null },
+    ];
+    m.notifications.mockResolvedValue({ unread: 2, data: lista });
+    m.deleteNotification.mockResolvedValue(undefined);
+    m.clearNotifications.mockResolvedValue(undefined);
+    render(<MemoryRouter><Notifications /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole("button", { name: /2 sin leer/ }));
+
+    m.notifications.mockResolvedValue({ unread: 1, data: [lista[1]] });
+    await userEvent.click(screen.getByRole("button", { name: "Quitar: Mensaje de un paciente" }));
+    expect(m.deleteNotification).toHaveBeenCalledWith("n1");
+    expect(screen.queryByText("Mensaje de un paciente")).not.toBeInTheDocument();
+    expect(screen.getByText("Nuevo estudio de ECG")).toBeInTheDocument();
+
+    m.notifications.mockResolvedValue({ unread: 0, data: [] });
+    await userEvent.click(screen.getByRole("button", { name: "Limpiar todas" }));
+    expect(m.clearNotifications).toHaveBeenCalled();
+    expect(await screen.findByText("Sin notificaciones.")).toBeInTheDocument();
   });
 });
 
@@ -72,6 +99,7 @@ function renderStudy() {
     <MemoryRouter initialEntries={["/estudios/s1"]}>
       <Routes><Route path="/estudios/:id" element={<Study />} /></Routes>
     </MemoryRouter>,
+    { wrapper: Providers },
   );
 }
 
@@ -126,7 +154,27 @@ describe("Estudio", () => {
     expect(m.createCategory).toHaveBeenCalledWith("Fibrilación auricular");
     expect(select).toHaveValue("fibrilacion-auricular");
     await userEvent.click(screen.getByRole("button", { name: "Corregir a esta clase" }));
-    expect(m.validate).toHaveBeenCalledWith("s1", { action: "correct", corrected_class: "fibrilacion-auricular" });
+    // Con una categoría agregada se abre la ventana para marcar dónde se vio.
+    expect(m.validate).not.toHaveBeenCalled();
+    const ventana = screen.getByRole("dialog", { name: /En qué derivación viste el hallazgo/ });
+    const confirmar = within(ventana).getByRole("button", { name: /^Corregir con/ });
+    expect(confirmar).toBeDisabled();
+    await userEvent.click(within(ventana).getByRole("button", { name: "V2" }));
+    await userEvent.click(within(ventana).getByRole("button", { name: "V3" }));
+    await userEvent.click(within(ventana).getByRole("button", { name: "Corregir con V2, V3" }));
+    expect(m.validate).toHaveBeenCalledWith("s1",
+      { action: "correct", corrected_class: "fibrilacion-auricular", leads: ["V2", "V3"] });
+  });
+
+  it("una clase del modelo se corrige sin abrir la ventana", async () => {
+    m.study.mockResolvedValue(STUDY);
+    m.validate.mockResolvedValue({});
+    renderStudy();
+    const select = await screen.findByRole("combobox", { name: "Clase corregida" });
+    await screen.findByRole("option", { name: "Normal" });
+    await userEvent.selectOptions(select, "Normal");
+    await userEvent.click(screen.getByRole("button", { name: "Corregir a esta clase" }));
+    expect(m.validate).toHaveBeenCalledWith("s1", { action: "correct", corrected_class: "Normal" });
   });
 });
 
@@ -198,15 +246,35 @@ describe("Administración", () => {
     const err: any = new Error("Datos inválidos.");
     err.errors = { password: ["Debe incluir números."] };
     m.admin.createDoctor.mockRejectedValueOnce(err).mockResolvedValueOnce({ id: "d2" });
-    render(<MemoryRouter><Admin /></MemoryRouter>);
+    render(<MemoryRouter><Admin /></MemoryRouter>, { wrapper: Providers });
     await userEvent.click(await screen.findByRole("button", { name: "Nuevo médico" }));
     const dialog = screen.getByRole("dialog", { name: "Nuevo médico" });
     await userEvent.type(within(dialog).getByLabelText(/Nombre completo/), "Dra. Laura Méndez");
     await userEvent.type(within(dialog).getByLabelText(/Correo/), "laura@x.mx");
-    await userEvent.type(within(dialog).getByLabelText(/Contraseña de acceso/), "sinnumeros");
-    await userEvent.type(within(dialog).getByLabelText(/Contraseña de firma/), "Firma2026xyz");
+    await userEvent.type(within(dialog).getByLabelText(/^Contraseña de acceso/), "sinnumeros");
+    await userEvent.type(within(dialog).getByLabelText(/^Contraseña de firma/), "Firma2026xyz");
+    await userEvent.type(within(dialog).getByLabelText(/^Confirmar contraseña de firma/), "Firma2026xyz");
+
+    // Sin confirmar (o mal confirmada) no se envía nada al servidor.
+    await userEvent.type(within(dialog).getByLabelText(/^Confirmar contraseña de acceso/), "sinnumero");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
+    expect(await within(dialog).findByText(/no coincide con la contraseña de acceso/)).toBeInTheDocument();
+    expect(m.admin.createDoctor).not.toHaveBeenCalled();
+
+    // El ojito deja revisar lo que se escribió.
+    const campo = within(dialog).getByLabelText(/^Confirmar contraseña de acceso/) as HTMLInputElement;
+    expect(campo.type).toBe("password");
+    const ojitos = within(dialog).getAllByRole("button", { name: "Mostrar contraseña" });
+    expect(ojitos).toHaveLength(4);
+    await userEvent.click(ojitos[1]);
+    expect(campo.type).toBe("text");
+    expect(campo.value).toBe("sinnumero");
+    await userEvent.type(campo, "s");
+
     await userEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
     expect(await within(dialog).findByText("Debe incluir números.")).toBeInTheDocument();
+    // Al servidor no viajan las confirmaciones.
+    expect(m.admin.createDoctor.mock.calls[0][0]).not.toHaveProperty("password_confirm");
     await userEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
     expect(await screen.findByText(/Alta registrada: Dra. Laura Méndez/)).toBeInTheDocument();
   });
@@ -221,7 +289,7 @@ describe("Administración", () => {
     m.admin.addDoctor.mockResolvedValue([{ doctor_id: "d1", full_name: "Dr. Diego", is_principal: true },
       { doctor_id: "d2", full_name: "Dra. Laura", is_principal: false }]);
     m.admin.removeDoctor.mockResolvedValue([{ doctor_id: "d1", full_name: "Dr. Diego", is_principal: true }]);
-    render(<MemoryRouter><Admin /></MemoryRouter>);
+    render(<MemoryRouter><Admin /></MemoryRouter>, { wrapper: Providers });
     await userEvent.click(await screen.findByRole("tab", { name: "Pacientes y acceso" }));
     await userEvent.selectOptions(await screen.findByLabelText("Compartir María López con"), "d2");
     expect(m.admin.addDoctor).toHaveBeenCalledWith("p1", "d2");

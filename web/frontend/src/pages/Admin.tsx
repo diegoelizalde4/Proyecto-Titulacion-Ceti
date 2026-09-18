@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "../api";
 import { fmtDateTime } from "../format";
+import { useFeedback } from "../components/Feedback";
+import { PasswordField } from "../components/PasswordField";
+import { Announcements } from "./admin/Announcements";
 
-type Tab = "medicos" | "pacientes" | "bitacora";
+type Tab = "medicos" | "pacientes" | "anuncios" | "bitacora";
 
 export function Admin() {
   const [tab, setTab] = useState<Tab>("medicos");
@@ -20,20 +23,23 @@ export function Admin() {
       </p>
       {error && <div className="alert alert-error" style={{ marginBottom: 12 }}>{error}</div>}
       <div className="tabs" role="tablist">
-        {([["medicos", "Médicos"], ["pacientes", "Pacientes y acceso"], ["bitacora", "Bitácora"]] as const).map(([k, l]) => (
+        {([["medicos", "Médicos"], ["pacientes", "Pacientes y acceso"], ["anuncios", "Anuncios"],
+          ["bitacora", "Bitácora"]] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`tab${tab === k ? " active" : ""}`}
             onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
       {tab === "medicos" && <Doctors doctors={doctors} reload={loadDoctors} />}
       {tab === "pacientes" && <PatientsAccess doctors={doctors} reloadDoctors={loadDoctors} />}
+      {tab === "anuncios" && <Announcements />}
       {tab === "bitacora" && <Audit />}
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
-const EMPTY_DOCTOR = { full_name: "", email: "", password: "", signature_password: "", specialty: "", license_number: "", phone: "" };
+const EMPTY_DOCTOR = { full_name: "", email: "", password: "", password_confirm: "", signature_password: "",
+  signature_password_confirm: "", specialty: "", license_number: "", phone: "" };
 
 function Doctors({ doctors, reload }: { doctors: any[]; reload: () => void }) {
   const [creating, setCreating] = useState(false);
@@ -41,6 +47,7 @@ function Doctors({ doctors, reload }: { doctors: any[]; reload: () => void }) {
   const [transfer, setTransfer] = useState<any>(null);
   const [passwords, setPasswords] = useState<any>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const { confirm } = useFeedback();
 
   async function act(fn: () => Promise<any>, ok: string) {
     setNotice(null);
@@ -77,12 +84,14 @@ function Doctors({ doctors, reload }: { doctors: any[]; reload: () => void }) {
                       <button className="btn btn-ghost" onClick={() => setPasswords(d)}>Contraseñas</button>
                       <button className="btn btn-ghost" disabled={d.principal_patients === 0 || doctors.length < 2}
                         onClick={() => setTransfer(d)}>Transferir pacientes</button>
-                      <button className="btn btn-ghost" disabled={!d.has_authenticator} onClick={() => {
-                        if (window.confirm(`¿Reiniciar el autenticador de ${d.full_name}? Lo configurará de nuevo en su próximo acceso.`))
+                      <button className="btn btn-ghost" disabled={!d.has_authenticator} onClick={async () => {
+                        if (await confirm({ title: `¿Reiniciar el autenticador de ${d.full_name}?`,
+                          message: "Lo configurará de nuevo en su próximo acceso.", confirmLabel: "Reiniciar" }))
                           act(() => api.admin.resetAuthenticator(d.id), `Autenticador de ${d.full_name} reiniciado.`);
                       }}>Reiniciar autenticador</button>
-                      <button className={`btn ${d.active ? "btn-ghost danger-text" : "btn-ghost"}`} onClick={() => {
-                        if (!d.active || window.confirm(`¿Desactivar a ${d.full_name}? No podrá iniciar sesión.`))
+                      <button className={`btn ${d.active ? "btn-ghost danger-text" : "btn-ghost"}`} onClick={async () => {
+                        if (!d.active || await confirm({ title: `¿Desactivar a ${d.full_name}?`,
+                          message: "No podrá iniciar sesión hasta que lo actives de nuevo.", confirmLabel: "Desactivar", danger: true }))
                           act(() => api.admin.updateDoctor(d.id, { active: !d.active }),
                             d.active ? `${d.full_name} desactivado.` : `${d.full_name} activado.`);
                       }}>{d.active ? "Desactivar" : "Activar"}</button>
@@ -134,11 +143,30 @@ function Field({ label, name, value, onChange, errors, type = "text", required =
   return (
     <div>
       <label className="label" htmlFor={`f-${name}`}>{label}{required && <span className="req"> *</span>}</label>
-      <input id={`f-${name}`} className="input" type={type} value={value} required={required}
-        onChange={(e) => onChange(name, e.target.value)} autoComplete={type === "password" ? "new-password" : "off"} />
+      {type === "password"
+        ? <PasswordField id={`f-${name}`} value={value} required={required} invalid={Boolean(errors?.[name])}
+            onChange={(v) => onChange(name, v)} />
+        : <input id={`f-${name}`} className="input" type={type} value={value} required={required}
+            onChange={(e) => onChange(name, e.target.value)} autoComplete="off" />}
       {errors?.[name] && <div className="field-error">{errors[name][0]}</div>}
     </div>
   );
+}
+
+// Cada contraseña se escribe dos veces: el administrador la teclea por otra
+// persona y un error de dedo dejaría al médico sin poder entrar (o firmar).
+const PASSWORD_PAIRS = [
+  ["password", "password_confirm", "La confirmación no coincide con la contraseña de acceso."],
+  ["signature_password", "signature_password_confirm", "La confirmación no coincide con la contraseña de firma."],
+] as const;
+
+/** Errores de confirmación y el cuerpo sin los campos «_confirm». */
+function checkPasswordPairs(form: Record<string, string>) {
+  const errors: Record<string, string[]> = {};
+  for (const [field, confirmField, message] of PASSWORD_PAIRS)
+    if ((form[field] ?? "") !== (form[confirmField] ?? "")) errors[confirmField] = [message];
+  const body = Object.fromEntries(Object.entries(form).filter(([k]) => !k.endsWith("_confirm")));
+  return { errors, body };
 }
 
 function DoctorForm({ title, initial, withPasswords = false, onClose, onSubmit }:
@@ -151,8 +179,11 @@ function DoctorForm({ title, initial, withPasswords = false, onClose, onSubmit }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setBusy(true); setErrors({}); setError("");
-    try { await onSubmit(form); }
+    setErrors({}); setError("");
+    const { errors: mismatch, body } = checkPasswordPairs(form);
+    if (withPasswords && Object.keys(mismatch).length) { setErrors(mismatch); return; }
+    setBusy(true);
+    try { await onSubmit(withPasswords ? body : form); }
     catch (err: any) { setErrors(err.errors ?? {}); setError(err.message); }
     finally { setBusy(false); }
   }
@@ -169,7 +200,9 @@ function DoctorForm({ title, initial, withPasswords = false, onClose, onSubmit }
           {withPasswords && <>
             <span />
             <Field label="Contraseña de acceso" name="password" type="password" value={form.password} onChange={set} errors={errors} required />
+            <Field label="Confirmar contraseña de acceso" name="password_confirm" type="password" value={form.password_confirm} onChange={set} errors={errors} required />
             <Field label="Contraseña de firma" name="signature_password" type="password" value={form.signature_password} onChange={set} errors={errors} required />
+            <Field label="Confirmar contraseña de firma" name="signature_password_confirm" type="password" value={form.signature_password_confirm} onChange={set} errors={errors} required />
           </>}
         </div>
         {withPasswords && <p className="muted small">Mínimo 10 caracteres con letras y números. La de firma debe ser distinta: se usa para firmar recetas (NOM-024). Entrégalas al médico por un canal seguro.</p>}
@@ -184,7 +217,7 @@ function DoctorForm({ title, initial, withPasswords = false, onClose, onSubmit }
 }
 
 function PasswordsForm({ doctor, onClose, onDone }: { doctor: any; onClose: () => void; onDone: () => void }) {
-  const [form, setForm] = useState({ password: "", signature_password: "" });
+  const [form, setForm] = useState({ password: "", password_confirm: "", signature_password: "", signature_password_confirm: "" });
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [error, setError] = useState("");
   const set = (k: string, v: string) => setForm({ ...form, [k]: v });
@@ -192,7 +225,9 @@ function PasswordsForm({ doctor, onClose, onDone }: { doctor: any; onClose: () =
   async function submit(e: FormEvent) {
     e.preventDefault();
     setErrors({}); setError("");
-    const body = Object.fromEntries(Object.entries(form).filter(([, v]) => v));
+    const { errors: mismatch, body: all } = checkPasswordPairs(form);
+    if (Object.keys(mismatch).length) { setErrors(mismatch); return; }
+    const body = Object.fromEntries(Object.entries(all).filter(([, v]) => v));
     try { await api.admin.setPasswords(doctor.id, body); onDone(); }
     catch (err: any) { setErrors(err.errors ?? {}); setError(err.message); }
   }
@@ -202,7 +237,9 @@ function PasswordsForm({ doctor, onClose, onDone }: { doctor: any; onClose: () =
         <p className="muted small" style={{ marginTop: 0 }}>Deja en blanco la que no quieras cambiar.</p>
         <div className="form-grid">
           <Field label="Nueva contraseña de acceso" name="password" type="password" value={form.password} onChange={set} errors={errors} />
+          <Field label="Confirmar contraseña de acceso" name="password_confirm" type="password" value={form.password_confirm} onChange={set} errors={errors} />
           <Field label="Nueva contraseña de firma" name="signature_password" type="password" value={form.signature_password} onChange={set} errors={errors} />
+          <Field label="Confirmar contraseña de firma" name="signature_password_confirm" type="password" value={form.signature_password_confirm} onChange={set} errors={errors} />
         </div>
         {error && <div className="alert alert-error" style={{ marginTop: 10 }}>{error}</div>}
         <div style={{ display: "flex", gap: 8, marginTop: 14 }}>

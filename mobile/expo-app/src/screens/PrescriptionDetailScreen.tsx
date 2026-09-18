@@ -1,20 +1,23 @@
 import { useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Alert } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import { colors } from "../theme";
 import { Icon } from "../components/Icon";
-import { alarmLabel, openMedicationAlarm } from "../alarm";
+import { alarmLabel, openAppSettings, openMedicationAlarm } from "../alarm";
 
 export function PrescriptionDetailScreen({ prescription: rx, navigate }:
   { prescription: any; navigate: (s: string, p?: any) => void }) {
   const [opening, setOpening] = useState<number | null>(null);
+  // Qué pasó la última vez que el reloj no abrió, por medicamento.
+  const [ayuda, setAyuda] = useState<{ i: number; ajustes: boolean } | null>(null);
 
   async function alarm(item: any, i: number) {
-    setOpening(i);
+    setOpening(i); setAyuda(null);
     const result = await openMedicationAlarm(alarmLabel(item));
     setOpening(null);
     if (result === "unsupported") {
-      Alert.alert("No se pudo abrir el reloj",
-        `Crea la alarma a mano en la app Reloj con la etiqueta «${alarmLabel(item)}» (${item.frequency}).`);
+      // Sin permiso el reloj no abre: en vez de un error, se lleva al paciente
+      // directo al panel de la app en Ajustes para que lo active.
+      setAyuda({ i, ajustes: await openAppSettings() });
     }
   }
 
@@ -80,6 +83,15 @@ export function PrescriptionDetailScreen({ prescription: rx, navigate }:
             <Icon name="alarm" size={20} color="#fff" />
             <Text style={{ color: "#fff", fontWeight: "700", fontSize: 15 }}>Configurar alarma para medicamento</Text>
           </TouchableOpacity>
+          {ayuda?.i === i && (
+            <View testID={`alarm-ayuda-${i}`} style={{ backgroundColor: colors.amberSoft, borderRadius: 10, padding: 12, marginTop: 10 }}>
+              <Text style={{ color: "#8A5A10", fontSize: 13, lineHeight: 19 }}>
+                {ayuda.ajustes
+                  ? "Abrimos los ajustes de CardioDetect. Activa el permiso de alarmas (Alarmas y recordatorios), regresa y vuelve a tocar el botón."
+                  : `No se pudo abrir el reloj. Crea la alarma en la app Reloj con la etiqueta «${alarmLabel(it)}» (${it.frequency}).`}
+              </Text>
+            </View>
+          )}
         </View>
       ))}
 

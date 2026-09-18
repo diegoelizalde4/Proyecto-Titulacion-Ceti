@@ -12,7 +12,7 @@ import {
   addDays, availableSlots, dayRange, isValidDate, localDate, validateBlocks, weekday, zonedTimeToUtc,
 } from "../services/schedule.js";
 import type { Appointment, Patient } from "../types.js";
-import { notify } from "../services/notify.js";
+import { dateTimeLabel, notify, notifyPatient } from "../services/notify.js";
 
 export const appointmentsRouter = Router();
 
@@ -101,6 +101,8 @@ appointmentsRouter.post("/appointments", requireAuth, requireDoctor, async (req,
   if (!(await store.createAppointment(appointment)))
     return res.status(409).json({ message: "Ya tienes una cita en ese horario." });
   await store.log(req.user!.email, "appointment_created", `appointment:${appointment.id}`);
+  await notifyPatient(patient, "appointment_created", "Tienes una cita",
+    `${req.user!.full_name} te agendó una cita el ${dateTimeLabel(appointment.starts_at)}.`, "app:appointments");
   res.status(201).json({ ...appointment, patient_name: patient.full_name });
 });
 
@@ -116,6 +118,16 @@ appointmentsRouter.post("/appointments/:id/cancel", requireAuth, async (req, res
   if (appointment.status !== "cancelada") {
     await store.cancelAppointment(appointment.id);
     await store.log(req.user!.email, "appointment_cancelled", `appointment:${appointment.id}`);
+    // Avisa a la otra parte: quien cancela ya lo sabe.
+    const cuando = dateTimeLabel(appointment.starts_at);
+    if (isDoctor) {
+      const patient = await store.findPatient(appointment.patient_id);
+      if (patient) await notifyPatient(patient, "appointment_cancelled", "Tu cita fue cancelada",
+        `${req.user!.full_name} canceló tu cita del ${cuando}. Puedes pedir otra desde la app.`, "app:appointments");
+    } else {
+      await notify([appointment.doctor_id], "appointment_cancelled", "Cita cancelada por el paciente",
+        `${own!.full_name} canceló su cita del ${cuando}.`, "/calendario");
+    }
   }
   res.json({ ...appointment, status: "cancelada" });
 });

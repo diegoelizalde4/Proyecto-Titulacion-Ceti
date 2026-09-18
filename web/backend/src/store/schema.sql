@@ -327,3 +327,32 @@ CREATE TABLE IF NOT EXISTS messages (
     read_at         TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_messages_patient ON messages(patient_id, created_at);
+
+-- ============================================================
+-- Ampliación 2026-09-18 (2): anuncios del administrador (mantenimiento, avisos y
+-- mensajes extendidos con imágenes y enlaces). Idempotente.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS announcements (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    kind       TEXT NOT NULL,
+    audience   TEXT NOT NULL,
+    title      TEXT NOT NULL,
+    summary    TEXT NOT NULL,
+    body       TEXT,
+    images     JSONB NOT NULL DEFAULT '[]',
+    links      JSONB NOT NULL DEFAULT '[]',
+    starts_at  TIMESTAMPTZ,
+    ends_at    TIMESTAMPTZ,
+    created_by TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    recipients INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_announcements_created ON announcements(created_at DESC);
+
+-- ============================================================
+-- Ampliación 2026-09-18 (3): distribución de las derivaciones que usó la IA
+-- (el médico puede corregirla y volver a analizar) y derivaciones que el médico
+-- marca como sitio del hallazgo al validar. Idempotente.
+-- ============================================================
+ALTER TABLE predictions ADD COLUMN IF NOT EXISTS layout JSONB;
+ALTER TABLE validations ADD COLUMN IF NOT EXISTS leads JSONB NOT NULL DEFAULT '[]';

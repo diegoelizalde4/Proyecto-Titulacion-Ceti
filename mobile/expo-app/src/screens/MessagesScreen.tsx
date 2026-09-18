@@ -8,11 +8,12 @@
 // para un mensaje cada varias horas no compensa, y el teléfono gasta menos.
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  View, Text, TextInput, FlatList, ActivityIndicator, TouchableOpacity, KeyboardAvoidingView, Platform,
+  View, Text, TextInput, FlatList, ActivityIndicator, TouchableOpacity,
 } from "react-native";
 import { colors } from "../theme";
 import { api } from "../api";
 import { Icon } from "../components/Icon";
+import { useKeyboardOverlap } from "../useKeyboardOverlap";
 
 const RECARGA_MS = 20_000;
 const hora = (iso: string) =>
@@ -31,6 +32,13 @@ export function MessagesScreen({ anchor }: Props) {
   const [error, setError] = useState("");
   const [referencia, setReferencia] = useState(anchor);
   const lista = useRef<FlatList<any>>(null);
+  // El teclado no debe tapar lo que se escribe: la pantalla se sube lo que el
+  // teclado la cubre (ver useKeyboardOverlap: en Android 16 la ventana no se encoge).
+  const raiz = useRef<View>(null);
+  const tapado = useKeyboardOverlap(raiz);
+  useEffect(() => {
+    if (tapado > 0) lista.current?.scrollToEnd({ animated: true });
+  }, [tapado]);
 
   const cargar = useCallback(async () => {
     try {
@@ -73,8 +81,7 @@ export function MessagesScreen({ anchor }: Props) {
   }
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View ref={raiz} testID="mensajes-pantalla" style={{ flex: 1, backgroundColor: colors.bg, paddingBottom: tapado }}>
       <View style={{ padding: 20, paddingBottom: 8 }}>
         <Text style={{ fontSize: 24, fontWeight: "800", color: colors.navy }}>Mensajes</Text>
         <Text style={{ color: colors.text2, fontSize: 13, marginTop: 4 }}>
@@ -145,6 +152,6 @@ export function MessagesScreen({ anchor }: Props) {
           </TouchableOpacity>
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }

@@ -6,7 +6,7 @@ import type {
   Medication, Prescription, AuditEntry, EcgClass, StudyStatus,
   DoctorProfile, DoctorProfileUpdate, ClinicalNote, PatientFile,
   DoctorSchedule, Appointment, TrustedDevice,
-  DiagnosisCategory, PatientDoctor, DoctorSummary, AppNotification, Message,
+  DiagnosisCategory, PatientDoctor, DoctorSummary, AppNotification, Message, Announcement,
 } from "../types.js";
 
 export interface Store {
@@ -112,6 +112,17 @@ export interface Store {
   notificationsOf(userId: string, limit?: number): Promise<AppNotification[]>;
   markNotificationRead(id: string, userId: string, at: string): Promise<void>;
   markAllNotificationsRead(userId: string, at: string): Promise<void>;
+  /** Quita una notificación de la campana (sólo si es del usuario). */
+  deleteNotification(id: string, userId: string): Promise<void>;
+  /** Vacía la campana del usuario. */
+  clearNotifications(userId: string): Promise<void>;
+
+  // ---- anuncios del administrador ----
+  /** Ids de las cuentas activas con esos roles (destinatarios de un anuncio). */
+  activeUserIds(roles: Array<"doctor" | "patient">): Promise<string[]>;
+  createAnnouncement(a: Announcement): Promise<void>;
+  findAnnouncement(id: string): Promise<Announcement | undefined>;
+  announcements(limit?: number): Promise<Announcement[]>;
 
   // ---- mensajes (un hilo por paciente) ----
   createMessage(m: Message): Promise<void>;

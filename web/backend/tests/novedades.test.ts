@@ -150,10 +150,21 @@ describe("Categorías de diagnóstico", () => {
     const mala = await request(app).post(`/api/studies/${up.body.id}/validate`).set(H(doctor))
       .send({ action: "correct", corrected_class: "no-existe" });
     expect(mala.status).toBe(422);
-    const ok = await request(app).post(`/api/studies/${up.body.id}/validate`).set(H(doctor))
+    // Una categoría agregada por los médicos exige marcar dónde se vio.
+    const sinDerivacion = await request(app).post(`/api/studies/${up.body.id}/validate`).set(H(doctor))
       .send({ action: "correct", corrected_class: "fibrilacion-auricular" });
+    expect(sinDerivacion.status).toBe(422);
+    expect(sinDerivacion.body.errors.leads).toBeTruthy();
+    const desconocida = await request(app).post(`/api/studies/${up.body.id}/validate`).set(H(doctor))
+      .send({ action: "correct", corrected_class: "fibrilacion-auricular", leads: ["V9"] });
+    expect(desconocida.status).toBe(422);
+    const ok = await request(app).post(`/api/studies/${up.body.id}/validate`).set(H(doctor))
+      .send({ action: "correct", corrected_class: "fibrilacion-auricular", leads: ["II", "V1", "II"] });
     expect(ok.status).toBe(200);
     expect(ok.body.final_class).toBe("fibrilacion-auricular");
+    expect(ok.body.leads).toEqual(["II", "V1"]);
+    const leido = await request(app).get(`/api/studies/${up.body.id}`).set(H(doctor));
+    expect(leido.body.validation.leads).toEqual(["II", "V1"]);
   });
 });
 
@@ -202,8 +213,9 @@ describe("Notificaciones del médico", () => {
 
     await request(app).post(`/api/notifications/${res.body.data[0].id}/read`).set(H(doctor));
     expect((await request(app).get("/api/notifications").set(H(doctor))).body.unread).toBe(0);
-    // El paciente no recibe las notificaciones del médico.
-    expect((await request(app).get("/api/notifications").set(H(paciente))).body.data).toHaveLength(0);
+    // El paciente no recibe las notificaciones del médico (sí las suyas: receta, cita, etc.).
+    const delPaciente = (await request(app).get("/api/notifications").set(H(paciente))).body.data;
+    expect(delPaciente.some((n: any) => n.type === "study_uploaded")).toBe(false);
   });
 
   it("una cita pedida desde la app avisa al médico principal", async () => {

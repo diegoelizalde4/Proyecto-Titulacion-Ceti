@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, getToken, setToken } from "./api";
+import { SESSION_EXPIRED_EVENT, api, getToken, setRefreshToken, setToken } from "./api";
 
 interface User { id: string; role: string; full_name: string; email: string; }
 
@@ -15,14 +15,25 @@ interface AuthCtx {
   login: (email: string, password: string) => Promise<LoginStep>;
   verifyCode: (mfaToken: string, code: string) => Promise<void>;
   logout: () => void;
+  /** La sesión venció sola (no fue «Salir»): el inicio de sesión lo explica. */
+  expired: boolean;
 }
 
 const Ctx = createContext<AuthCtx>(null as any);
+/** Para las pruebas: montar una página con un usuario ya autenticado. */
+export const AuthContext = Ctx;
 export const useAuth = () => useContext(Ctx);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [expired, setExpired] = useState(false);
+
+  useEffect(() => {
+    const onExpired = () => { setUser((u) => { if (u) setExpired(true); return null; }); };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
 
   useEffect(() => {
     if (!getToken()) { setLoading(false); return; }
@@ -31,6 +42,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   function startSession(res: any) {
     setToken(res.access_token);
+    setRefreshToken(res.refresh_token ?? null);
+    setExpired(false);
     setUser(res.user);
   }
 
@@ -51,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     startSession(await api.verifyMfa(mfaToken, code));
   }
 
-  function logout() { setToken(null); setUser(null); }
+  function logout() { setToken(null); setRefreshToken(null); setExpired(false); setUser(null); }
 
-  return <Ctx.Provider value={{ user, loading, login, verifyCode, logout }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, loading, login, verifyCode, logout, expired }}>{children}</Ctx.Provider>;
 }

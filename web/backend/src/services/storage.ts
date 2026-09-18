@@ -24,7 +24,7 @@ export interface StoredObject {
   contentType: string;
 }
 
-export type Bucket = "ecg" | "files" | "avatars";
+export type Bucket = "ecg" | "files" | "avatars" | "announcements";
 
 export interface ObjectStorage {
   /** Guarda el objeto y devuelve la clave con la que recuperarlo. */
@@ -50,7 +50,7 @@ const TYPE_BY_EXT: Record<string, string> = {
   pdf: "application/pdf",
 };
 
-const FOLDER: Record<Bucket, string> = { ecg: "", files: "adjuntos/", avatars: "perfiles/" };
+const FOLDER: Record<Bucket, string> = { ecg: "", files: "adjuntos/", avatars: "perfiles/", announcements: "anuncios/" };
 
 function containerFor(bucket: Bucket): string {
   return bucket === "ecg" ? config.ecgContainer : config.filesContainer;

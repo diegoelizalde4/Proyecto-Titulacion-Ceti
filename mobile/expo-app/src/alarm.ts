@@ -18,6 +18,20 @@ export function alarmLabel(item: { medication_name?: string; medication_key?: st
 
 export type AlarmResult = "opened" | "unsupported";
 
+/**
+ * Abre el panel de la app en los ajustes del teléfono (permisos). Es lo que
+ * hace falta cuando el reloj no abre: el paciente activa ahí el permiso y
+ * vuelve. false si ni siquiera los ajustes se pudieron abrir.
+ */
+export async function openAppSettings(): Promise<boolean> {
+  try {
+    await Linking.openSettings();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function openMedicationAlarm(label: string): Promise<AlarmResult> {
   try {
     if (Platform.OS === "android") {

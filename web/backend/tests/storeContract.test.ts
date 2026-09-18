@@ -154,6 +154,42 @@ describe.each(targets)("Contrato del almacén: %s", (_nombre, crear) => {
     expect((await store.studiesOf(patient.id)).map((x) => x.id)).toContain(id);
   });
 
+  it("estudio: la distribución de derivaciones se guarda, se reemplaza al reanalizar, y las derivaciones marcadas se conservan", async () => {
+    const id = randomUUID();
+    await store.createStudy({ id, patient_id: patient.id, image_url: "", image_key: "ecg/y.jpg",
+      status: "procesando", created_at: new Date().toISOString() });
+    const layout = { quad: [[70.5, 235], [1998, 234], [2015.8, 1358.4], [58.2, 1365]] as [number, number][],
+      rows: [0.2666, 0.5105, 0.7553], cols: [0.2747, 0.5, 0.7386] };
+    const pred = { model_version: "1.1.0", predicted_class: "PMI" as const, confidence: { PMI: 0.7 }, anomalies: [], layout };
+    await store.setStudyPrediction(id, pred, "prediagnosticado");
+    expect((await store.findStudy(id))?.prediction?.layout).toEqual(layout);
+
+    const corregida = { ...layout, rows: [0.3, 0.55, 0.8] };
+    await store.setStudyPrediction(id, { ...pred, predicted_class: "Normal", layout: corregida }, "prediagnosticado");
+    const s = await store.findStudy(id);
+    expect(s?.prediction?.layout).toEqual(corregida);
+    expect(s?.prediction?.predicted_class).toBe("Normal");
+
+    await store.setStudyValidation(id, { id: randomUUID(), doctor_id: doctorId, action: "correct",
+      final_class: "Normal", leads: ["II", "V1"], validated_at: new Date().toISOString() });
+    expect((await store.findStudy(id))?.validation?.leads).toEqual(["II", "V1"]);
+  });
+
+  it("notificaciones: quitar una (sólo del dueño) y vaciar la campana", async () => {
+    const otro = (await store.findUserByEmail(config.patientUser.email))!.id;
+    const n = (user: string) => ({ id: randomUUID(), user_id: user, type: "message" as const, title: "t", body: "b",
+      link: null, created_at: new Date().toISOString(), read_at: null });
+    const mia = n(doctorId), ajena = n(otro), otraMia = n(doctorId);
+    for (const x of [mia, ajena, otraMia]) await store.createNotification(x);
+    await store.deleteNotification(mia.id, doctorId);
+    await store.deleteNotification(ajena.id, doctorId); // no es suya: no pasa nada
+    expect((await store.notificationsOf(doctorId)).some((x) => x.id === mia.id)).toBe(false);
+    expect((await store.notificationsOf(otro)).some((x) => x.id === ajena.id)).toBe(true);
+    await store.clearNotifications(doctorId);
+    expect(await store.notificationsOf(doctorId)).toEqual([]);
+    expect((await store.notificationsOf(otro)).length).toBeGreaterThan(0);
+  });
+
   it("receta: partidas y dieta se conservan; la firma cambia el estado", async () => {
     const id = randomUUID();
     await store.createPrescription({ id, doctor_id: doctorId, patient_id: patient.id, study_id: null,
@@ -296,6 +332,33 @@ describe.each(targets)("Contrato del almacén: %s", (_nombre, crear) => {
     expect(leido.find((m) => m.sender_role === "doctor")?.read_at).toBeNull();
     // Volver a marcar no cuenta lo ya leído.
     expect(await store.markMessagesRead(patient.id, "doctor", "2026-09-18T13:00:00.000Z")).toBe(0);
+  });
+
+  it("anuncios: destinatarios activos por rol y anuncio completo de ida y vuelta", async () => {
+    const medicos = await store.activeUserIds(["doctor"]);
+    expect(medicos).toContain(doctorId);
+    const pacientes = await store.activeUserIds(["patient"]);
+    const app = await store.findUserByEmail(config.patientUser.email);
+    expect(pacientes).toContain(app!.id);
+    expect(pacientes).not.toContain(doctorId);
+    // Un médico desactivado no recibe anuncios.
+    await store.setUserActive(doctorId, false);
+    expect(await store.activeUserIds(["doctor"])).not.toContain(doctorId);
+    await store.setUserActive(doctorId, true);
+
+    const a = {
+      id: randomUUID(), kind: "mantenimiento" as const, audience: "todos" as const, title: "Mantenimiento",
+      summary: "Pausa de una hora.", body: "Primer párrafo.\n\nSegundo.",
+      images: ["expedientes/anuncios/3f1c2a1e-1111-4a4a-9b9b-123456789abc.png"],
+      links: [{ label: "Estado", url: "https://example.com/estado" }],
+      starts_at: "2030-01-07T10:00:00.000Z", ends_at: "2030-01-07T11:00:00.000Z",
+      created_by: "admin@x.mx", created_at: "2026-09-18T10:00:00.000Z", recipients: 7,
+    };
+    await store.createAnnouncement(a);
+    await store.createAnnouncement({ ...a, id: randomUUID(), created_at: "2026-09-18T11:00:00.000Z", title: "Otro" });
+    expect(await store.findAnnouncement(a.id)).toEqual(a);
+    expect((await store.announcements(1))[0].title).toBe("Otro");
+    expect(await store.findAnnouncement(randomUUID())).toBeUndefined();
   });
 
   it("bitácora de auditoría: registra y devuelve lo más reciente primero", async () => {

@@ -87,6 +87,21 @@
       ],
       "cwd": "ai",
       "port": 8001
+    },
+    {
+      "name": "web-backend-sesion-corta",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "node_modules/tsx/dist/cli.mjs",
+        "src/server.ts"
+      ],
+      "cwd": "web/backend",
+      "port": 4100,
+      "env": {
+        "PORT": "4100",
+        "IA_URL": "http://localhost:8001",
+        "ACCESS_TTL_SEC": "60"
+      }
     }
   ]
 }

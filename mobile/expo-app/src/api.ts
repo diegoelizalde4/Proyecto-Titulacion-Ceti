@@ -6,6 +6,10 @@ export const API_BASE =
   process.env.EXPO_PUBLIC_API_URL ??
   (Platform.OS === "web" ? "http://localhost:4000/api" : "http://10.0.2.2:4000/api");
 
+/** URL absoluta para rutas que el servidor devuelve como «/api/...» (imágenes firmadas). */
+export const absoluteUrl = (path: string) =>
+  /^https?:\/\//.test(path) ? path : `${API_BASE.replace(/\/api\/?$/, "")}${path}`;
+
 let token: string | null = null;
 export function setToken(t: string | null) { token = t; }
 export function getToken() { return token; }
@@ -102,6 +106,16 @@ export const api = {
   refresh: (refresh_token: string) => req<any>("POST", "/auth/refresh", { refresh_token }),
 
   profile: () => req<any>("GET", "/me/profile"),
+  /** Lo que el paciente puede corregir: teléfono, contacto de emergencia y alergias. */
+  updateProfile: (body: {
+    phone?: string | null; emergency_contact_name?: string | null; emergency_contact_relationship?: string | null;
+    emergency_contact_phone?: string | null; allergies?: string[];
+  }) => req<any>("PUT", "/me/profile", body),
+  notifications: () => req<{ unread: number; data: any[] }>("GET", "/notifications"),
+  readNotification: (id: string) => req<any>("POST", `/notifications/${id}/read`),
+  readAllNotifications: () => req<any>("POST", "/notifications/read-all"),
+  announcement: (id: string) => req<any>("GET", `/announcements/${id}`),
+  currentAnnouncements: () => req<any[]>("GET", "/announcements/current"),
   studies: () => req<any[]>("GET", "/me/studies"),
   study: (id: string) => req<any>("GET", `/studies/${id}`),
   prescriptions: () => req<any[]>("GET", "/me/prescriptions"),

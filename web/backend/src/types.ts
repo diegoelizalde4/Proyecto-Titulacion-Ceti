@@ -106,6 +106,22 @@ export interface Anomaly {
 
 export interface LeadSignal { t: number[]; v: number[]; }
 
+/**
+ * Dónde quedaron la cuadrícula y las 12 derivaciones en la foto: las cuatro
+ * esquinas de la cuadrícula (sup-izq, sup-der, inf-der, inf-izq, en píxeles de
+ * la foto) y dónde terminan las filas y columnas, como fracción del alto y del
+ * ancho. La IA devuelve la que detectó; el médico puede corregirla y pedir que
+ * se vuelva a analizar con la suya.
+ */
+export interface LeadLayout {
+  quad: [number, number][];
+  rows: number[];
+  cols: number[];
+}
+
+/** Derivaciones que el médico puede marcar como sitio del hallazgo. */
+export const ECG_LEADS = ["I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6", "Ritmo"] as const;
+
 export interface Prediction {
   model_version: string;
   predicted_class: EcgClass;
@@ -115,6 +131,7 @@ export interface Prediction {
   quality?: { is_ecg: boolean; score: number; reasons: string[]; [k: string]: unknown };
   /** Imágenes del procesamiento de ESTE estudio: nombre -> clave en el almacén. */
   visuals?: Record<string, string>;
+  layout?: LeadLayout | null;
 }
 
 export interface Validation {
@@ -123,6 +140,8 @@ export interface Validation {
   action: "authorize" | "deny" | "correct";
   final_class: DiagnosisClass;
   note?: string;
+  /** Derivaciones donde el médico ubicó el hallazgo (obligatorio al corregir con una categoría agregada). */
+  leads?: string[];
   validated_at: string;
 }
 
@@ -264,7 +283,49 @@ export interface DoctorSummary {
   shared_patients: number;
 }
 
-export type NotificationType = "study_uploaded" | "appointment_requested" | "message";
+export type NotificationType =
+  // al médico
+  | "study_uploaded" | "appointment_requested" | "patient_transferred" | "patient_updated"
+  // al paciente
+  | "study_validated" | "prescription_signed" | "appointment_created" | "doctor_changed"
+  // a los dos
+  | "appointment_cancelled" | "message" | "announcement";
+
+// ---------------------------------------------------------------------------
+// Anuncios del administrador: mantenimiento, avisos y mensajes extendidos
+// (texto largo, imágenes y enlaces; p. ej. publicidad de la clínica).
+//
+// Al publicarse se crea una notificación para cada usuario de la audiencia; el
+// resumen es lo que se ve en la campana o en la notificación del teléfono y el
+// resto se abre al tocarla. Los de mantenimiento con ventana (starts_at/ends_at)
+// además se muestran como franja en la web y en la app mientras no termina.
+// ---------------------------------------------------------------------------
+export type AnnouncementKind = "mantenimiento" | "aviso" | "promocion";
+export type AnnouncementAudience = "todos" | "medicos" | "pacientes";
+
+export interface AnnouncementLink {
+  label: string;
+  url: string; // sólo http(s)
+}
+
+export interface Announcement {
+  id: string;
+  kind: AnnouncementKind;
+  audience: AnnouncementAudience;
+  title: string;
+  /** Texto corto de la notificación (máx. 200). */
+  summary: string;
+  /** Mensaje extendido: texto largo en párrafos, sin HTML. */
+  body: string | null;
+  /** Claves de las imágenes en el almacén (máx. 4). */
+  images: string[];
+  links: AnnouncementLink[];
+  starts_at: string | null;
+  ends_at: string | null;
+  created_by: string;
+  created_at: string;
+  recipients: number;
+}
 
 // ---------------------------------------------------------------------------
 // Mensajes entre el paciente y su equipo médico.

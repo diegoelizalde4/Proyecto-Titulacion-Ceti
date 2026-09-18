@@ -64,7 +64,7 @@ export function verifyStepToken(token: string, type: StepTokenPayload["type"]):
 // recurso, al estilo de las SAS de Azure Blob. No sustituye al RBAC: el token
 // sólo se emite a quien ya demostró tener acceso al recurso.
 // ---------------------------------------------------------------------------
-export type ResourceKind = "image" | "file" | "avatar";
+export type ResourceKind = "image" | "file" | "avatar" | "announcement";
 
 interface ResourceTokenPayload { sub: string; type: ResourceKind }
 

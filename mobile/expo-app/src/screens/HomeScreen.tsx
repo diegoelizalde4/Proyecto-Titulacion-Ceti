@@ -7,8 +7,12 @@ import { ClassBadge } from "../components/ClassBadge";
 import { Icon } from "../components/Icon";
 import { Mascot } from "../components/Brand";
 
-export function HomeScreen({ user, navigate }: { user: any; navigate: (s: string, p?: any) => void }) {
+export function HomeScreen({ user, navigate, avisos = 0 }:
+  { user: any; navigate: (s: string, p?: any) => void; avisos?: number }) {
   const [studies, setStudies] = useState<any[]>([]);
+  // Mantenimientos programados que aún no terminan (anuncios del administrador).
+  const [mantenimiento, setMantenimiento] = useState<any[]>([]);
+  useEffect(() => { api.currentAnnouncements().then(setMantenimiento).catch(() => {}); }, []);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
 
@@ -30,9 +34,37 @@ export function HomeScreen({ user, navigate }: { user: any; navigate: (s: string
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 20 }}>
-      <Text style={{ color: colors.text2 }}>Hola,</Text>
-      <Text style={{ fontSize: 24, fontWeight: "800", color: colors.navy, marginBottom: 20 }}>
-        {user?.full_name ?? firstName}</Text>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", marginBottom: 20 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: colors.text2 }}>Hola,</Text>
+          <Text style={{ fontSize: 24, fontWeight: "800", color: colors.navy }}>{user?.full_name ?? firstName}</Text>
+        </View>
+        <TouchableOpacity testID="abrir-avisos" onPress={() => navigate("notifications")} accessibilityRole="button"
+          accessibilityLabel={avisos > 0 ? `Avisos: ${avisos} sin leer` : "Avisos"}
+          style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border,
+            alignItems: "center", justifyContent: "center" }}>
+          <Icon name="bell" size={24} color={colors.navy} />
+          {avisos > 0 && (
+            <View testID="avisos-sin-leer" style={{ position: "absolute", top: 4, right: 4, minWidth: 18, height: 18,
+              borderRadius: 9, backgroundColor: colors.red, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
+              <Text style={{ color: "#fff", fontSize: 11, fontWeight: "800" }}>{avisos > 9 ? "9+" : avisos}</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+      </View>
+
+      {mantenimiento.map((a) => (
+        <TouchableOpacity key={a.id} testID="franja-mantenimiento" accessibilityRole="button"
+          onPress={() => navigate("announcement", { id: a.id })}
+          style={{ backgroundColor: colors.amberSoft, borderRadius: 12, padding: 14, marginBottom: 14,
+            flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
+          <Icon name="shield" size={20} color="#B7791F" />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: "#7A4E0C", fontWeight: "800" }}>{a.title}</Text>
+            <Text style={{ color: "#7A4E0C", marginTop: 2 }}>{a.summary}</Text>
+          </View>
+        </TouchableOpacity>
+      ))}
 
       {/* CTA subir ECG */}
       <View style={{ backgroundColor: colors.navy, borderRadius: 16, padding: 20, marginBottom: 18 }}>

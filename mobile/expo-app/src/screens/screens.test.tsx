@@ -104,13 +104,25 @@ describe("Detalle de la receta y alarma", () => {
     ]);
   });
 
-  it("si no hay reloj compatible avisa cómo crear la alarma a mano", async () => {
+  it("si el reloj no abre (falta el permiso) lleva a los ajustes de la app, sin mensaje de error", async () => {
     Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
-    jest.spyOn(Linking, "sendIntent").mockRejectedValue(new Error("No Activity found"));
+    jest.spyOn(Linking, "sendIntent").mockRejectedValue(new Error("Permission Denial"));
+    const ajustes = jest.spyOn(Linking, "openSettings").mockResolvedValue(undefined);
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     await render(<PrescriptionDetailScreen prescription={recetaFirmada} navigate={jest.fn()} />);
     await fireEvent.press(screen.getByTestId("alarm-0"));
-    expect(alert).toHaveBeenCalledWith("No se pudo abrir el reloj", expect.stringContaining("Tomar Losartán 50 mg"));
+    expect(ajustes).toHaveBeenCalled();
+    expect(alert).not.toHaveBeenCalled();
+    expect(await screen.findByText(/Activa el permiso de alarmas/)).toBeTruthy();
+  });
+
+  it("si tampoco se pueden abrir los ajustes, explica cómo crearla a mano en la misma pantalla", async () => {
+    Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
+    jest.spyOn(Linking, "sendIntent").mockRejectedValue(new Error("No Activity found"));
+    jest.spyOn(Linking, "openSettings").mockRejectedValue(new Error("no"));
+    await render(<PrescriptionDetailScreen prescription={recetaFirmada} navigate={jest.fn()} />);
+    await fireEvent.press(screen.getByTestId("alarm-0"));
+    expect(await screen.findByText(/Tomar Losartán 50 mg/)).toBeTruthy();
   });
 });
 

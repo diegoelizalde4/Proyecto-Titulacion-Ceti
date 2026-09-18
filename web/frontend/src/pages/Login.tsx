@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth, type LoginStep } from "../auth";
 import { Logo, Mascot } from "../components/Logo";
 
@@ -7,8 +7,10 @@ import { Logo, Mascot } from "../components/Logo";
 const groupSecret = (s: string) => s.replace(/(.{4})/g, "$1 ").trim();
 
 export function Login() {
-  const { login, verifyCode } = useAuth();
+  const { login, verifyCode, expired } = useAuth();
   const nav = useNavigate();
+  // Tras una sesión vencida se regresa a la página donde estaba el médico.
+  const destino = (useLocation().state as { from?: string } | null)?.from ?? "/";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -21,7 +23,7 @@ export function Login() {
     setError(""); setBusy(true);
     try {
       const next = await login(email, password);
-      if (!next || next.kind === "done") nav("/");
+      if (!next || next.kind === "done") nav(destino);
       else { setCode(""); setStep(next); }
     } catch (err: any) {
       setError(err.status === 401 ? "Correo o contraseña incorrectos." : "No se pudo iniciar sesión.");
@@ -34,7 +36,7 @@ export function Login() {
     setError(""); setBusy(true);
     try {
       await verifyCode(step.mfaToken, code);
-      nav("/");
+      nav(destino);
     } catch (err: any) {
       setError(err.message || "No se pudo verificar el código.");
       setCode("");
@@ -64,6 +66,11 @@ export function Login() {
         {!step ? (
           <form className="card" style={{ width: 380 }} onSubmit={submitPassword}>
             <h2 style={{ marginTop: 0 }}>Inicia sesión</h2>
+            {expired && !error && (
+              <div className="alert" role="status" style={{ marginBottom: 14, background: "var(--amber-soft)", color: "#8A5A10" }}>
+                Tu sesión terminó. Vuelve a entrar para seguir donde te quedaste.
+              </div>
+            )}
             {error && <div className="alert alert-error" role="alert" style={{ marginBottom: 14 }}>{error}</div>}
             <label className="label" htmlFor="email">Correo institucional</label>
             <input id="email" className="input" type="email" placeholder="doctor@hospital.mx"

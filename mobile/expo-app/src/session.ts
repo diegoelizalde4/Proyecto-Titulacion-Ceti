@@ -78,6 +78,26 @@ async function renew(): Promise<{ access_token: string; user: unknown } | null> 
   }
 }
 
+/**
+ * Acceso para la revisión de avisos en segundo plano (notifications.ts).
+ *
+ * A diferencia de `renew`, NO guarda la sesión nueva: si la revisión periódica
+ * renovara el refresh_token, la sesión no caducaría nunca aunque el paciente no
+ * abra la app. Así, siete días sin abrirla siguen pidiendo la contraseña, y
+ * desde ese momento dejan de llegar avisos (no hay sesión con qué pedirlos).
+ */
+export async function backgroundAccessToken(): Promise<string | null> {
+  const guardada = await readSession();
+  if (!guardada) return null;
+  try {
+    const nueva = await api.refresh(guardada.refresh_token);
+    setToken(nueva.access_token);
+    return nueva.access_token;
+  } catch {
+    return null;
+  }
+}
+
 /** Al abrir la app: devuelve el usuario si la sesión sigue siendo válida. */
 export async function restoreSession(): Promise<unknown | null> {
   const s = await renew();
