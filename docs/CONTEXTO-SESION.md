@@ -80,9 +80,9 @@ Región **Mexico Central** (`mexicocentral`); la directiva de la suscripción s�
 | Grupo de recursos | `rg-cardiodetect` | |
 | Container Registry | `crcardiodetect2026` (Basic) | usuario admin desactivado; las apps descargan con identidad administrada |
 | Entorno Container Apps | `cae-cardio` | **modo WorkloadProfiles** (perfil `Consumption`). Dominio `bluerock-fffacad9.mexicocentral.azurecontainerapps.io` |
-| IA | `ca-cardio-ia` | ingress **interno** :8000, 1 réplica fija, imagen `cardio-ia:v1` |
-| Backend | `ca-cardio-back` | externo :4000, 1 réplica, imagen `cardio-back:v3` (revisión `ca-cardio-back--0000003`, 2026-09-13) |
-| Frontend | `ca-cardio-front` | externo :80, 0-2 réplicas, imagen `cardio-front:v4` (revisión `ca-cardio-front--0000004`, 2026-09-13) |
+| IA | `ca-cardio-ia` | ingress **interno** :8000, 1 réplica fija, imagen `cardio-ia:v2` (revisión `ca-cardio-ia--0000002`, 2026-09-18; **modelo 1.1.0**) |
+| Backend | `ca-cardio-back` | externo :4000, 1 réplica, imagen `cardio-back:v4` (revisión `ca-cardio-back--0000004`, 2026-09-18) |
+| Frontend | `ca-cardio-front` | externo :80, 0-2 réplicas, imagen `cardio-front:v5` (revisión `ca-cardio-front--0000005`, 2026-09-18) |
 | PostgreSQL | `psql-cardiodetect` | Flexible Server B1ms, PG 16, base `cardiodetect`, usuario `cardioadmin`, `azure.extensions=PGCRYPTO,CITEXT` |
 | Storage | `stcardiodetect2026` | contenedores privados `ecg` (se borran a los 90 días) y `expedientes` (sin caducidad) |
 | Log Analytics | `workspace-rgcardiodetectKHOz` | |
@@ -97,7 +97,9 @@ Región **Mexico Central** (`mexicocentral`); la directiva de la suscripción s�
 `JWT_SECRET` (`jwt`), `SPECIAL_USER_PASSWORD` (`admin-pass`), `SPECIAL_USER_SIGNATURE` (`admin-sign`),
 `PATIENT_USER_PASSWORD` (`patient-pass`), `DATABASE_URL` (`db-url`, con `sslmode=require`),
 `CORS_ORIGINS=https://ca-cardio-front…`, `AZURE_STORAGE_ACCOUNT=stcardiodetect2026`,
-`MFA_ENCRYPTION_KEY` (secreto `mfa-key`, desde 2026-09-13; **no cambiarlo**).
+`MFA_ENCRYPTION_KEY` (secreto `mfa-key`, desde 2026-09-13; **no cambiarlo**),
+`ADMIN_PASSWORD` (secreto `admin-password`, desde 2026-09-18) y `ADMIN_EMAIL`. Sin `ADMIN_PASSWORD`
+propia el backend **no arranca** en producción: el administrador da de alta médicos.
 La IA lee `ECG_SERVICE_KEY` (secreto `ia-key`, mismo valor). El frontend lee `BACKEND_URL`.
 La identidad del backend tiene el rol **Storage Blob Data Contributor** sobre la cuenta de Storage.
 

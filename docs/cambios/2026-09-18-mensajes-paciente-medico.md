@@ -67,5 +67,16 @@ Regresión completa: backend 191 (con PostgreSQL 16 y Azurite), BDD 3, web 33, P
 Newman 40 peticiones y 57 aserciones contra la IA real (modelo 1.1.0).
 
 Verificado en el navegador: el médico abre «Explicar al paciente» desde un estudio, el ECG llega
-preseleccionado y el mensaje aparece en el hilo con su referencia. **La pantalla del paciente no se
-vio en un teléfono**, sólo con pruebas.
+preseleccionado y el mensaje aparece en el hilo con su referencia.
+
+## Desplegado el 2026-09-18
+
+`infra/azure/redeploy-v4.ps1`: IA `v2` (modelo 1.1.0), backend `v4`, frontend `v5`. El backend
+arrancó contra PostgreSQL —lo que prueba que la tabla `messages` se creó, porque el esquema corre
+antes de aceptar tráfico— y las rutas nuevas responden 401 sin sesión. El APK 1.1.0 se instaló como
+actualización (`firstInstallTime` del 12 de septiembre, `lastUpdateTime` del 18): los datos de la
+app sobrevivieron, incluido el teléfono de confianza.
+
+**Lo que no se probó tocando la app:** el hilo de mensajes en el teléfono. La app se abre y no falla,
+pero nadie ha escrito un mensaje desde ella. Y como la versión anterior nunca guardaba sesión, este
+primer arranque todavía pide la contraseña una vez; a partir del siguiente ya no.

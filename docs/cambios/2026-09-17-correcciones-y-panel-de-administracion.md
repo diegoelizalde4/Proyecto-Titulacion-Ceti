@@ -90,9 +90,10 @@ memoria y PostgreSQL 16), contrato OpenAPI ampliado (17), `web/frontend/src/page
 (11), pruebas de detalle, alarma y ojo en el móvil, `ai/tests/test_rows.py` y pruebas de imágenes en
 `test_predict.py` y `test_serve.py`. `docs/api/openapi.yaml` pasó a 0.3.0.
 
-## 7. Para desplegar
+## 7. Desplegado el 2026-09-18
 
-1. Definir `ADMIN_PASSWORD` (y opcionalmente `ADMIN_EMAIL`) en la Container App del backend.
-2. Reconstruir la imagen de la IA: incluye el modelo 1.1.0 y las imágenes del procesamiento.
-3. Reconstruir backend y frontend. El esquema se migra solo al arrancar.
-4. Generar e instalar el APK nuevo.
+Junto con la ronda del 18 (ver `2026-09-18-mensajes-paciente-medico.md`), con
+`infra/azure/redeploy-v4.ps1`: `cardio-ia:v2` (revisión `ca-cardio-ia--0000002`, modelo 1.1.0),
+`cardio-back:v4` (`ca-cardio-back--0000004`) y `cardio-front:v5` (`ca-cardio-front--0000005`).
+`ADMIN_PASSWORD` quedó como secreto `admin-password` de la Container App. El APK 1.1.0
+(versionCode 2) se instaló en el teléfono de Diego como actualización.

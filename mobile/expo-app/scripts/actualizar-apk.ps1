@@ -25,6 +25,19 @@ $firmaGuardada = Join-Path $env:USERPROFILE ".cardiodetect\android-firma.keystor
 $firmaProyecto = Join-Path $app "android\app\debug.keystore"
 $apk = Join-Path $app "android\app\build\outputs\apk\release\app-release.apk"
 
+function Buscar-Jdk {
+  # Gradle necesita un JDK; el de Android Studio (jbr) es el que se sabe compatible.
+  # Un JDK muy nuevo (25) rompe el plugin de Kotlin, asi que no se toma cualquiera.
+  if ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\bin\java.exe")) { return $env:JAVA_HOME }
+  $candidatos = @(
+    "$env:LOCALAPPDATA\Programs\Android Studio\jbr",
+    "C:\Program Files\Android\Android Studio\jbr",
+    "D:\Androide\jbr"
+  )
+  foreach ($c in $candidatos) { if (Test-Path "$c\bin\java.exe") { return $c } }
+  throw "No se encontro un JDK. Instala Android Studio o define JAVA_HOME."
+}
+
 function Buscar-Adb {
   $cmd = Get-Command adb -ErrorAction SilentlyContinue
   if ($cmd) { return $cmd.Source }
@@ -40,12 +53,19 @@ function Buscar-Adb {
 $adb = Buscar-Adb
 Write-Output "adb: $adb"
 
+$env:JAVA_HOME = Buscar-Jdk
+Write-Output "JDK: $env:JAVA_HOME"
+if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk" }
+$env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
+
 # ---- telefono conectado -----------------------------------------------------
-$dispositivos = & $adb devices | Select-Object -Skip 1 | Where-Object { $_ -match "\tdevice$" }
-if (-not $dispositivos) {
+# @() fuerza el arreglo: con un solo telefono, sin esto la variable es una cadena
+# y [0] devolveria su primera letra.
+$dispositivos = @(& $adb devices | Select-Object -Skip 1 | Where-Object { $_ -match "\tdevice$" })
+if ($dispositivos.Count -eq 0) {
   throw "Ningun telefono conectado. Conectalo por USB con la depuracion USB activada y acepta el aviso en la pantalla."
 }
-Write-Output "Telefono: $($dispositivos[0])"
+Write-Output "Telefono: $($dispositivos[0] -replace '\s+device$', '')"
 
 # ---- compilacion ------------------------------------------------------------
 if (-not $SoloInstalar) {
@@ -82,8 +102,11 @@ Write-Output "APK: $apk ($([math]::Round((Get-Item $apk).Length / 1MB, 1)) MB)"
 # -r reinstala conservando los datos. Sin -r, adb rechaza el paquete existente.
 $salida = & $adb install -r $apk 2>&1
 $salida | ForEach-Object { Write-Output $_ }
+# adb devuelve varias lineas; -match sobre un arreglo FILTRA en vez de responder
+# si hay coincidencia, asi que se comparan como un solo texto.
+$texto = ($salida | Out-String)
 
-if ($salida -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE|INSTALL_FAILED_VERSION_DOWNGRADE|signatures do not match") {
+if ($texto -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE|INSTALL_FAILED_VERSION_DOWNGRADE|signatures do not match") {
   Write-Output ""
   Write-Output "La instalacion como actualizacion no fue posible:"
   Write-Output "  - Firmas distintas: el APK instalado se firmo con otra clave (por ejemplo, uno de EAS)."
@@ -91,7 +114,7 @@ if ($salida -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE|INSTALL_FAILED_VERSION_DO
   Write-Output "  - versionCode menor: sube 'expo.android.versionCode' en app.json."
   exit 1
 }
-if ($salida -notmatch "Success") { exit 1 }
+if ($texto -notmatch "Success") { Write-Output "La instalacion no termino con Success."; exit 1 }
 
 Write-Output ""
 Write-Output "Listo. La app se actualizo conservando los datos: deberia abrir con la sesion iniciada."
