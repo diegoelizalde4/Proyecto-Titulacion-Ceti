@@ -66,7 +66,7 @@ tiene 1 réplica). El código de activación existe para que nadie active la cue
    el Galaxy M35 el 2026-09-13 a las 10:38 (`mx.ceti.cardiodetect`, versionName 1.0.0, versionCode 1).
    Apunta al backend de Azure ya desplegado.
 
-### Ronda 2026-09-18, tarde (sin desplegar)
+### Ronda 2026-09-18, tarde y noche (commits `f51eb7b` y `94ff2e6`, desplegada el mismo día)
 
 Detalle en [`cambios/2026-09-18-cuadricula-del-ecg.md`](cambios/2026-09-18-cuadricula-del-ecg.md) y
 [`cambios/2026-09-18-avisos-y-anuncios.md`](cambios/2026-09-18-avisos-y-anuncios.md).
@@ -89,8 +89,12 @@ Detalle en [`cambios/2026-09-18-cuadricula-del-ecg.md`](cambios/2026-09-18-cuadr
 
 Detalle de las últimas cuatro en [`cambios/2026-09-18-derivaciones-y-sesion.md`](cambios/2026-09-18-derivaciones-y-sesion.md).
 
-**Para desplegar:** IA `v3`, backend `v5`, frontend `v6` y APK 1.2.0 (versionCode 3) con
-`prebuild --clean` (se agregaron `expo-notifications`, `expo-background-task` y `expo-task-manager`).
+**Desplegada** con `infra/azure/redeploy-v5.ps1`: IA `v3`, backend `v5`, frontend `v6`; todas las comprobaciones
+sin sesión en verde y `/health` con `ia_connected: true`. APK 1.2.0 (versionCode 3) compilado con
+`prebuild --clean` (se agregaron `expo-notifications`, `expo-background-task` y `expo-task-manager`) e
+instalado como actualización en el Galaxy M35 el 2026-09-18 a las 17:59 (`firstInstallTime` del 12 de septiembre:
+los datos y la sesión se conservaron). La app arrancó sin errores; falta que Diego acepte el permiso de
+notificaciones y pruebe los avisos, el teclado de Mensajes y la edición del perfil en el teléfono.
 
 **Ramas:** sólo existe `master`. La rama `docs/documento-tecnico-expandido` tenía código (PostgreSQL,
 imagen del ECG, cámara) y se fusionó el 2026-09-12. **No volver a trabajar código en ramas de documentación.**
@@ -106,9 +110,9 @@ Región **Mexico Central** (`mexicocentral`); la directiva de la suscripción s�
 | Grupo de recursos | `rg-cardiodetect` | |
 | Container Registry | `crcardiodetect2026` (Basic) | usuario admin desactivado; las apps descargan con identidad administrada |
 | Entorno Container Apps | `cae-cardio` | **modo WorkloadProfiles** (perfil `Consumption`). Dominio `bluerock-fffacad9.mexicocentral.azurecontainerapps.io` |
-| IA | `ca-cardio-ia` | ingress **interno** :8000, 1 réplica fija, imagen `cardio-ia:v2` (revisión `ca-cardio-ia--0000002`, 2026-09-18; **modelo 1.1.0**) |
-| Backend | `ca-cardio-back` | externo :4000, 1 réplica, imagen `cardio-back:v4` (revisión `ca-cardio-back--0000004`, 2026-09-18) |
-| Frontend | `ca-cardio-front` | externo :80, 0-2 réplicas, imagen `cardio-front:v5` (revisión `ca-cardio-front--0000005`, 2026-09-18) |
+| IA | `ca-cardio-ia` | ingress **interno** :8000, 1 réplica fija, imagen `cardio-ia:v3` (revisión `ca-cardio-ia--0000003`, 2026-09-18; **modelo 1.1.0**, capa 2 que ubica la cuadrícula) |
+| Backend | `ca-cardio-back` | externo :4000, 1 réplica, imagen `cardio-back:v5` (revisión `ca-cardio-back--0000005`, 2026-09-18) |
+| Frontend | `ca-cardio-front` | externo :80, 0-2 réplicas, imagen `cardio-front:v6` (revisión `ca-cardio-front--0000006`, 2026-09-18) |
 | PostgreSQL | `psql-cardiodetect` | Flexible Server B1ms, PG 16, base `cardiodetect`, usuario `cardioadmin`, `azure.extensions=PGCRYPTO,CITEXT` |
 | Storage | `stcardiodetect2026` | contenedores privados `ecg` (se borran a los 90 días) y `expedientes` (sin caducidad) |
 | Log Analytics | `workspace-rgcardiodetectKHOz` | |
@@ -143,6 +147,8 @@ Scripts en [`infra/azure/`](../infra/azure/) (leen los secretos de `azure-secret
 | `deploy-apps.ps1` | Creación inicial de las tres apps (ya ejecutado; referencia) |
 | `redeploy-v2.ps1` | Despliegue del 2026-09-12 (PostgreSQL/Blob). Referencia: su prueba final inicia sesión sólo con contraseña y ya no funciona |
 | `redeploy-v3.ps1` | Despliegue del 2026-09-13: backend `v3`, frontend `v4`, secreto `mfa-key`. Verifica sin completar el segundo paso de nadie |
+| `redeploy-v4.ps1` | Despliegue del 2026-09-18 (mañana): IA `v2` (modelo 1.1.0), backend `v4`, frontend `v5`, secreto `admin-password` |
+| `redeploy-v5.ps1` | Despliegue del 2026-09-18 (noche): IA `v3`, backend `v5`, frontend `v6`. Espera la IA sana antes del backend |
 | `e2e-v2.ps1` | Prueba de punta a punta. Pide el código del autenticador: `.\e2e-v2.ps1 -CodigoMedico 123456 [-CodigoPaciente 654321]` |
 
 Para la siguiente versión, copia `redeploy-v3.ps1` y sube las etiquetas (`$backTag`, `$frontTag`).
@@ -173,6 +179,8 @@ Pasos a mano para una versión nueva:
 | `redeploy-v3.ps1` → «Falta MFA_ENCRYPTION_KEY» aunque se había agregado | `azure-secrets.env` no terminaba en salto de línea y `Add-Content` pegó la clave al final de `POSTGRES_ADMIN_PASSWORD` | Se separó la línea (copia en `azure-secrets.env.bak-20260913`). Al agregar un secreto, comprobar antes el salto de línea final |
 | Comandos con `cd "D:\Proyecto Ceti"` bloqueados por el agente («Remove-Item on system path») | El filtro de seguridad malinterpreta la ruta con espacio | Usar `git -C "D:\Proyecto Ceti"`, `Push-Location` o rutas absolutas |
 | `adb devices` → `unauthorized` | El teléfono no aceptó la huella de depuración USB | Desbloquear el teléfono y aceptar «Permitir depuración USB» |
+| `actualizar-apk.ps1` se detiene en «Running prebuild» con `NativeCommandError` | En PowerShell 5.1, con la salida redirigida (`*>`), un aviso que `expo prebuild` escribe en stderr se vuelve error fatal (`$ErrorActionPreference = "Stop"`) | Correr el script sin redirigir, o `npx expo prebuild --platform android --clean` desde Bash, restaurar la clave y compilar con `gradlew.bat` |
+| La web compila en `tsc --noEmit` pero `npm run build` falla | `tsc -b` usa la `lib` del tsconfig (anterior a ES2022): rechaza `Array.at()` | Correr `npm run build` antes de construir la imagen |
 
 ---
 
