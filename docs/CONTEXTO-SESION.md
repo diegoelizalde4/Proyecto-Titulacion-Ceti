@@ -1,6 +1,6 @@
 # Contexto para continuar — CardioDetect
 
-> Estado al **2026-09-13**. Léelo al empezar una sesión nueva.
+> Estado al **2026-09-18**. Léelo al empezar una sesión nueva.
 > Los cambios de cada ronda se describen en [`cambios/`](cambios/).
 > **Aquí no hay contraseñas:** están en `C:\Users\diego\.cardiodetect\` (fuera del repo, que es público).
 > `azure-secrets.env` guarda los secretos que usa Azure; `credenciales.txt`, los accesos en claro;
@@ -95,6 +95,14 @@ sin sesión en verde y `/health` con `ia_connected: true`. APK 1.2.0 (versionCod
 instalado como actualización en el Galaxy M35 el 2026-09-18 a las 17:59 (`firstInstallTime` del 12 de septiembre:
 los datos y la sesión se conservaron). La app arrancó sin errores; falta que Diego acepte el permiso de
 notificaciones y pruebe los avisos, el teclado de Mensajes y la edición del perfil en el teléfono.
+
+Commits `f51eb7b`, `94ff2e6` y `d4f70a3` subidos a `origin/master` el 2026-09-18.
+
+**Documento explicativo del modelo de IA** (Claude Docs, 2026-09-18): «CardioDetect — El modelo de IA, de la
+foto al prediagnóstico», https://claude.ai/code/artifact/2e182c13-b86f-425d-8c1f-a029585a4edd. Resume el
+notebook y el código: datos, capas del reconocimiento, calibración, características, elección de XGBoost,
+validez, resultados del modelo 1.1.0, servicio y limitaciones. Queda una pregunta abierta en el documento:
+el modelo desplegado usa las 299 características, aunque el notebook recomendó sólo las 247 de morfología.
 
 **Ramas:** sólo existe `master`. La rama `docs/documento-tecnico-expandido` tenía código (PostgreSQL,
 imagen del ECG, cámara) y se fusionó el 2026-09-12. **No volver a trabajar código en ramas de documentación.**
