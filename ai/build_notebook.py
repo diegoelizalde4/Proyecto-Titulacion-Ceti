@@ -29,6 +29,9 @@ md(r"""
 
 **Proyecto de titulación** · Ing. Desarrollo de Software · Autor del módulo de IA: **Diego Elizalde**
 
+**Modelo documentado: versión 1.1.0** (reentrenado el 17 de septiembre de 2026) · Notebook regenerado
+el 21 de septiembre de 2026.
+
 > Este notebook documenta **con detalle** todo el proceso de desarrollo del modelo de
 > Inteligencia Artificial de CardioDetect: el problema clínico, los datos, la digitalización
 > imagen→señal, la ingeniería de características, el modelado, la **evaluación crítica de la
@@ -37,6 +40,16 @@ md(r"""
 > documento **reproducible y defendible**.
 
 ---
+**Qué cambió desde la versión de junio.**
+1. **Capa 2 nueva (`ecg_grid.py`):** la IA ubica el marco de la cuadrícula en fotos sin rejilla rosa
+   (por ejemplo, la foto de una pantalla) y endereza la imagen al lienzo del dataset (Sección 4).
+2. **Desfase entre entrenamiento y servicio:** el modelo de junio recibía en producción
+   características calculadas por una versión más nueva del código; se midió y se reentrenó como
+   **modelo 1.1.0** (Sección 7b).
+3. **Distribución manual de derivaciones:** si la IA ubica mal las filas, el médico las corrige y el
+   servicio reanaliza la misma foto con esa distribución (Sección 12).
+4. **Servicio desplegado** en Azure Container Apps detrás del backend Node.js (Sección 12).
+
 **Cómo leer este notebook.** Cada sección combina (a) *narrativa* que explica el *por qué* de
 cada decisión y (b) *código ejecutable* que produce los resultados y los CSV de respaldo.
 Los artefactos pesados (dataset, modelos) están en `outputs/` (versionado ignorado); este
@@ -69,7 +82,10 @@ ensure_inline()
 AI_DIR = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
 if str(AI_DIR) not in sys.path:
     sys.path.insert(0, str(AI_DIR))
-DATA_DIR   = AI_DIR / "outputs" / "dataset_v3"
+# El modelo 1.1.0 se entrenó con dataset_v4 (código de septiembre); v3 queda como respaldo.
+DATA_DIR   = next((AI_DIR / "outputs" / d for d in ("dataset_v4", "dataset_v3")
+                   if (AI_DIR / "outputs" / d / "ecg_dataset_scale.csv").exists()),
+                  AI_DIR / "outputs" / "dataset_v4")
 MODEL_DIR  = AI_DIR / "outputs" / "model"
 ANALYSIS   = MODEL_DIR / "analysis"
 SPLITS     = ANALYSIS / "splits"
@@ -156,7 +172,7 @@ md(r"""
 ## 3. El dataset y su distribución
 
 Partimos de la señal **ya digitalizada** por el pipeline de visión (Sección 4) y consolidada en
-`outputs/dataset_v3/`:
+`outputs/dataset_v4/` (regenerado en septiembre con el código actual):
 - `ecg_dataset_physical.csv` — señal en **unidades físicas** (mV, s), formato largo (1 punto/muestra).
 - `ecg_dataset_scale.csv` — **calibración por imagen** (px/mm, s/px, mV/px) obtenida del pulso patrón.
 
@@ -200,9 +216,10 @@ trazable** — un requisito en contexto clínico. Implementado en `ecg_layered_a
 | Capa | Qué hace | Cómo (técnica) |
 |---|---|---|
 | **1. Documento** | Localiza el papel del ECG en la imagen | Umbralización + mayor contorno |
-| **2. Cuadriculado** | Detecta la rejilla milimétrica (caja de grid) | Proyecciones de píxeles oscuros |
+| **2. Cuadrícula** (`ecg_grid.py`, sept.) | Ubica la rejilla. Con rejilla rosa no toca la imagen; sin ella busca el **marco**, lo endereza y lo lleva al lienzo del dataset (2213×1572) | Proyecciones, *deskew* por perfil y condición de esquinas; valida que las 4 filas caigan en 0.146, 0.390, 0.636 y 0.880 del alto (±0.06). Resultado en `quality.grid`: rosa, marco o estimada |
 | **3. Líneas base** | 4 *baselines* (una por fila del layout 3×4) | Perfiles horizontales de tinta |
 | **4–5. Filas** | Divisores y límites de cada fila | Picos en el perfil vertical |
+| **3b. Filas por trazo** (sept.) | Corrige filas cuando el encabezado del reporte se contaba como fila | `refine_rows_with_traces`: usa dónde está la tinta de los trazos |
 | **6. 12 derivaciones** | Asigna cada celda a su derivación (I, II, …, V6) | Layout fijo 3×4 conocido |
 | **7. Columnas** | Divisores de columna dentro de cada fila | Perfiles verticales |
 | **8. Tira de ritmo** | Identifica la derivación de ritmo (`Extra(X)`) | Fila inferior completa |
@@ -213,6 +230,14 @@ trazable** — un requisito en contexto clínico. Implementado en `ecg_layered_a
 El pulso de calibración es la pieza clave: convierte **píxeles en milivoltios y segundos reales**, de
 modo que las features (amplitudes, desnivel ST, intervalos) tienen **significado fisiológico** y son
 comparables entre cualquier ECG. Si no se detecta el pulso, se usa un *fallback* basado en la rejilla.
+
+**Capa 2 en números.** En 40 fotos de pantalla simuladas (sin rejilla rosa), la clase predicha coincidió
+con la de la imagen limpia en **34 de 40** con la capa 2, contra **16 de 40** antes de ella. Con fotos
+reales de celular sigue fallando la calibración: el pulso patrón se confunde con el borde de la hoja.
+
+**Distribución manual.** Si aun así las derivaciones quedan mal ubicadas, el médico acomoda el cuadro y
+las filas en la web y el servicio vuelve a analizar la misma foto con esa distribución (`layout`), sin
+detectar nada.
 
 Visualizamos el pipeline sobre una **imagen limpia del dataset** (overlay de detección + señal extraída):
 """)
@@ -607,21 +632,73 @@ ax.set_ylim(0, 1.05); ax.set_ylabel("CV accuracy"); ax.set_xlabel("")
 ax.set_title("Prueba de control: ¿de dónde viene la exactitud?")
 ax.legend(); plt.tight_layout(); plt.show()
 """)
+code(r"""
+# Interpretación con los valores de ESTA ejecución (no cifras escritas a mano).
+acc = dict(zip(comp["modelo"], comp["cv_accuracy"]))
+print(f"Solo-calibración: {acc['Solo-calibración']:.3f} (azar = 0.25)")
+print(f"Solo-offset:      {acc['Solo-offset']:.3f}")
+print(f"Solo-morfología:  {acc['Solo-morfología']:.3f}")
+print(f"Todas (299):      {acc['Todas (299)']:.3f}")
+print(f"Diferencia todas - morfología: {acc['Todas (299)'] - acc['Solo-morfología']:+.3f}")
+""")
 md(r"""
-**Interpretación de los resultados (defensa).**
+**Interpretación de los resultados (defensa).** Las cifras son las que imprime la celda anterior.
 
-- **Solo-calibración ≈ azar (~0.31 vs 0.25).** Los metadatos de adquisición (px/mm, s/px, pulso) son
+- **Solo-calibración, cerca del azar.** Los metadatos de adquisición (px/mm, s/px, pulso) son
   casi **idénticos entre clases** (ver tabla de medianas) y **no** predicen la patología. → El atajo
-  **no** está en cómo se calibró/escaneó la imagen. Es un resultado **tranquilizador**.
-- **Solo-morfología ≈ modelo completo (~0.974 vs 0.975).** La **forma y amplitud** de las ondas
+  **no** está en cómo se calibró/escaneó la imagen.
+- **Solo-morfología, cerca del modelo completo.** La **forma y amplitud** de las ondas
   —fisiología genuina— **basta** para clasificar. → Existe **señal diagnóstica real**.
-- **Solo-offset alto (~0.919) pero prescindible.** El nivel absoluto de voltaje aporta, pero es
-  **ambiguo** (mezcla desnivel ST real con deriva de línea base). Como la morfología ya alcanza el
-  máximo, **no dependemos** de él.
+- **Solo-offset, alto pero prescindible.** El nivel absoluto de voltaje aporta, pero es
+  **ambiguo** (mezcla desnivel ST real con deriva de línea base). Como la morfología ya alcanza
+  casi el máximo, **no hace falta** depender de él.
 
 > **Decisión de modelado derivada:** preferimos el **modelo de morfología** como configuración de
 > producción (igual de exacto, más robusto frente a artefactos de adquisición). Esto convierte una
 > *amenaza a la validez* en una **decisión de ingeniería trazable y defendible**.
+""")
+
+# ============================================================ 7b. DESFASE
+md(r"""
+## 7b. Desfase entre entrenamiento y servicio (hallazgo de septiembre)
+
+> **El defecto más grave del módulo no producía ningún mensaje de error.** El modelo guardado en junio
+> se entrenó con características calculadas por el código de junio. En producción, `predict.py`
+> recalcula las características con el código **actual**, que había cambiado (capas de filas,
+> calibración). El modelo recibía números distintos a los que vio al entrenar.
+
+`compare_features.py` evalúa un modelo sobre el mismo *holdout* que `train_model.py` usando dos juegos de
+características: las de entrenamiento y las del pipeline actual. La celda siguiente lo reproduce con el
+modelo de junio (respaldado en `outputs/model_2026-06_respaldo/`) y con el modelo 1.1.0 desplegado.
+""")
+code(r"""
+import joblib
+from compare_features import holdout_images, evaluate
+OLD_DIR = AI_DIR / "outputs" / "model_2026-06_respaldo"
+cur_feats = MODEL_DIR / "features.csv"
+rows_gap = []
+def flat(tag, r):
+    return {"modelo y características": tag, "n": r["n"], "exactitud": round(r["accuracy"], 3),
+            **{f"recall_{k}": v for k, v in r["recall"].items()}}
+if (OLD_DIR / "model.pkl").exists() and (OLD_DIR / "features.csv").exists():
+    old = joblib.load(OLD_DIR / "model.pkl")
+    imgs = holdout_images(OLD_DIR / "features.csv")
+    for tag, fpath in [("junio + características de junio", OLD_DIR / "features.csv"),
+                       ("junio + características actuales (lo que pasaba en producción)", cur_feats)]:
+        r = evaluate(old, fpath, imgs); rows_gap.append(flat(tag, r))
+new = joblib.load(MODEL_DIR / "model.pkl")
+r = evaluate(new, cur_feats, holdout_images(cur_feats))
+rows_gap.append(flat("1.1.0 + características actuales (desplegado)", r))
+gapdf = pd.DataFrame(rows_gap)
+gapdf.to_csv(ANALYSIS / "train_serve_skew.csv", index=False)
+display(gapdf)
+""")
+md(r"""
+**Lectura.** Con sus propias características, el modelo de junio clasificaba bien; con las del código
+actual perdía exactitud y, sobre todo, **sensibilidad para infarto**: parte de los MI pasaban como otra
+clase sin que nada lo advirtiera. El modelo **1.1.0** se reentrenó con el código actual y recupera la
+sensibilidad. Desde entonces, **cualquier cambio en la extracción obliga a reentrenar**, y
+`compare_features.py` se corre antes de desplegar.
 """)
 
 # ============================================================ 8. MODELADO
@@ -665,13 +742,36 @@ def train_eval(feature_cols, tag, class_weight=None):
     return model, out, (yte, yp, pr)
 
 m_full,  r_full,  _      = train_eval(feat_cols,  "completa (299)")
+m_bal,   r_bal,   _      = train_eval(feat_cols,  "completa (299) + balanced (= 1.1.0)",
+                                      class_weight="balanced")
 m_morph, r_morph, _      = train_eval(morph_cols, "morfología")
 # Configuración de PRODUCCIÓN: morfología + pesos sensibles al costo (recall-aware, ADR-005)
-m_prod,  r_prod,  ev_m   = train_eval(morph_cols, "morfología + balanced (PROD)",
+m_prod,  r_prod,  ev_m   = train_eval(morph_cols, "morfología + balanced (recomendada)",
                                       class_weight="balanced")
-res = pd.DataFrame([r_full, r_morph, r_prod]).round(3)
+res = pd.DataFrame([r_full, r_bal, r_morph, r_prod]).round(3)
 res.to_csv(ANALYSIS / "model_configs_metrics.csv", index=False)
 display(res)
+""")
+
+md(r"""
+**Modelo desplegado vs configuración recomendada.** El modelo **1.1.0** que corre en producción se
+entrenó con `train_model.py --class-weight balanced` sobre las **299** características. El análisis de
+la Sección 7 recomienda la configuración de **morfología** (sin las características de *offset*), igual
+de exacta y más robusta. `train_model.py` todavía no tiene una opción para excluir el offset; adoptar la
+recomendación exige agregarla, reentrenar y redesplegar. Es una **decisión abierta** del proyecto.
+
+Métricas registradas por `train_model.py` para el modelo desplegado (`outputs/model/metrics.json`):
+""")
+code(r"""
+mj = json.loads((MODEL_DIR / "metrics.json").read_text(encoding="utf-8"))
+print(f"Versión: {mj['model_version']} · muestras: {mj['n_samples']} · características: {mj['n_features']}"
+      f" · class_weight: {mj['class_weight']}")
+print(f"CV ({mj['cv']['folds']} folds): exactitud {mj['cv']['accuracy_mean']:.3f} ± {mj['cv']['accuracy_std']:.3f}"
+      f" · F1 macro {mj['cv']['f1_macro_mean']:.3f}")
+h = mj["holdout"]
+print(f"Holdout ({int(h['test_size']*100)} %): exactitud {h['accuracy']:.3f} · F1 macro {h['f1_macro']:.3f}"
+      f" · ROC-AUC {h['roc_auc_ovr']:.4f}")
+display(pd.Series(h["recall_per_class"], name="recall por clase").round(3).to_frame())
 """)
 
 # ============================================================ 9. EVALUACION
@@ -973,7 +1073,11 @@ grande de fotos reales lo justifica— preservando el bajo costo. Detalle en la 
 md(r"""
 ## 12. Servicio de inferencia y contrato `/predict`
 
-El modelo se sirve como microservicio **FastAPI** (`serve.py`) que el backend Laravel consume. El
+El modelo se sirve como microservicio **FastAPI** (`serve.py`) que consume el backend Node.js/Express
+del proyecto. Corre en **Azure Container Apps** (`ca-cardio-ia`, región México Central), sin entrada
+desde internet: sólo el backend lo alcanza por la red interna y debe enviar `X-Service-Key`. El backend
+espera como máximo 20 s (`IA_TIMEOUT_MS`); si no hay respuesta, el estudio queda como no procesado.
+`/predict` acepta además un `layout` opcional con la distribución de derivaciones que corrigió el médico. El
 núcleo `predict.py::EcgPredictor` reutiliza **exactamente** la misma ruta señal→features que el
 entrenamiento, garantizando consistencia. Devuelve el **contrato** acordado (clase, confianza por
 clase, anomalías localizadas por z-score, calibración y latencia). Demostración end-to-end:
@@ -1004,6 +1108,11 @@ md(r"""
 - **Tiras cortas (~3 s/derivación).** Limita métricas de variabilidad (HRV) de largo plazo.
 - **Digitalización dependiente de calidad de imagen.** Fotos reales de celular (perspectiva, sombras,
   arrugas) son más difíciles que los escaneos del dataset → riesgo **R-05**.
+- **Fotos reales de celular.** La capa 2 resolvió las fotos de pantalla simuladas (34 de 40), pero en
+  fotos reales de papel la calibración todavía falla cuando el pulso patrón se confunde con el borde de
+  la hoja; el servicio responde 422 en lugar de inventar una predicción.
+- **Modelo desplegado vs recomendado.** El modelo 1.1.0 usa las 299 características; este notebook
+  recomienda la configuración de morfología (Sección 8). La decisión sigue abierta.
 - **No es dispositivo médico certificado.** Uso académico y de asistencia bajo HITL.
 
 **Trabajo futuro (ruta de validación, ya trazada).**
@@ -1038,11 +1147,13 @@ md(r"""
 # 0) (opcional) Descargar ECG de baja calidad de la web para el Cap. 4c
 python download_web_ecg.py
 # 1) Señal física desde imágenes (dataset Khan & Hussain)
-python build_ecg_dataset.py --dataset "ecg data new version" --output-dir dataset_v3
+python build_ecg_dataset.py --dataset "ecg data new version" --output-dir outputs/dataset_v4
 # 2) Matriz de features (299) + baseline para z-score
 python build_features.py
 # 3) Entrenar y evaluar el modelo (gate de accuracy opcional)
-python train_model.py --min-accuracy 0.85 --shap
+python train_model.py --class-weight balanced --min-accuracy 0.85 --shap
+# 3b) Comprobar que no hay desfase entre entrenamiento y servicio
+python compare_features.py --model outputs/model/model.pkl --train-features outputs/model/features.csv --current-features outputs/model/features.csv
 # 4) Servir el contrato /predict
 uvicorn serve:app --host 0.0.0.0 --port 8000
 # 5) Regenerar este notebook con salidas embebidas
