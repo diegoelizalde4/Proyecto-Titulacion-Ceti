@@ -7,6 +7,9 @@ export const config = {
   // URL del microservicio de IA (FastAPI). En docker-compose: http://ia:8000
   iaUrl: process.env.IA_URL ?? "http://localhost:8000",
   iaServiceKey: process.env.IA_SERVICE_KEY ?? "",
+  // Espera máxima por la IA. El análisis tarda menos de 1 s; si no responde en este
+  // tiempo el estudio queda "no_procesado" en lugar de dejar al médico esperando.
+  iaTimeoutMs: Number(process.env.IA_TIMEOUT_MS ?? 20_000),
   // Persistencia: si hay DATABASE_URL se usa PostgreSQL; si no, almacén en memoria.
   databaseUrl: process.env.DATABASE_URL ?? "",
   // Directorio donde se guardan las imágenes y adjuntos cuando no hay Blob Storage.

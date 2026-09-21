@@ -88,19 +88,22 @@ describe.skipIf(!!IA_REAL)("IP-02: servicio de IA caído", () => {
 });
 
 describe.skipIf(!!IA_REAL)("IP-03: servicio de IA que no responde", () => {
-  // DEFECTO CONOCIDO: iaClient.predictEcg llama a fetch sin tiempo límite, así que
-  // una IA colgada deja la petición del médico esperando indefinidamente. Esta
-  // prueba exige respuesta en menos de 10 s; hoy falla y por eso se marca .fails.
-  // Al agregar un AbortSignal.timeout en iaClient, quitar el .fails.
-  it.fails("corta la espera y marca el estudio como no procesado", async () => {
-    const original = config.iaUrl;
-    (config as { iaUrl: string }).iaUrl = `http://127.0.0.1:${puertoColgado}`;
+  // Antes era un defecto conocido (it.fails): predictEcg no tenía tiempo límite y
+  // una IA colgada dejaba al médico esperando indefinidamente. Corregido con
+  // AbortSignal.timeout(config.iaTimeoutMs).
+  it("corta la espera y marca el estudio como no procesado", async () => {
+    const cfg = config as { iaUrl: string; iaTimeoutMs: number };
+    const original = { iaUrl: cfg.iaUrl, iaTimeoutMs: cfg.iaTimeoutMs };
+    cfg.iaUrl = `http://127.0.0.1:${puertoColgado}`;
+    cfg.iaTimeoutMs = 1_000;
     try {
+      const inicio = Date.now();
       const res = await subir().timeout(10_000);
       expect(res.status).toBe(201);
       expect(res.body.status).toBe("no_procesado");
+      expect(Date.now() - inicio).toBeLessThan(5_000);
     } finally {
-      (config as { iaUrl: string }).iaUrl = original;
+      Object.assign(cfg, original);
     }
   }, 15_000);
 });

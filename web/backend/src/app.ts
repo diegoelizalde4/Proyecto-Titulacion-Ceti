@@ -18,6 +18,8 @@ import { config } from "./config.js";
 
 export function createApp() {
   const app = express();
+  // No anunciar la tecnología del servidor (encabezado X-Powered-By: Express).
+  app.disable("x-powered-by");
 
   // CORS restringido a los origenes declarados. Sin CORS_ORIGINS (desarrollo)
   // se permite cualquier origen; en produccion debe definirse siempre.

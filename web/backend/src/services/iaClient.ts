@@ -26,15 +26,22 @@ export async function predictEcg(
   const headers: Record<string, string> = {};
   if (config.iaServiceKey) headers["X-Service-Key"] = config.iaServiceKey;
 
+  // Un solo plazo cubre la conexión y la lectura de la respuesta: una IA colgada
+  // a mitad del cuerpo también se corta.
+  const signal = AbortSignal.timeout(config.iaTimeoutMs);
   let res: Response;
+  let body: unknown;
   try {
-    res = await fetch(`${config.iaUrl}/predict`, { method: "POST", body: form, headers });
+    res = await fetch(`${config.iaUrl}/predict`, { method: "POST", body: form, headers, signal });
+    body = await res.json().catch((e) => { if (signal.aborted) throw e; return {}; });
   } catch (e) {
+    if (signal.aborted)
+      return { ok: false, status: 504, error: "ia_timeout",
+        message: `El servicio de IA no respondió en ${Math.round(config.iaTimeoutMs / 1000)} s.` };
     return { ok: false, status: 503, error: "ia_unreachable",
       message: `No se pudo contactar al servicio de IA en ${config.iaUrl}` };
   }
 
-  const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     return { ok: false, status: res.status,
       error: (body as any).error ?? "ia_error",
@@ -60,7 +67,7 @@ export async function predictEcg(
 // Salud del microservicio de IA (para el healthcheck del backend).
 export async function iaHealth(): Promise<boolean> {
   try {
-    const res = await fetch(`${config.iaUrl}/health`);
+    const res = await fetch(`${config.iaUrl}/health`, { signal: AbortSignal.timeout(3_000) });
     return res.ok;
   } catch {
     return false;
