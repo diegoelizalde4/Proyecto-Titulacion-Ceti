@@ -1,0 +1,46 @@
+# Versiones fijas con las que se probó el módulo de IA (21/09/2026).
+#
+# requirements.txt dice QUÉ se necesita (con mínimos); este archivo fija CON QUÉ
+# versión. Se usa así:
+#     pip install -r requirements.txt -c constraints.txt
+#
+# Por qué existe: sin versiones fijas, el CI instalaba lo último de PyPI en cada
+# ejecución. El 18/09 llegó Starlette 1.6, cuyo TestClient exige httpx, y las
+# pruebas del servicio fallaron sin que nadie hubiera tocado el código.
+# Para actualizar una librería: cambiar su versión aquí, correr pytest y el
+# notebook, y subir ambos cambios juntos.
+
+# Imagen y señal
+numpy==2.4.4
+opencv-python==4.13.0.92
+opencv-python-headless==4.13.0.92
+Pillow==12.2.0
+scipy==1.17.1
+matplotlib==3.10.8
+
+# Modelo
+pandas==2.3.3
+neurokit2==0.2.13
+scikit-learn==1.8.0
+xgboost==3.3.0
+joblib==1.5.3
+shap==0.52.0
+
+# Servicio
+fastapi==0.138.0
+starlette==1.3.1
+pydantic==2.13.4
+uvicorn==0.49.0
+python-multipart==0.0.32
+
+# Pruebas
+pytest==9.1.0
+pytest-cov==7.1.0
+coverage==7.16.1
+httpx==0.28.1
+
+# Notebook
+nbformat==5.10.4
+nbconvert==7.17.1
+ipykernel==7.2.0
+seaborn==0.13.2

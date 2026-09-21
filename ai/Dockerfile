@@ -11,15 +11,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # Instalar dependencias primero (mejor cache de capas).
-COPY requirements.txt .
+COPY requirements.txt constraints.txt ./
 # En el contenedor no hay entorno grafico, asi que se usa opencv-python-headless.
 # El orden importa: opencv-python y opencv-python-headless comparten el paquete
 # `cv2`, de modo que desinstalar el primero DESPUES de instalar el segundo borra
 # los archivos compartidos y deja la imagen sin cv2 (el servicio no arrancaba).
 # Por eso se desinstala antes, se reinstala headless y se comprueba el import.
-RUN pip install --no-cache-dir -r requirements.txt \
+RUN pip install --no-cache-dir -r requirements.txt -c constraints.txt \
     && pip uninstall -y opencv-python opencv-contrib-python \
-    && pip install --no-cache-dir --force-reinstall opencv-python-headless \
+    && pip install --no-cache-dir --force-reinstall -c constraints.txt opencv-python-headless \
     && python -c "import cv2; print('cv2 OK', cv2.__version__)"
 
 # Codigo del pipeline + servicio

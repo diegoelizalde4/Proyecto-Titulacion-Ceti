@@ -18,7 +18,8 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
-    exclude: ["node_modules/**", "e2e/**"],
+    // e2e/ y e2e-capturas/ son de Playwright, no de Vitest.
+    exclude: ["node_modules/**", "e2e/**", "e2e-capturas/**"],
     coverage: {
       provider: "v8",
       include: ["src/**"],

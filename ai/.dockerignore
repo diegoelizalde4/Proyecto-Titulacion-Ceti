@@ -4,5 +4,6 @@
 *
 !*.py
 !requirements.txt
+!constraints.txt
 !outputs/model/model.pkl
 !outputs/model/baseline.json
