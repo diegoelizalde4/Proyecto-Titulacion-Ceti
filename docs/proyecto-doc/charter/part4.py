@@ -68,7 +68,7 @@ def _entregables(doc):
         "de registro y evidencia recabada durante la ventana de evaluación con usuarios.",
         "**Instrumentos y resultados de la investigación de campo.** Cuestionarios aplicados a "
         "médicos y usuarios, guion de la entrevista al especialista y análisis de sus "
-        "resultados (secciones 20 y 21).",
+        "resultados (secciones 20 a 24).",
     ])
 
 
@@ -115,10 +115,11 @@ def _estado(doc):
                "Sin persistencia no hay evidencia presentable ni continuidad del trabajo de "
                "los evaluadores."],
               ["Validación empírica", "No contemplada",
-               "**Encuestas aplicadas** a personal médico (n = 26) y a población general "
-               "(n = 30), y **entrevista estructurada** a un médico en formación en cardiología",
+               "**Encuestas aplicadas** a personal médico (n = 26 y n = 6) y a población general "
+               "(n = 30), **entrevista estructurada** a un médico en formación en cardiología y "
+               "**entrevista abierta** a una médica jubilada con trayectoria clínica",
                "Sustentar los requerimientos y la pertinencia clínica con evidencia de campo. "
-               "Los resultados generaron trece solicitudes de cambio (secciones 20 y 21)."],
+               "Los resultados generaron veinte solicitudes de cambio (secciones 20 a 24)."],
               ["Norma de referencia", "NOM-024-SSA3-2010", "**NOM-024-SSA3-2012**",
                "La NOM-024-SSA3-2010 quedó sin efectos al entrar en vigor la de 2012 (DOF, "
                "30/11/2012). La norma vigente pide firma electrónica avanzada y no fija longitud "
@@ -198,15 +199,19 @@ def _estado(doc):
         "**Protocolo de pruebas.** Definir casos, resultados esperados y plantilla de registro "
         "para que la evidencia sea presentable ante el jurado.",
         "**Resolución de las solicitudes de cambio.** El trabajo de campo está completo: dos "
-        "encuestas (sección 20) y una entrevista estructurada a un médico en formación en "
-        "cardiología (sección 21). Quedan por resolver las **trece solicitudes de cambio** que "
+        "encuestas (sección 20), una entrevista estructurada a un médico en formación en "
+        "cardiología (sección 21) y una entrevista abierta a una médica jubilada con trayectoria "
+        "en los sectores público y privado (sección 22), además de una encuesta exploratoria a "
+        "seis médicos (sección 23) y el análisis de costo por estudio (sección 24). Quedan por "
+        "resolver las **veinte solicitudes de cambio** que "
         "generaron, entre ellas la ampliación del alcance diagnóstico del clasificador (SC-07) y "
         "el contraste del modelo económico (SC-10).",
         "**Dos entrevistas de contraste.** El informante de la sección 21 es un médico que cursa "
         "la especialidad en cardiología y realiza el internado. Falta contrastar sus hallazgos "
         "clínicos con un cardiólogo en ejercicio (SC-12) y recoger la perspectiva de un "
         "responsable de decisión institucional sobre adopción y presupuesto (SC-13), terreno que "
-        "la entrevista actual no pudo cubrir.",
+        "la entrevista actual no pudo cubrir. La entrevista de la sección 22 aporta un contraste "
+        "desde la práctica privada, pero no sustituye a ninguna de las dos.",
     ], num_id=3)
 
 
@@ -497,6 +502,16 @@ def _organizacion(doc):
                "nuevas (SC-07 a SC-13). Se precisa el perfil del informante —médico que cursa la "
                "especialidad en cardiología y realiza el internado— y se acota, en consecuencia, "
                "el peso atribuible a cada bloque del cuestionario.",
+               "Diego Alejandro Elizalde Ortiz"],
+              ["2.5", "21/09/2026",
+               "Incorporación de una segunda entrevista (sección 22), abierta, a una médica "
+               "jubilada con trayectoria en hospitales públicos y privados. Se registran sus "
+               "respuestas, el contraste con la entrevista de la sección 21, la propuesta de "
+               "captura rápida para urgencias (diferida) y cuatro solicitudes de cambio nuevas "
+               "(SC-14 a SC-17). Se añaden la encuesta exploratoria C a personal médico (sección 23, "
+               "n = 6) y el análisis de costo por estudio para un hospital privado (sección "
+               "24), con las solicitudes SC-18 a SC-20. La estimación de costo de la sección "
+               "4.3 se corrige a 56–150 USD mensuales. Las referencias pasan a la sección 25.",
                "Diego Alejandro Elizalde Ortiz"],
               ["2.4", "13/09/2026",
                "Actualización de la norma de referencia a la NOM-024-SSA3-2012 (DOF, "

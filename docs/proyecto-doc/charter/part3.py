@@ -216,9 +216,9 @@ def _metodologia_admin(doc):
               ["O6. Validar la pertinencia clínica",
                "Encuestas aplicadas a médicos y usuarios, y entrevista a especialista",
                "≥ 1 entrevista y 2 encuestas",
-               "**2 encuestas** (n = 26 y n = 30) y **1 entrevista** aplicadas · cumplido. "
+               "**3 encuestas** (n = 26, n = 30 y n = 6) y **2 entrevistas** aplicadas · cumplido. "
                "Pendientes de contraste: cardiólogo en ejercicio y responsable institucional "
-               "(sección 21.5)"],
+               "(secciones 21.5 y 22.5)"],
           ],
           widths=[4.6, 5.4, 2.4, 3.5], size=8.5)
     caption(doc, "Tabla 7. Objetivos y resultados clave del proyecto.")
@@ -243,7 +243,7 @@ def _metodologia_admin(doc):
                              "código de la interfaz."],
               ["Evaluar", "Validación de las maquetas y del prototipo funcional con "
                           "especialistas y usuarios mediante encuestas y entrevista "
-                          "(secciones 20 y 21)."],
+                          "(secciones 20 a 24)."],
           ],
           widths=[2.8, 13.1])
     caption(doc, "Tabla 8. Fases de Design Thinking aplicadas al proyecto.")

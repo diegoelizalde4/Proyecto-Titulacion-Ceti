@@ -5,7 +5,7 @@ from docxlib import (parte, h1, h2, para, bullets, numbered, code, image, table,
 
 
 def build():
-    parte("III", "Cierre",
+    parte("V", "Cierre",
           "El recorrido completo del proceso, el modelo de inteligencia artificial que distingue "
           "a este proyecto y las fuentes donde se apoya cada afirmación del documento.")
     _resumen()
@@ -17,9 +17,9 @@ def build():
 
 # =====================================================================
 def _resumen():
-    h1(12, "Resumen general del proceso")
+    h1(19, "Resumen general del proceso")
 
-    h2("12.1 El recorrido completo")
+    h2("19.1 El recorrido completo")
     para("El proyecto avanzó en el orden que marca la guía. Cada etapa dependía de la anterior: "
          "sin arquitectura no había forma de elegir tecnologías, y sin base de datos ni API no "
          "tenía sentido programar el backend.")
@@ -36,11 +36,16 @@ def _resumen():
         ("10 · Autenticación", "Tokens, roles y firma de recetas"),
         ("11 · CRUD", "Operaciones sobre estudios y recetas"),
         ("12 · Validaciones", "Cuatro niveles de comprobación"),
-        ("13 · Pruebas", "117 pruebas automáticas y verificación end-to-end"),
-        ("14 · Aplicación funcional", "Flujo completo verificado"),
+        ("13 · Pruebas", "442 pruebas automáticas y pruebas del sistema desplegado"),
+        ("14 · Seguridad", "Segundo factor, roles, cifrado y bitácora"),
+        ("15 · Usabilidad", "Requisitos de las encuestas llevados a la interfaz"),
+        ("16 · Corrección de errores", "Trece defectos registrados y corregidos"),
+        ("17 · Despliegue", "Azure Container Apps y APK universal"),
+        ("18 · Documentación y manuales", "Manual de usuario y manual técnico"),
+        ("19 · Aplicación funcional", "Sistema publicado y en pruebas con usuarios"),
     ], titulo="Etapas del desarrollo")
 
-    h2("12.2 Etapas y evidencias")
+    h2("19.2 Etapas y evidencias")
     para("La tabla enlaza cada etapa con la evidencia que la respalda y con el lugar del documento "
          "o del repositorio donde puede comprobarse.")
     table(
@@ -56,20 +61,29 @@ def _resumen():
             ["8", "Autenticación", "Inicio de sesión y firma", "Sección 8, figuras 16 y 17"],
             ["9", "CRUD", "Gestión completa de estudios y recetas", "Sección 9, figuras 18 a 20"],
             ["10", "Validaciones", "Formularios y reglas", "Sección 10, figuras 21 a 23"],
-            ["11", "Pruebas", "Suites y corrección de errores", "Sección 11, figura 24"],
-            ["12", "Entrega final", "Aplicación funcional", "Sección 11.4"],
+            ["11", "Pruebas", "Suites automáticas y pruebas en Azure", "Sección 11"],
+            ["12", "Seguridad", "Amenazas y controles", "Sección 12"],
+            ["13", "Usabilidad", "Requisitos de usuario atendidos", "Sección 13"],
+            ["14", "Corrección de errores", "Registro de defectos", "Sección 14"],
+            ["15", "Despliegue", "Recursos y versiones en Azure", "Sección 15"],
+            ["16", "Documentación", "Mapa de documentos", "Sección 16"],
+            ["17", "Manual de usuario", "Tareas de médico, paciente y administrador", "Sección 17"],
+            ["18", "Manual técnico", "Instalación, pruebas, compilación y despliegue", "Sección 18"],
         ],
         widths=[1.0, 2.6, 4.6, 3.4],
     )
 
-    h2("12.3 Estado del sistema")
-    para("El flujo clínico completo funciona de principio a fin: el médico entra, sube un "
-         "electrocardiograma, la IA lo analiza, el médico valida el resultado y emite una receta "
-         "firmada. Todo queda guardado en PostgreSQL y sobrevive al reinicio del servicio.")
-    para("Quedan tareas abiertas antes del despliegue de pruebas. La interfaz de recetas está "
-         "diseñada y su cliente implementado, pero falta la pantalla. Los pasos de despliegue en "
-         "la nube todavía se hacen a mano. Y el modelo necesita validarse con fotografías reales "
-         "de teléfono, no sólo con las imágenes del conjunto de entrenamiento.")
+    h2("19.3 Estado del sistema")
+    para("El sistema está publicado en Azure y funciona de principio a fin. El paciente envía "
+         "la foto de su electrocardiograma desde la app, la IA lo analiza en menos de un "
+         "segundo, el médico valida el resultado en la web y emite una receta firmada que el "
+         "paciente ve en su teléfono. El acceso exige segundo factor y cada decisión queda en la "
+         "bitácora.")
+    para("Quedan tres tareas abiertas. El modelo necesita validarse con fotografías reales de "
+         "celular, no sólo con las imágenes del conjunto de datos. Las pruebas de aceptación con "
+         "médicos y pacientes están diseñadas pero no aplicadas; la app ya se puede instalar en "
+         "otros teléfonos para hacerlas. Y las correcciones del 21 de septiembre, descritas en la "
+         "sección 14.4, faltan de desplegar en Azure.")
 
 
 # =====================================================================
@@ -197,7 +211,10 @@ def _referencias():
             ["Validaciones", "web/backend/src/routes/*.ts · ai/signal_quality.py"],
             ["Pruebas", ".github/workflows/ci.yml · web/backend/tests/ · ai/tests/"],
             ["Modelo de IA", "ai/ · ai/notebooks/CardioDetect_Modelo_IA.ipynb"],
-            ["Estado del despliegue", "docs/CONTEXTO-DESPLIEGUE.md"],
+            ["Seguridad", "docs/SEGURIDAD.md · web/backend/src/auth/totp.ts · web/backend/src/configCheck.ts"],
+            ["Corrección de errores", "docs/cambios/ · ai/compare_features.py"],
+            ["Despliegue", "infra/azure/ · docs/CONTEXTO-SESION.md"],
+            ["App móvil", "mobile/expo-app/scripts/actualizar-apk.ps1 · mobile/expo-app/app.json"],
         ],
         widths=[3.2, 8.4],
         mono_cols=(1,),

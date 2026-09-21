@@ -406,9 +406,8 @@ def _hallazgos(doc):
     para(doc,
          "El informante señala el **costo** como principal obstáculo para la adopción (B4) y "
          "sitúa el precio mensual razonable **por debajo de $1 000 MXN por institución** (E3). "
-         "Confrontada con la estimación de la sección 4.15 —entre 40 y 85 dólares mensuales, "
-         "aproximadamente de $700 a $1 600 MXN—, esa cifra dejaría sin margen cualquier modelo de "
-         "suscripción. Sin embargo, **la respuesta no puede sostener esa conclusión**: procede de "
+         "Confrontada con el costo de infraestructura calculado en la sección 24 —entre $1 036 y "
+         "$2 778 MXN mensuales—, esa cifra no cubriría ni la operación de una sola instalación. Sin embargo, **la respuesta no puede sostener esa conclusión**: procede de "
          "un médico en formación sin participación en las decisiones presupuestales de su "
          "institución (véase 21.5).")
     para(doc,
@@ -514,7 +513,7 @@ def _solicitudes(doc):
             "La propuesta de valor debe admitir ambos puntos de uso; afecta al diseño de la "
             "pantalla de estudio."],
            ["Señal de precio por debajo del costo (E3)",
-            "Secciones 4.15, 7",
+            "Secciones 4.3, 7, 24",
             "Evidencia débil por el perfil del informante. El hallazgo utilizable es que el "
             "modelo económico no se ha contrastado con quien decide presupuestos."],
            ["Certificación sanitaria exigida (E2)",

@@ -347,7 +347,7 @@ def _limites(doc):
         "anomalías fuera de las cuatro clases contempladas.",
         "**Sin validación clínica formal.** En esta fase no se realiza un estudio clínico con "
         "pacientes reales; la evaluación se apoya en el conjunto de datos disponible, en "
-        "pruebas con evaluadores y en la retroalimentación de especialistas (secciones 20 y 21).",
+        "pruebas con evaluadores y en la retroalimentación de especialistas (secciones 20 a 24).",
     ])
 
     h2(doc, "11.2 Limitaciones tecnológicas y de datos")
@@ -439,7 +439,7 @@ def _objetivos(doc):
         "**Recabar evidencia empírica de aceptación.** Aplicar encuestas a médicos y a "
         "usuarios y entrevistar a médicos especialistas que interpreten electrocardiogramas en "
         "su práctica, para sustentar los requerimientos y evaluar la pertinencia clínica de la "
-        "solución (secciones 20 y 21).",
+        "solución (secciones 20 a 24).",
     ])
 
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""PARTE II — Desarrollo: frontend, integración, autenticación, CRUD, validaciones y pruebas."""
+"""PARTE II — Desarrollo: frontend, integración, autenticación, CRUD, validaciones."""
 from docxlib import parte, h1, h2, para, bullets, numbered, code, image, table, flujo, page_break
 
 
@@ -18,8 +18,6 @@ def build():
     _crud()
     page_break()
     _validaciones()
-    page_break()
-    _pruebas()
 
 
 # =====================================================================
@@ -352,12 +350,12 @@ export function verifyPassword(plain, stored) {
          "tiene que ser deliberado y atribuible.")
     image("fe-firma.png", 14.5, "Modal de firma electrónica de la receta.")
 
-    h2("8.7 Modelo objetivo de identidad")
-    para("El sistema desplegado emite sus propios tokens, lo que bastó para construir y verificar "
-         "el flujo. El modelo aprobado para producción delega el inicio de sesión en Azure Entra "
-         "External ID con segundo factor obligatorio, y sustituye la contraseña de firma por un "
-         "código temporal de una app autenticadora. En ese escenario el backend deja de emitir "
-         "tokens y pasa a validarlos.")
+    h2("8.7 Segundo factor y modelo objetivo")
+    para("Desde el 13 de septiembre la contraseña sola ya no inicia sesión: el backend pide "
+         "además el código de una app autenticadora, como se detalla en la sección 12.2. El "
+         "modelo aprobado para producción va más lejos. Delega el inicio de sesión en Azure "
+         "Entra External ID y sustituye la contraseña de firma por un código del autenticador. "
+         "En ese escenario el backend deja de emitir tokens y pasa a validarlos.")
     image("diag-seguridad.png", 16.0,
           "Modelo de autenticación y firma: acceso, firma reforzada y verificación de cédula.")
 
@@ -558,74 +556,3 @@ sex           CHAR(1) CHECK (sex IN ('M', 'F'))''')
          "mostrar un prediagnóstico sin fundamento.")
     image("fe-estudio-error.png", 16.0,
           "La respuesta 422 del servicio traducida a una pantalla accionable.")
-
-
-# =====================================================================
-def _pruebas():
-    h1(11, "Pruebas")
-
-    h2("¿Qué son?")
-    para("Las pruebas comprueban que el sistema hace lo que se espera y avisan cuando un cambio "
-         "rompe algo que antes funcionaba. El proyecto las organizó en una pirámide: muchas "
-         "pruebas pequeñas y rápidas en la base, pocas y lentas en la cima.")
-    image("diag-pruebas-ci.png", 16.6, "Pirámide de pruebas y flujo de integración continua.")
-
-    h2("11.1 Qué se prueba en cada nivel")
-    para("Cada nivel usa la herramienta propia de su lenguaje, pero todos se ejecutan juntos en "
-         "el mismo pipeline.")
-    table(
-        ["Nivel", "Herramienta", "Qué verifica"],
-        [
-            ["Unitario", "Vitest y pytest", "Lógica aislada: hash, features, esquemas"],
-            ["Integración", "supertest y TestClient", "Rutas de la API y contrato de la IA"],
-            ["Comportamiento", "Cucumber", "Escenarios de negocio en lenguaje natural"],
-            ["Extremo a extremo", "Playwright", "Flujos completos en la interfaz"],
-        ],
-        widths=[2.4, 3.4, 6.2],
-    )
-
-    h2("11.2 Un escenario de negocio")
-    para("Los escenarios se escriben en un lenguaje que el equipo entero puede leer, y se ejecutan "
-         "contra la API real.")
-    code('''Característica: Validación clínica (HITL)
-  Escenario: El médico autoriza un prediagnóstico
-    Dado que existe un estudio prediagnosticado como "MI"
-    Cuando el médico envía la acción "authorize"
-    Entonces el estudio queda "validado" con clase final "MI"
-    Y la decisión se registra en la bitácora de auditoría''')
-
-    h2("11.3 Resultados")
-    para("Estas son las cifras de la última ejecución completa sobre el sistema desplegado en "
-         "local.")
-    table(
-        ["Componente", "Pruebas", "Estado"],
-        [
-            ["Módulo de IA (pytest)", "84", "Correctas"],
-            ["Backend (Vitest y supertest)", "27", "Correctas"],
-            ["Backend (Cucumber)", "3 escenarios", "Correctos"],
-            ["Frontend (Vitest)", "3", "Correctas"],
-        ],
-        widths=[5.4, 3.0, 3.2],
-    )
-    para("El pipeline de integración continua ejecuta estas suites en cada solicitud de cambio, "
-         "construye las imágenes de contenedor y comprueba que el servicio de IA arranca con el "
-         "modelo cargado. Esa última comprobación se añadió después de descubrir que la imagen de "
-         "IA llevaba tiempo sin poder ejecutarse por una dependencia mal instalada.")
-
-    h2("11.4 Verificación del flujo completo")
-    para("Además de las suites automáticas, el flujo se recorrió de principio a fin contra la base "
-         "de datos y el servicio de IA reales. La comprobación decisiva fue reiniciar el proceso y "
-         "confirmar que nada se perdía.")
-    table(
-        ["Comprobación", "Resultado"],
-        [
-            ["Subida de un ECG real e inferencia", "Clase MI con confianza 0.9227"],
-            ["Tiempo de análisis", "438 ms, por debajo del límite de 5 s"],
-            ["Descarga de la imagen por enlace firmado", "Idéntica al original; sin token responde 401"],
-            ["Validación médica", "Autorizada, clase final MI, estado validado"],
-            ["Receta contra el catálogo", "Creada y firmada; clave inventada rechazada con 422"],
-            ["Reinicio del proceso", "Estudio, predicción, validación, imagen y receta intactos"],
-            ["Bitácora", "Diez entradas, incluido un intento fallido de firma"],
-        ],
-        widths=[6.0, 5.6],
-    )

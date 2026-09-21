@@ -18,7 +18,7 @@ def build():
 
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(6)
-    r = p.add_run("Ingeniería y Desarrollo del Sistema")
+    r = p.add_run("Ingeniería, Desarrollo, Calidad e Implementación")
     _set_font(r, 15, BLUE, bold=True)
 
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -44,8 +44,9 @@ def build():
 
     # ---------------- índice ----------------
     h2("Contenido")
-    para("El documento sigue las dos etapas del proceso de enmaquetado. La primera reúne el "
-         "diseño técnico del sistema. La segunda recoge su implementación.")
+    para("El documento sigue las cuatro etapas del proceso. La primera reúne el diseño técnico "
+         "del sistema y la segunda su construcción. La tercera recoge lo que se hizo para "
+         "confiar en él, y la cuarta su publicación y los manuales para usarlo y mantenerlo.")
 
     _idx("PARTE I. INGENIERÍA DEL SISTEMA", nivel=0)
     for n, t in [(1, "Arquitectura del sistema"), (2, "Tecnologías"), (3, "Base de datos"),
@@ -54,11 +55,21 @@ def build():
 
     _idx("PARTE II. DESARROLLO DEL SISTEMA", nivel=0)
     for n, t in [(6, "Frontend"), (7, "Integración"), (8, "Autenticación"),
-                 (9, "CRUD"), (10, "Validaciones"), (11, "Pruebas")]:
+                 (9, "CRUD"), (10, "Validaciones")]:
         _idx(f"{n}. {t}", nivel=1)
 
-    _idx("CIERRE", nivel=0)
-    for t in ["12. Resumen general del proceso",
+    _idx("PARTE III. CALIDAD DEL SISTEMA", nivel=0)
+    for n, t in [(11, "Pruebas"), (12, "Seguridad"), (13, "Usabilidad"),
+                 (14, "Corrección de errores")]:
+        _idx(f"{n}. {t}", nivel=1)
+
+    _idx("PARTE IV. IMPLEMENTACIÓN", nivel=0)
+    for n, t in [(15, "Despliegue"), (16, "Documentación"), (17, "Manual de usuario"),
+                 (18, "Manual técnico")]:
+        _idx(f"{n}. {t}", nivel=1)
+
+    _idx("PARTE V. CIERRE", nivel=0)
+    for t in ["19. Resumen general del proceso",
               "Anexo A. Modelo de Inteligencia Artificial",
               "Anexo B. Referencias y contratos del proyecto"]:
         _idx(t, nivel=1)

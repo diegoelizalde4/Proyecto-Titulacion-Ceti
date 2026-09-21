@@ -8,7 +8,7 @@ from charter_lib import (COVER_PNG, bullets, caption, code, h1, h1_sin_indice,
                          note, page_break, para, table, toc)
 
 FECHA = "13 de septiembre de 2026"
-VERSION = "Versión 2.4"
+VERSION = "Versión 2.5"
 
 
 def build(doc):
@@ -311,8 +311,9 @@ def _estado_arte(doc):
         "en la sección 11.1.",
         "**Costo-efectividad.** Frente a los costos de suscripción de las plataformas "
         "empresariales, la solución plantea una inversión inicial accesible y costos "
-        "operativos mensuales bajos, estimados entre 40 y 85 USD para hospedar la API, la "
-        "base de datos PostgreSQL, el microservicio de IA y el almacenamiento de imágenes.",
+        "operativos mensuales bajos: entre 56 y 150 USD para hospedar la API, la base de datos "
+        "PostgreSQL, el microservicio de IA y el almacenamiento de imágenes, según el cálculo "
+        "de la sección 24 sobre la configuración desplegada.",
     ])
 
     h2(doc, "4.4 Comparativa de las plataformas de referencia")
@@ -332,7 +333,7 @@ def _estado_arte(doc):
               ["Expediente y receta", "No", "Integración con sistemas externos",
                "Sí, con referencia a la NOM-024-SSA3-2012"],
               ["Costo", "Suscripción comercial", "Suscripción empresarial",
-               "40–85 USD/mes estimados"],
+               "56–150 USD/mes (sección 24)"],
           ],
           widths=[3.3, 4.0, 4.3, 4.3])
     caption(doc, "Tabla 1. Comparativa de CardioDetect frente al estado del arte.")
