@@ -8,6 +8,10 @@
 </p>
 
 <p align="center">
+  <b>Español</b> · <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white">
   <img alt="XGBoost" src="https://img.shields.io/badge/XGBoost-FastAPI-009688?logo=fastapi&logoColor=white">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Node%20%7C%20React-3178C6?logo=typescript&logoColor=white">
