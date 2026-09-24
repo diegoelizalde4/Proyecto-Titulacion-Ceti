@@ -9,7 +9,7 @@
 > 6×2 con sus tiras de ritmo, distingue 3×4 + 3 ritmos de 6×2 por las marcas de cambio de derivación,
 > mide la ganancia con el pulso de 10, 5, 20 o 2.5 mm/mV y tolera hojas dobladas). Se probó con las
 > 20 fotos reales subidas desde la app (`ai/data/fotos_reales/`, fuera de git): 14 de 18 hojas leídas
-> con las derivaciones en su lugar, la cara y la captura rechazadas. El modelo se entrenó con el dataset leído
+> en su formato correcto, la cara y la captura rechazadas. El modelo se entrenó con el dataset leído
 > por ese mismo lector (`build_photo_dataset.py` → `build_features.py` → `train_model.py
 > --signal-source ecg_photo`). Mediciones FC/PR/QRS/QT/QTc/ejes en `ecg_measure.py`. Banco de
 > prueba con hojas sintéticas fotografiadas: `synth_ecg_paper.py` + `validate_photo_reader.py`.

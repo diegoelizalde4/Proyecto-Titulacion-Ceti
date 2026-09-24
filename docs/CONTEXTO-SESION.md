@@ -121,7 +121,7 @@ Detalle en [`cambios/2026-09-23-eliminar-estudios.md`](cambios/2026-09-23-elimin
 
 Modelo **1.2.0**: entrenado con el dataset leído por el lector nuevo (exactitud 0.968, sensibilidad MI 1.00).
 Las fotos reales subidas desde la app se bajaron de Blob Storage a `ai/data/fotos_reales/` (fuera de git)
-para probar: de 18 hojas se leyeron 14 con las derivaciones en su lugar; la cara y una captura se rechazan.
+para probar: de 18 hojas se leyeron 14 en su formato correcto; la cara y una captura se rechazan.
 El equipo del hospital imprime a **2.5 mm/mV** y en 3×4 con 3 tiras de ritmo: el lector mide la ganancia con el pulso.
 
 **Desplegada** con `infra/azure/redeploy-v6.ps1`: IA `v4` (revisión `ca-cardio-ia--0000004`), backend `v6`

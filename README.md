@@ -152,7 +152,7 @@ Dataset: *ECG Images Dataset of Cardiac Patients* (Khan y Hussain, 2021), 927 im
 | Sensibilidad para infarto agudo (MI) | 1.00 |
 
 Con las 20 fotos reales que se subieron desde la app, las 2 que no eran electrocardiogramas se
-rechazaron y 14 de las 18 hojas se leyeron con las derivaciones en su lugar, incluida una hoja
+rechazaron y 14 de las 18 hojas se leyeron en su formato correcto, incluida una hoja
 doblada. Frente a las mediciones que imprimió el electrocardiógrafo, la frecuencia sale a unos
 3 lpm, el QRS a unos 10 ms y el QT de 10 a 50 ms más corto. El detalle está en
 [`docs/cambios/2026-09-23-lector-de-fotos-y-mediciones.md`](docs/cambios/2026-09-23-lector-de-fotos-y-mediciones.md).
@@ -198,6 +198,7 @@ ejemplo, PTB-XL).
 ├── infra/azure/         Scripts de despliegue y pruebas de humo
 ├── shared/              Marca y tokens de diseño compartidos
 └── docs/                OpenAPI, esquema de BD, seguridad, bitácora de cambios y documentos
+    └── reporte-titulacion/  Reporte de proyecto para la titulación (generador, .docx y PDF)
 ```
 
 ## Ejecución local

@@ -153,7 +153,7 @@ Dataset: *ECG Images Dataset of Cardiac Patients* (Khan and Hussain, 2021), 927 
 | Sensitivity for acute infarction (MI) | 1.00 |
 
 Of the 20 real photos uploaded from the app, the 2 that were not electrocardiograms were rejected
-and 14 of the 18 sheets were read with every lead in place, a folded sheet included. Against the
+and 14 of the 18 sheets were read in their correct layout, a folded sheet included. Against the
 measurements printed by the electrocardiograph, heart rate is within about 3 bpm, QRS within about
 10 ms, and QT comes out 10 to 50 ms short. Details (Spanish) in
 [`docs/cambios/2026-09-23-lector-de-fotos-y-mediciones.md`](docs/cambios/2026-09-23-lector-de-fotos-y-mediciones.md).
@@ -199,6 +199,7 @@ PTB-XL) is still pending.
 ├── infra/azure/         Deployment scripts and smoke tests
 ├── shared/              Shared brand assets and design tokens
 └── docs/                OpenAPI, DB schema, security, changelog and project documents
+    └── reporte-titulacion/  Graduation project report (generator, .docx and PDF, in Spanish)
 ```
 
 ## Running locally

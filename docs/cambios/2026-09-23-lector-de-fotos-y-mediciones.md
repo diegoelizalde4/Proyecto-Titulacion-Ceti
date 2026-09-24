@@ -83,7 +83,7 @@ sigue en el repositorio y se usa si el modelo cargado dice `signal_source = "cap
 **Fotos reales.** Se bajaron del contenedor `ecg` de Azure las fotos subidas desde la app entre el 13
 y el 23 de septiembre (a `ai/data/fotos_reales/`, que no se sube a git: son datos de pacientes). De
 20 fotos originales, 2 no eran electrocardiogramas (la cara y una captura de un video) y las dos se
-rechazan con `no_grid`. De las 18 hojas, 14 se leyeron con las derivaciones en su lugar, incluida la
+rechazan con `no_grid`. De las 18 hojas, 14 se leyeron en su formato correcto, incluida la
 hoja doblada; en 2 de ellas se perdió una de las tres tiras de ritmo, lo que no mueve las 12
 derivaciones. Las otras 4 se rechazaron: una sombra tapaba el primer cuarto de la hoja (`rows_cut`),
 dos tenían filas que el seguimiento perdió y una no dejó ver las filas.
