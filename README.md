@@ -68,17 +68,22 @@ Fui Project Manager y responsable del módulo de IA.
 
 ## Qué hace
 
-**Médico (web).** Da de alta pacientes y les entrega un código de activación. Sube o recibe ECG,
-revisa el prediagnóstico con su probabilidad por clase y decide. Si la IA ubicó mal las
-derivaciones, puede ajustarlas a mano y pedir un nuevo análisis. Lleva expediente con notas y
-archivos, agenda y horario de citas, recetas con firma electrónica y chat con sus pacientes.
-Puede compartir o transferir pacientes a otro médico.
+**Médico (web).** Su panel es una cola de riesgo: los estudios sin validar, primero los de
+infarto probable o con frecuencia o QTc fuera de rango, junto a las citas del día, los mensajes
+sin leer y las recetas pendientes. Da de alta pacientes y les entrega un código de activación.
+Sube o recibe ECG, revisa el prediagnóstico con su probabilidad por clase y las mediciones del
+trazo (FC, PR, QRS, QT/QTc y ejes), y decide. Si la IA ubicó mal las derivaciones, puede
+ajustarlas a mano y pedir un nuevo análisis; si la foto no debió subirse, puede eliminar el
+estudio. Lleva expediente con notas y archivos, agenda y horario de citas, recetas con firma
+electrónica y una bandeja de mensajes con sus pacientes. Puede compartir o transferir pacientes a
+otro médico.
 
 **Paciente (Android).** Activa su cuenta con el código, escanea el ECG con la cámara (ML Kit
 recorta la hoja), consulta sus estudios ya validados, sus recetas y citas, y recibe avisos.
 
 **Administrador.** Verifica la cédula profesional de los médicos, gestiona el catálogo de
-categorías diagnósticas, publica anuncios y consulta un tablero analítico.
+categorías diagnósticas, publica anuncios, elimina estudios indebidos y consulta un tablero
+analítico.
 
 **Seguridad.** Autenticación en dos pasos con TOTP (RFC 6238, compatible con Google
 Authenticator) implementada en el backend; secretos cifrados con AES-GCM; JWT de corta duración
@@ -108,37 +113,49 @@ Container Registry; los scripts de despliegue están en [`infra/azure/`](infra/a
 ## El módulo de IA
 
 El reto principal fue que el dataset son imágenes, no señales. Antes de clasificar hay que
-recuperar la señal de la foto. El pipeline trabaja por capas
-([`ai/ecg_layered_analyzer.py`](ai/ecg_layered_analyzer.py)):
+recuperar la señal de la foto. Desde el modelo 1.2.0 la foto se lee guiada por el papel
+milimétrico ([`ai/ecg_photo.py`](ai/ecg_photo.py)):
 
-1. **Cuadrícula.** Localiza la rejilla rosa. Si la foto viene de una pantalla o está girada, busca
-   el marco, corrige la inclinación y la lleva a un lienzo estándar ([`ecg_grid.py`](ai/ecg_grid.py)).
-2. **Derivaciones.** Separa filas y columnas del formato 3×4 + ritmo y asigna cada tramo a su
-   derivación.
-3. **Calibración física.** Mide el pulso de calibración (10 mm × 5 mm = 1 mV × 200 ms) y convierte
-   píxeles a milivoltios y segundos ([`ecg_physical.py`](ai/ecg_physical.py)).
-4. **Características.** Extrae 299 características morfológicas y clínicas por derivación con
+1. **Cuadrícula.** Busca la retícula del papel por bloques. Sin papel milimétrico no hay lectura:
+   una cara, una captura de pantalla o un documento se rechazan en lugar de producir un diagnóstico.
+2. **Filas y formato.** Sigue cada fila de trazo con programación dinámica y reconoce el formato
+   por el número de filas: 3×4 con 0 a 3 tiras de ritmo o 6×2 con 0 a 2. Con 6 filas decide entre
+   3×4 + 3 ritmos y 6×2 por las marcas que imprime el equipo donde cambia la derivación.
+3. **Calibración física.** El tiempo sale de la cuadrícula y del largo de las filas (10 s); el
+   voltaje, del pulso de calibración de 1 mV, que puede medir 10, 5, 20 o 2.5 mm según el equipo.
+4. **Mediciones.** Frecuencia ventricular, PR, QRS, QT/QTc (Bazett, Hodges y Fridericia) y ejes
+   P/QRS/T, como el encabezado que imprime el electrocardiógrafo ([`ecg_measure.py`](ai/ecg_measure.py)).
+5. **Características.** Extrae 299 características morfológicas y clínicas por derivación con
    NeuroKit2 y SciPy: frecuencia, intervalos, amplitudes, desnivel del ST
    ([`build_features.py`](ai/build_features.py)).
-5. **Clasificación.** XGBoost con pesos balanceados para priorizar la sensibilidad
+6. **Clasificación.** XGBoost con pesos balanceados para priorizar la sensibilidad
    ([`train_model.py`](ai/train_model.py)). Cuatro clases: infarto agudo (MI), latido anormal
    (HB), historial de infarto (PMI) y normal.
-6. **Explicación.** Compara cada derivación contra la población normal y marca los tramos con
-   |z| ≥ 2, que son los recuadros que ve el médico.
-7. **Control de calidad.** Rechaza fotos sin calibración legible o con amplitud insuficiente en
-   lugar de inventar un resultado ([`quality.py`](ai/quality.py)).
+7. **Explicación.** Compara cada derivación contra la población normal y marca los tramos con
+   |z| ≥ 3, que son los recuadros que ve el médico.
 
-### Resultados (modelo 1.1.0)
+El modelo se entrenó con el dataset leído por ese mismo lector
+([`build_photo_dataset.py`](ai/build_photo_dataset.py)), para que vea al entrenar lo mismo que ve
+al predecir. Hasta la versión 1.1.0 la lectura era un pipeline por capas que partía la hoja en
+recuadros fijos ([`ai/ecg_layered_analyzer.py`](ai/ecg_layered_analyzer.py)); sigue en el
+repositorio como referencia.
 
-Dataset: *ECG Images Dataset of Cardiac Patients* (Khan y Hussain, 2021), 928 imágenes utilizables.
+### Resultados (modelo 1.2.0)
+
+Dataset: *ECG Images Dataset of Cardiac Patients* (Khan y Hussain, 2021), 927 imágenes leídas.
 
 | Métrica | Valor |
 |---|---|
-| Exactitud, validación cruzada 5 pliegues | 0.924 ± 0.038 |
 | Exactitud, conjunto de prueba (20 %) | 0.968 |
-| F1 macro, conjunto de prueba | 0.968 |
+| F1 macro, conjunto de prueba | 0.965 |
 | ROC-AUC (uno contra el resto) | 0.999 |
 | Sensibilidad para infarto agudo (MI) | 1.00 |
+
+Con las 20 fotos reales que se subieron desde la app, las 2 que no eran electrocardiogramas se
+rechazaron y 14 de las 18 hojas se leyeron con las derivaciones en su lugar, incluida una hoja
+doblada. Frente a las mediciones que imprimió el electrocardiógrafo, la frecuencia sale a unos
+3 lpm, el QRS a unos 10 ms y el QT de 10 a 50 ms más corto. El detalle está en
+[`docs/cambios/2026-09-23-lector-de-fotos-y-mediciones.md`](docs/cambios/2026-09-23-lector-de-fotos-y-mediciones.md).
 
 Dos hallazgos que cuentan tanto como las cifras:
 
@@ -148,22 +165,23 @@ Dos hallazgos que cuentan tanto como las cifras:
 - **Desfase entre entrenamiento e inferencia.** El modelo de junio recibía en producción
   características calculadas con código más nuevo que el de su entrenamiento y su exactitud real
   había bajado a 0.81. Lo detecté con [`compare_features.py`](ai/compare_features.py) y reentrené
-  la versión 1.1.0.
+  la versión 1.1.0. La 1.2.0 se entrenó ya con el lector que se usa en producción.
 
 El análisis completo, con comparación contra otros cinco algoritmos, está en el notebook
 [`ai/notebooks/CardioDetect_Modelo_IA.ipynb`](ai/notebooks/) y en
-[`docs/ia/CardioDetect_Modelo_IA.pdf`](docs/ia/CardioDetect_Modelo_IA.pdf).
+[`docs/ia/CardioDetect_Modelo_IA.pdf`](docs/ia/CardioDetect_Modelo_IA.pdf) (modelo 1.1.0).
 
-**Limitaciones.** El dataset proviene de un solo hospital y un solo formato de impresión. Con fotos
-de pantalla simuladas el resultado coincide con el de la imagen limpia en 34 de 40 casos; con fotos
-de celular de hojas reales la calibración todavía falla con frecuencia. Falta validación externa
-(por ejemplo, PTB-XL).
+**Limitaciones.** El dataset proviene de un solo hospital y un solo formato de impresión. En fotos
+con poca luz el lector a veces pierde una fila y pide otra foto. Falta validación externa (por
+ejemplo, PTB-XL).
 
 ## Calidad
 
-- 283 pruebas automatizadas: pytest en la IA, Vitest y Cucumber (BDD) en el backend contra
-  PostgreSQL 16 y Azurite, Vitest y Testing Library en la web, Jest en la app y Playwright de
-  extremo a extremo.
+- 489 pruebas automatizadas (septiembre de 2026): 150 de pytest en la IA, 209 de Vitest en el
+  backend, 65 de Vitest y Testing Library en la web y 65 de Jest en la app. Además, escenarios
+  Cucumber (BDD) contra PostgreSQL 16 y Azurite y Playwright de extremo a extremo.
+- Banco de hojas sintéticas fotografiadas con respuesta conocida para medir el lector de fotos
+  ([`ai/validate_photo_reader.py`](ai/validate_photo_reader.py)).
 - Colección de Postman ejecutada con Newman en el CI contra la API levantada.
 - Pisos de cobertura por componente y pruebas de contrato contra el OpenAPI.
 - GitHub Actions con 8 trabajos, incluida la construcción de las imágenes Docker

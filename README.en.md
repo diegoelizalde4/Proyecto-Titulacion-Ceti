@@ -70,17 +70,21 @@ The UI is in Spanish, since it targets Mexican clinics.
 
 ## Features
 
-**Physician (web).** Registers patients and hands them an activation code. Uploads or receives
-ECGs, reviews the pre-diagnosis with per-class probabilities, and decides. If the AI misplaced
-the leads, the physician can adjust them by hand and request a new analysis. Keeps a medical
-record with notes and files, an appointment calendar and schedule, prescriptions with electronic
-signature, and chat with patients. Patients can be shared with or transferred to another physician.
+**Physician (web).** The dashboard is a risk queue: unvalidated studies, likely infarctions and
+out-of-range rate or QTc first, next to today's appointments, unread messages and draft
+prescriptions. Registers patients and hands them an activation code. Uploads or receives ECGs,
+reviews the pre-diagnosis with per-class probabilities and the trace measurements (rate, PR, QRS,
+QT/QTc and axes), and decides. If the AI misplaced the leads, the physician can adjust them by
+hand and request a new analysis; if the photo should never have been uploaded, the study can be
+deleted. Keeps a medical record with notes and files, an appointment calendar and schedule,
+prescriptions with electronic signature, and a message inbox with patients. Patients can be shared
+with or transferred to another physician.
 
 **Patient (Android).** Activates the account with the code, scans the ECG with the camera (ML Kit
 crops the sheet), checks validated studies, prescriptions and appointments, and gets notifications.
 
 **Administrator.** Verifies physicians' professional licenses, manages the diagnosis category
-catalog, publishes announcements and reviews an analytics dashboard.
+catalog, publishes announcements, deletes improper studies and reviews an analytics dashboard.
 
 **Security.** Two-factor authentication with TOTP (RFC 6238, works with Google Authenticator)
 implemented in the backend; secrets encrypted with AES-GCM; short-lived JWTs with refresh;
@@ -111,36 +115,48 @@ deployment scripts live in [`infra/azure/`](infra/azure/).
 ## The AI module
 
 The main challenge was that the dataset is made of images, not signals. The signal has to be
-recovered from the photo before anything can be classified. The pipeline works in layers
-([`ai/ecg_layered_analyzer.py`](ai/ecg_layered_analyzer.py)):
+recovered from the photo before anything can be classified. Since model 1.2.0 the photo is read
+guided by the millimeter paper ([`ai/ecg_photo.py`](ai/ecg_photo.py)):
 
-1. **Grid.** Finds the pink grid. If the photo was taken from a screen or is rotated, it finds
-   the frame, fixes the skew and maps it onto a standard canvas ([`ecg_grid.py`](ai/ecg_grid.py)).
-2. **Leads.** Splits the rows and columns of the 3×4 + rhythm layout and assigns each segment to
-   its lead.
-3. **Physical calibration.** Measures the calibration pulse (10 mm × 5 mm = 1 mV × 200 ms) and
-   converts pixels to millivolts and seconds ([`ecg_physical.py`](ai/ecg_physical.py)).
-4. **Features.** Extracts 299 morphological and clinical features per lead with NeuroKit2 and
+1. **Grid.** Looks for the paper grid block by block. No grid means no reading: a face, a
+   screenshot or a text document is rejected instead of producing a diagnosis.
+2. **Rows and layout.** Tracks each trace row with dynamic programming and recognizes the layout
+   from the number of rows: 3×4 with 0 to 3 rhythm strips or 6×2 with 0 to 2. With 6 rows it tells
+   3×4 + 3 rhythm strips from 6×2 by the marks the device prints where the lead changes.
+3. **Physical calibration.** Time comes from the grid and the row length (10 s); voltage comes from
+   the 1 mV calibration pulse, which may be 10, 5, 20 or 2.5 mm tall depending on the device.
+4. **Measurements.** Ventricular rate, PR, QRS, QT/QTc (Bazett, Hodges and Fridericia) and P/QRS/T
+   axes, like the header the electrocardiograph prints ([`ecg_measure.py`](ai/ecg_measure.py)).
+5. **Features.** Extracts 299 morphological and clinical features per lead with NeuroKit2 and
    SciPy: heart rate, intervals, amplitudes, ST deviation ([`build_features.py`](ai/build_features.py)).
-5. **Classification.** XGBoost with balanced class weights to favor sensitivity
+6. **Classification.** XGBoost with balanced class weights to favor sensitivity
    ([`train_model.py`](ai/train_model.py)). Four classes: acute myocardial infarction (MI),
    abnormal heartbeat (HB), history of infarction (PMI) and normal.
-6. **Explanation.** Compares each lead against the normal population and flags segments with
-   |z| ≥ 2; those are the boxes the physician sees.
-7. **Quality gate.** Rejects photos with an unreadable calibration or too little amplitude
-   instead of making up a result ([`quality.py`](ai/quality.py)).
+7. **Explanation.** Compares each lead against the normal population and flags segments with
+   |z| ≥ 3; those are the boxes the physician sees.
 
-### Results (model 1.1.0)
+The model was trained on the dataset as read by that same reader
+([`build_photo_dataset.py`](ai/build_photo_dataset.py)), so it sees at training time what it sees
+in production. Up to version 1.1.0 the reading was a layered pipeline that split the sheet into
+fixed boxes ([`ai/ecg_layered_analyzer.py`](ai/ecg_layered_analyzer.py)); it stays in the
+repository for reference.
 
-Dataset: *ECG Images Dataset of Cardiac Patients* (Khan and Hussain, 2021), 928 usable images.
+### Results (model 1.2.0)
+
+Dataset: *ECG Images Dataset of Cardiac Patients* (Khan and Hussain, 2021), 927 images read.
 
 | Metric | Value |
 |---|---|
-| Accuracy, 5-fold cross-validation | 0.924 ± 0.038 |
 | Accuracy, held-out test set (20 %) | 0.968 |
-| Macro F1, test set | 0.968 |
+| Macro F1, test set | 0.965 |
 | ROC-AUC (one-vs-rest) | 0.999 |
 | Sensitivity for acute infarction (MI) | 1.00 |
+
+Of the 20 real photos uploaded from the app, the 2 that were not electrocardiograms were rejected
+and 14 of the 18 sheets were read with every lead in place, a folded sheet included. Against the
+measurements printed by the electrocardiograph, heart rate is within about 3 bpm, QRS within about
+10 ms, and QT comes out 10 to 50 ms short. Details (Spanish) in
+[`docs/cambios/2026-09-23-lector-de-fotos-y-mediciones.md`](docs/cambios/2026-09-23-lector-de-fotos-y-mediciones.md).
 
 Two findings that matter as much as the numbers:
 
@@ -149,22 +165,24 @@ Two findings that matter as much as the numbers:
   performs as well as the full model. There is real diagnostic signal.
 - **Train/serve skew.** The June model was receiving, in production, features computed by newer
   code than the one it was trained with, and its real accuracy had fallen to 0.81. I caught it
-  with [`compare_features.py`](ai/compare_features.py) and retrained version 1.1.0.
+  with [`compare_features.py`](ai/compare_features.py) and retrained version 1.1.0. Version 1.2.0
+  was trained with the same reader used in production.
 
 The full analysis, including a comparison against five other algorithms, is in the notebook
 [`ai/notebooks/CardioDetect_Modelo_IA.ipynb`](ai/notebooks/) and in
-[`docs/ia/CardioDetect_Modelo_IA.pdf`](docs/ia/CardioDetect_Modelo_IA.pdf) (Spanish).
+[`docs/ia/CardioDetect_Modelo_IA.pdf`](docs/ia/CardioDetect_Modelo_IA.pdf) (Spanish, model 1.1.0).
 
-**Limitations.** The dataset comes from a single hospital and a single print layout. On simulated
-screen photos the prediction matches the clean image in 34 of 40 cases; on phone photos of real
-paper sheets the calibration still fails often. External validation (for example, PTB-XL) is
-still pending.
+**Limitations.** The dataset comes from a single hospital and a single print layout. In dim photos
+the reader sometimes loses a row and asks for a new photo. External validation (for example,
+PTB-XL) is still pending.
 
 ## Quality
 
-- 283 automated tests: pytest for the AI; Vitest and Cucumber (BDD) for the backend against
-  PostgreSQL 16 and Azurite; Vitest and Testing Library for the web; Jest for the mobile app;
-  Playwright end-to-end.
+- 489 automated tests (September 2026): 150 pytest for the AI, 209 Vitest for the backend, 65
+  Vitest and Testing Library for the web and 65 Jest for the mobile app. On top of that, Cucumber
+  (BDD) scenarios against PostgreSQL 16 and Azurite and Playwright end-to-end.
+- A bench of synthetic photographed sheets with known answers to measure the photo reader
+  ([`ai/validate_photo_reader.py`](ai/validate_photo_reader.py)).
 - A Postman collection run with Newman in CI against the live API.
 - Per-component coverage floors and contract tests against the OpenAPI spec.
 - GitHub Actions with 8 jobs, including the Docker image builds

@@ -1,6 +1,6 @@
 # Contexto para continuar — CardioDetect
 
-> Estado al **2026-09-18**. Léelo al empezar una sesión nueva.
+> Estado al **2026-09-24**. Léelo al empezar una sesión nueva.
 > Los cambios de cada ronda se describen en [`cambios/`](cambios/).
 > **Aquí no hay contraseñas:** están en `C:\Users\diego\.cardiodetect\` (fuera del repo, que es público).
 > `azure-secrets.env` guarda los secretos que usa Azure; `credenciales.txt`, los accesos en claro;
@@ -104,6 +104,31 @@ notebook y el código: datos, capas del reconocimiento, calibración, caracterí
 validez, resultados del modelo 1.1.0, servicio y limitaciones. Queda una pregunta abierta en el documento:
 el modelo desplegado usa las 299 características, aunque el notebook recomendó sólo las 247 de morfología.
 
+### Ronda 2026-09-23/24 (desplegada el 2026-09-24)
+
+Detalle en [`cambios/2026-09-23-eliminar-estudios.md`](cambios/2026-09-23-eliminar-estudios.md) y
+[`cambios/2026-09-23-lector-de-fotos-y-mediciones.md`](cambios/2026-09-23-lector-de-fotos-y-mediciones.md).
+
+| Pedido | Dónde quedó |
+|---|---|
+| Eliminar un ECG cuando se usó la cámara para algo indebido | Estudio → «Eliminar estudio» (médico) y Administración → «Estudios» · `DELETE /api/studies/:id` con motivo; un estudio validado no se borra |
+| Una cara salió como ECG (la IA tomó la ceja por trazo) | Lector nuevo `ai/ecg_photo.py`: sin papel milimétrico la foto se rechaza (`no_grid`) |
+| Hoja doblada: ruido y derivaciones corridas | El lector sigue cada fila y reconoce 3×4 y 6×2 con sus tiras de ritmo; una fila partida toma los extremos de la fila completa más cercana; si no se puede, pide otra foto |
+| Mostrar FC, PR, QRS, QT/QTc y ejes P/QRS/T | `ai/ecg_measure.py` · campo `measurements` · tarjeta «Mediciones del trazo» en el estudio |
+| Panel sin estadísticas, con la cola de riesgo | `pages/Dashboard.tsx` · `GET /api/dashboard/overview` |
+| Chat como WhatsApp | Menú **Mensajes** (`/mensajes`) · `GET /api/messages/threads` |
+| Pacientes con el nombre y botones a un lado | `pages/Patients.tsx` (Expediente, Subir ECG, Mensaje, Cita, Receta) |
+
+Modelo **1.2.0**: entrenado con el dataset leído por el lector nuevo (exactitud 0.968, sensibilidad MI 1.00).
+Las fotos reales subidas desde la app se bajaron de Blob Storage a `ai/data/fotos_reales/` (fuera de git)
+para probar: de 18 hojas se leyeron 14 con las derivaciones en su lugar; la cara y una captura se rechazan.
+El equipo del hospital imprime a **2.5 mm/mV** y en 3×4 con 3 tiras de ritmo: el lector mide la ganancia con el pulso.
+
+**Desplegada** con `infra/azure/redeploy-v6.ps1`: IA `v4` (revisión `ca-cardio-ia--0000004`), backend `v6`
+(`--0000006`), frontend `v7` (`--0000007`); comprobaciones sin sesión en verde y `ia_connected: true`.
+El backend agregó al arrancar `predictions.measurements` y `studies.ia_error`. APK **1.3.0** (versionCode 4,
+universal) publicado en GitHub como release `v1.3.0-movil`; se instala encima del 1.2.0 (misma firma).
+
 **Ramas:** sólo existe `master`. La rama `docs/documento-tecnico-expandido` tenía código (PostgreSQL,
 imagen del ECG, cámara) y se fusionó el 2026-09-12. **No volver a trabajar código en ramas de documentación.**
 
@@ -118,9 +143,9 @@ Región **Mexico Central** (`mexicocentral`); la directiva de la suscripción s�
 | Grupo de recursos | `rg-cardiodetect` | |
 | Container Registry | `crcardiodetect2026` (Basic) | usuario admin desactivado; las apps descargan con identidad administrada |
 | Entorno Container Apps | `cae-cardio` | **modo WorkloadProfiles** (perfil `Consumption`). Dominio `bluerock-fffacad9.mexicocentral.azurecontainerapps.io` |
-| IA | `ca-cardio-ia` | ingress **interno** :8000, 1 réplica fija, imagen `cardio-ia:v3` (revisión `ca-cardio-ia--0000003`, 2026-09-18; **modelo 1.1.0**, capa 2 que ubica la cuadrícula) |
-| Backend | `ca-cardio-back` | externo :4000, 1 réplica, imagen `cardio-back:v5` (revisión `ca-cardio-back--0000005`, 2026-09-18) |
-| Frontend | `ca-cardio-front` | externo :80, 0-2 réplicas, imagen `cardio-front:v6` (revisión `ca-cardio-front--0000006`, 2026-09-18) |
+| IA | `ca-cardio-ia` | ingress **interno** :8000, 1 réplica fija, imagen `cardio-ia:v4` (revisión `ca-cardio-ia--0000004`, 2026-09-24; **modelo 1.2.0**, lector de fotos `ecg_photo.py`) |
+| Backend | `ca-cardio-back` | externo :4000, 1 réplica, imagen `cardio-back:v6` (revisión `ca-cardio-back--0000006`, 2026-09-24) |
+| Frontend | `ca-cardio-front` | externo :80, 0-2 réplicas, imagen `cardio-front:v7` (revisión `ca-cardio-front--0000007`, 2026-09-24) |
 | PostgreSQL | `psql-cardiodetect` | Flexible Server B1ms, PG 16, base `cardiodetect`, usuario `cardioadmin`, `azure.extensions=PGCRYPTO,CITEXT` |
 | Storage | `stcardiodetect2026` | contenedores privados `ecg` (se borran a los 90 días) y `expedientes` (sin caducidad) |
 | Log Analytics | `workspace-rgcardiodetectKHOz` | |
@@ -157,9 +182,11 @@ Scripts en [`infra/azure/`](../infra/azure/) (leen los secretos de `azure-secret
 | `redeploy-v3.ps1` | Despliegue del 2026-09-13: backend `v3`, frontend `v4`, secreto `mfa-key`. Verifica sin completar el segundo paso de nadie |
 | `redeploy-v4.ps1` | Despliegue del 2026-09-18 (mañana): IA `v2` (modelo 1.1.0), backend `v4`, frontend `v5`, secreto `admin-password` |
 | `redeploy-v5.ps1` | Despliegue del 2026-09-18 (noche): IA `v3`, backend `v5`, frontend `v6`. Espera la IA sana antes del backend |
+| `redeploy-v6.ps1` | Despliegue del 2026-09-24: IA `v4` (modelo 1.2.0, lector de fotos), backend `v6`, frontend `v7` |
 | `e2e-v2.ps1` | Prueba de punta a punta. Pide el código del autenticador: `.\e2e-v2.ps1 -CodigoMedico 123456 [-CodigoPaciente 654321]` |
 
-Para la siguiente versión, copia `redeploy-v3.ps1` y sube las etiquetas (`$backTag`, `$frontTag`).
+Para la siguiente versión, copia `redeploy-v6.ps1` y sube las etiquetas (`$iaTag`, `$backTag`, `$frontTag`).
+Antes, Docker Desktop tiene que estar abierto (si no, `docker compose build` no encuentra el motor).
 **`MFA_ENCRYPTION_KEY` (secreto `mfa-key`) no se debe cambiar nunca**: con otra clave, todos los
 autenticadores configurados dejan de servir.
 

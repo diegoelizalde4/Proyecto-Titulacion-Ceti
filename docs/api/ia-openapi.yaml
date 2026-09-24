@@ -94,16 +94,18 @@ paths:
               schema: { $ref: "#/components/schemas/ServiceError" }
         "422":
           description: >
-            Imagen no procesable como ECG: (a) no decodificable, o (b) decodifica
-            pero la compuerta de calidad la marca como no-ECG (quality.is_ecg=false).
+            Imagen no procesable como ECG: (a) no decodificable, o (b) el lector de fotos
+            (1.2.0) no encontró el papel milimétrico, las filas o un formato que sepa leer,
+            o (c) la compuerta de calidad la marca como no-ECG. `reason` dice cuál.
             Mapea al diseño 12-estudio-ia-error.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ServiceError" }
               example:
                 error: signal_not_detected
-                message: "No se detectó la señal del ECG en la imagen."
-                detail: "no se pudo detectar el cuadriculado"
+                reason: no_grid
+                message: "La foto no muestra el papel milimetrico de un electrocardiograma."
+                detail: "No se encontro el papel milimetrico de un electrocardiograma."
         "503":
           description: Modelo no cargado
           content:
@@ -149,10 +151,13 @@ components:
           $ref: "#/components/schemas/Calibration"
         quality:
           $ref: "#/components/schemas/Quality"
+        measurements:
+          $ref: "#/components/schemas/Measurements"
         layout:
           type: object
+          nullable: true
           description: >
-            (1.1.0) Distribución usada: esquinas de la cuadrícula en la foto (sup-izq, sup-der, inf-der,
+            (1.1.0; desde 1.2.0 sólo en 3x4 + 1 ritmo) Distribución usada: esquinas de la cuadrícula en la foto (sup-izq, sup-der, inf-der,
             inf-izq) y fin de las filas y columnas 1-3 como fracción. quality.grid dice cómo se obtuvo:
             rosa, marco, estimada o manual.
           properties:
@@ -173,6 +178,27 @@ components:
         calibration: { mm_per_s: 25, mm_per_mV: 10, sec_per_px: 0.00105, mv_per_px: 0.00265, ok: true }
         quality: { is_ecg: true, score: 1.0, n_leads: 13, n_valid_leads: 13, median_ptp_mV: 1.16, calibration_ok: true, reasons: [] }
         processing_ms: 322.6
+
+    Measurements:
+      type: object
+      description: >
+        (1.2.0) Lo que imprime un electrocardiógrafo en el encabezado, medido sobre la foto
+        (ai/ecg_measure.py). Cada valor es null si no se pudo medir. Frente a lo impreso por el
+        equipo en fotos reales: FC ±3 lpm, QRS ~10 ms, QT 10-50 ms más corto.
+      properties:
+        hr_bpm: { type: integer, nullable: true, example: 81 }
+        rr_ms: { type: integer, nullable: true, example: 740 }
+        pr_ms: { type: integer, nullable: true, example: 150 }
+        qrs_ms: { type: integer, nullable: true, example: 88 }
+        qt_ms: { type: integer, nullable: true, example: 352 }
+        qtc_ms: { type: integer, nullable: true, description: QTc de Bazett, example: 408 }
+        qtc_hodges_ms: { type: integer, nullable: true, example: 388 }
+        qtc_fridericia_ms: { type: integer, nullable: true, example: 394 }
+        p_axis: { type: integer, nullable: true, description: grados }
+        qrs_axis: { type: integer, nullable: true, description: grados, example: 71 }
+        t_axis: { type: integer, nullable: true, description: grados }
+        leads_measured: { type: integer, example: 12 }
+        source: { type: string, enum: [foto] }
 
     Confidence:
       type: object
@@ -240,7 +266,10 @@ components:
       required: [mm_per_s, mm_per_mV, ok]
       properties:
         mm_per_s: { type: number, example: 25 }
-        mm_per_mV: { type: number, example: 10 }
+        mm_per_mV:
+          type: number
+          example: 10
+          description: (1.2.0) Ganancia de la hoja según el pulso de calibración (10, 5, 20 o 2.5); 10 si no hay pulso.
         sec_per_px: { type: number, nullable: true }
         mv_per_px: { type: number, nullable: true }
         ok:
@@ -256,6 +285,11 @@ components:
           description: Código estable del error.
           enum: [missing_image, unauthorized, payload_too_large,
                  unsupported_media_type, signal_not_detected, model_not_loaded]
+        reason:
+          type: string
+          description: (1.2.0, sólo en 422) Por qué no se leyó la foto.
+          enum: [no_grid, no_traces, rows_irregular, rows_cut, layout_unknown, leads_incomplete,
+                 no_beats, no_leads_extracted, few_valid_leads, low_signal_amplitude]
         message:
           type: string
           description: Mensaje legible.

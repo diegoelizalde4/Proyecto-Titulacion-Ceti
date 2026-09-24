@@ -336,6 +336,31 @@ paths:
               schema: { $ref: '#/components/schemas/StudyDetail' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Estudios]
+      summary: Elimina un estudio sin validar que no debió subirse (médico con acceso o administrador)
+      description: >-
+        Para fotos indebidas, imágenes que no son un ECG, la foto equivocada o duplicados. Borra la foto,
+        las imágenes del procesamiento, la predicción y los avisos que llevaban al estudio; recetas y
+        mensajes que lo citaban se conservan sin la referencia. Avisa al paciente y queda en la bitácora
+        como study_deleted:<motivo>. Un estudio validado no se elimina (409).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, enum: [foto_indebida, no_es_ecg, foto_equivocada, duplicado] }
+      responses:
+        '204': { description: Estudio eliminado }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: El estudio ya está validado }
+        '422': { $ref: '#/components/responses/ValidationError' }
 
   /studies/{id}/validate:
     post:
@@ -626,6 +651,22 @@ paths:
               schema: { type: object, properties: { read: { type: integer } } }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /dashboard/overview:
+    get:
+      tags: [Panel]
+      summary: Lo que el médico tiene que atender (cola de estudios priorizada por riesgo, citas de hoy, mensajes sin leer, recetas en borrador)
+      responses:
+        '200': { description: Resumen del panel }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /messages/threads:
+    get:
+      tags: [Mensajes]
+      summary: Bandeja del médico, una conversación por paciente con el último mensaje y los no leídos
+      responses:
+        '200': { description: Conversaciones, la más reciente arriba }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /dashboard/stats:
     get:
       tags: [Pacientes]
@@ -654,6 +695,15 @@ paths:
         '201': { description: Médico creado }
         '409': { description: Correo ya registrado }
         '422': { $ref: '#/components/responses/ValidationError' }
+
+  /admin/studies:
+    get:
+      tags: [Administración]
+      summary: Estudios sin validar de todos los pacientes (hasta 100), para revisar y eliminar fotos indebidas
+      responses:
+        '200':
+          description: Lista con paciente, estado, clase predicha e image_url firmada (sin señales)
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   /admin/patients/{id}/doctors:
     post:
@@ -1096,6 +1146,14 @@ components:
           properties:
             prediction: { $ref: '#/components/schemas/Prediction' }
             validation: { $ref: '#/components/schemas/Validation' }
+            ia_error:
+              type: object
+              nullable: true
+              description: Por qué la IA no leyó la foto (estudio no_procesado). Se muestra al médico y al paciente.
+              properties:
+                code: { type: string, example: signal_not_detected }
+                reason: { type: string, nullable: true, example: no_grid }
+                message: { type: string, example: La foto no muestra el papel milimetrico de un electrocardiograma. }
 
     Prediction:
       type: object
@@ -1113,6 +1171,22 @@ components:
         anomalies:
           type: array
           items: { $ref: '#/components/schemas/Anomaly' }
+        measurements:
+          type: object
+          nullable: true
+          description: FC, PR, QRS, QT/QTc (Bazett) y ejes medidos por la IA sobre la foto; null si no se pudo medir.
+          properties:
+            hr_bpm: { type: integer, nullable: true }
+            rr_ms: { type: integer, nullable: true }
+            pr_ms: { type: integer, nullable: true }
+            qrs_ms: { type: integer, nullable: true }
+            qt_ms: { type: integer, nullable: true }
+            qtc_ms: { type: integer, nullable: true }
+            qtc_hodges_ms: { type: integer, nullable: true }
+            qtc_fridericia_ms: { type: integer, nullable: true }
+            p_axis: { type: integer, nullable: true }
+            qrs_axis: { type: integer, nullable: true }
+            t_axis: { type: integer, nullable: true }
         visuals:
           type: object
           description: >

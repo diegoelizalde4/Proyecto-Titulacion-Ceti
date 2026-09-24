@@ -4,6 +4,20 @@
 > Responsable: **Diego Elizalde**. Última actualización: **2026-06-24**.
 > Ver también: [`../docs/PLAN_DESARROLLO.md`](../docs/PLAN_DESARROLLO.md) (WS-2) y [`../docs/CardioDetect_Proyecto.md`](../docs/CardioDetect_Proyecto.md).
 
+> **Estado vigente (2026-09-24, desplegado: IA `v4`).** Desde el modelo **1.2.0** toda imagen se lee con
+> `ecg_photo.py` (lector guiado por el papel milimétrico: rechaza lo que no es un ECG, lee 3×4 y
+> 6×2 con sus tiras de ritmo, distingue 3×4 + 3 ritmos de 6×2 por las marcas de cambio de derivación,
+> mide la ganancia con el pulso de 10, 5, 20 o 2.5 mm/mV y tolera hojas dobladas). Se probó con las
+> 20 fotos reales subidas desde la app (`ai/data/fotos_reales/`, fuera de git): 14 de 18 hojas leídas
+> con las derivaciones en su lugar, la cara y la captura rechazadas. El modelo se entrenó con el dataset leído
+> por ese mismo lector (`build_photo_dataset.py` → `build_features.py` → `train_model.py
+> --signal-source ecg_photo`). Mediciones FC/PR/QRS/QT/QTc/ejes en `ecg_measure.py`. Banco de
+> prueba con hojas sintéticas fotografiadas: `synth_ecg_paper.py` + `validate_photo_reader.py`.
+> Las capas 1–9 (`ecg_layered_analyzer.py`, `process_single_ecg.py`, `ecg_grid.py`) quedan como
+> pipeline anterior (lo usa un modelo con `signal_source = "capas"`). Detalle y cifras en
+> [`../docs/cambios/2026-09-23-lector-de-fotos-y-mediciones.md`](../docs/cambios/2026-09-23-lector-de-fotos-y-mediciones.md).
+> Lo de abajo es el historial de junio.
+
 ---
 
 ## 0. La IA se divide en DOS partes
