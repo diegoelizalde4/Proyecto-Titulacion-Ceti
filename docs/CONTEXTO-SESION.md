@@ -129,6 +129,8 @@ El equipo del hospital imprime a **2.5 mm/mV** y en 3×4 con 3 tiras de ritmo: e
 El backend agregó al arrancar `predictions.measurements` y `studies.ia_error`. APK **1.3.0** (versionCode 4,
 universal) publicado en GitHub como release `v1.3.0-movil`; se instala encima del 1.2.0 (misma firma).
 
+**Reporte de titulación (2026-09-24):** `docs/reporte-titulacion/` genera el reporte de proyecto o prototipo (sección 4.1 de la guía de titulación del CETI): `python build.py` y después `actualizar_indice_y_pdf.ps1` (Word actualiza índice y exporta PDF). 69 páginas.
+
 **Ramas:** sólo existe `master`. La rama `docs/documento-tecnico-expandido` tenía código (PostgreSQL,
 imagen del ECG, cámara) y se fusionó el 2026-09-12. **No volver a trabajar código en ramas de documentación.**
 
