@@ -43,8 +43,43 @@ import numpy as np
 import pandas as pd
 
 import build_features as bf
+import ecg_measure as em
+import ecg_photo as ep
 import signal_quality as sq
+from ecg_grid import validate_layout
 from process_single_ecg import process_one
+
+# Frecuencia plausible (lpm): fuera de esto no se distinguieron latidos de verdad.
+MIN_HR, MAX_HR = 25, 250
+
+# Motivos de rechazo -> mensaje para el medico/paciente (lo que ve en la web o la app).
+REJECT_MESSAGES = {
+    "no_grid": "La foto no muestra el papel milimetrico de un electrocardiograma.",
+    "no_traces": "No se encontraron las filas de trazo del electrocardiograma.",
+    "rows_irregular": "No se pudieron leer todas las filas del electrocardiograma.",
+    "rows_cut": "Las filas de trazo no se ven completas (sombra, dedo, hoja doblada o cortada en la foto).",
+    "layout_unknown": "No se reconoce el formato de la hoja (se leen 3x4 y 6x2, con o sin tiras de ritmo).",
+    "leads_incomplete": "No se pudieron leer las 12 derivaciones.",
+    "no_beats": "No se distinguen latidos en el trazo.",
+}
+
+
+class NotAnEcg(ValueError):
+    """La imagen no se pudo leer como un ECG de 12 derivaciones (no se predice nada)."""
+
+    def __init__(self, reason: str, detail: str = ""):
+        super().__init__(detail or reason)
+        self.reason = reason
+        self.detail = detail
+        self.message = REJECT_MESSAGES.get(reason, "La imagen no parece ser un electrocardiograma.")
+
+
+def load_rgb(image_path) -> np.ndarray:
+    """Foto como RGB, girada segun su EXIF (los celulares guardan la orientacion
+    ahi y no en los pixeles)."""
+    from PIL import Image, ImageOps
+    with Image.open(image_path) as im:
+        return np.asarray(ImageOps.exif_transpose(im).convert("RGB"))
 
 # Features clinicas que vigila el localizador de anomalias y su etiqueta legible.
 ANOMALY_FEATURES = {
@@ -92,6 +127,20 @@ def _encode_visuals(paths: dict) -> dict:
     return out
 
 
+def _encode_arrays(images: dict) -> dict:
+    """{nombre: RGB} -> {nombre: JPEG base64}, reducidas a VISUAL_MAX_WIDTH."""
+    from PIL import Image
+    out = {}
+    for name, arr in images.items():
+        im = Image.fromarray(arr)
+        if im.width > VISUAL_MAX_WIDTH:
+            im = im.resize((VISUAL_MAX_WIDTH, round(im.height * VISUAL_MAX_WIDTH / im.width)))
+        buf = io.BytesIO()
+        im.save(buf, format="JPEG", quality=82, optimize=True)
+        out[name] = base64.b64encode(buf.getvalue()).decode("ascii")
+    return out
+
+
 class EcgPredictor:
     """Carga el modelo + baseline una sola vez y predice imagenes."""
 
@@ -106,6 +155,9 @@ class EcgPredictor:
         self.classes = bundle["label_encoder_classes"]
         self.feature_columns = bundle["feature_columns"]
         self.model_version = bundle.get("model_version", "0.0.0")
+        # Con que se leyeron las senales de entrenamiento: "ecg_photo" (desde 1.2.0,
+        # el mismo lector que las fotos) o el pipeline de capas anterior.
+        self.signal_source = bundle.get("signal_source", "capas")
         self.baseline = {}
         if Path(baseline_path).exists():
             data = json.loads(Path(baseline_path).read_text(encoding="utf-8"))
@@ -160,22 +212,41 @@ class EcgPredictor:
         layout: distribucion manual de las derivaciones (ecg_grid.validate_layout).
         """
         t0 = time.time()
-        with tempfile.TemporaryDirectory() as tmp:
-            result = process_one(Path(image_path), output_dir=Path(tmp),
-                                 save_csv=False, save_viz=visuals, verbose=False, layout=layout)
-            images = _encode_visuals(result.get("paths", {})) if visuals else {}
-        signals = result["signals"]
-        scale = result.get("scale", {}) or {}
-        # Recuadros en coordenadas de la foto subida (si se enderezo, ya vienen
-        # de vuelta desde el lienzo del dataset).
-        cells = result.get("cells_photo") or result.get("cells", {}) or {}
+        rgb = load_rgb(image_path)
+        manual = validate_layout(layout, rgb.shape[1], rgb.shape[0]) if layout is not None else None
+        # 1) Leer la foto guiandose por el papel milimetrico. Si no hay papel de ECG,
+        #    ni filas de trazo, ni un formato que se reconozca, NO se predice nada.
+        read = ep.read_photo(rgb, manual=manual)
+        if not read.ok:
+            raise NotAnEcg(read.reason or "no_ecg", read.detail)
+        # 2) Mediciones (FC, PR, QRS, QT/QTc, ejes) y compuerta: un ECG tiene latidos.
+        measurements = em.measure(read.leads, read.rhythm)
+        hr = measurements.get("hr_bpm")
+        if hr is None or not (MIN_HR <= hr <= MAX_HR):
+            raise NotAnEcg("no_beats", "No se distinguen latidos en el trazo (frecuencia no medible).")
+        measurements["source"] = "foto"
 
-        calibration_ok = not bool(scale.get("fallback", True))
-        # Compuerta de validez: ¿la señal extraída es un ECG plausible?
-        quality = sq.assess_quality(signals, calibration_ok=calibration_ok)
-        # Como se ubico la cuadricula: "rosa" (imagen limpia), "marco" (foto
-        # enderezada por su marco) o "estimada" (no se encontro: revisar las derivaciones).
-        quality["grid"] = result.get("grid_method", "estimada")
+        if self.signal_source == "ecg_photo":
+            signals = ep.to_model_signals(read)
+            cells = {name: read.to_original(lt.box_work) for name, lt in read.leads.items()}
+        else:
+            # Modelo entrenado con el pipeline de capas anterior: se le dan senales
+            # de ese pipeline (la foto ya paso la compuerta del lector).
+            with tempfile.TemporaryDirectory() as tmp:
+                legacy = process_one(Path(image_path), output_dir=Path(tmp), save_csv=False,
+                                     save_viz=False, verbose=False, layout=manual)
+            signals = legacy["signals"]
+            cells = legacy.get("cells_photo") or legacy.get("cells", {}) or {}
+        images = _encode_arrays(ep.render_visuals(read, rgb)) if visuals else {}
+
+        # Compuerta de amplitud de siempre (derivaciones con senal fisiologica).
+        quality = sq.assess_quality(signals, calibration_ok=True)
+        if not quality["is_ecg"]:
+            raise NotAnEcg(quality["reasons"][0] if quality["reasons"] else "signal_not_plausible",
+                           "La senal leida no tiene amplitud de un ECG.")
+        quality["grid"] = "manual" if manual is not None else "papel"
+        quality["format"] = f"{read.layout}+{read.rhythm_rows}"
+        quality["notes"] = read.notes
 
         feats = self._features_row(signals)
         X = pd.DataFrame([{c: feats.get(c, np.nan)
@@ -206,14 +277,18 @@ class EcgPredictor:
             "signals": signals_out,
             "calibration": {
                 "mm_per_s": 25,
-                "mm_per_mV": 10,
-                "sec_per_px": scale.get("sec_per_px"),
-                "mv_per_px": scale.get("mv_per_px"),
-                "ok": calibration_ok,
+                "mm_per_mV": read.gain,
+                # escala en la imagen de trabajo (lado mayor 2000 px)
+                "sec_per_px": round(1.0 / (read.px_per_mm[0] * 25), 6),
+                "mv_per_px": round(1.0 / (read.px_per_mm[1] * read.gain), 6),
+                "ok": True,
+                "source": "cuadricula",
             },
             "quality": quality,
-            # Donde quedaron el marco y las divisiones: la web lo dibuja para corregirlo.
-            "layout": result.get("layout"),
+            "measurements": measurements,
+            # Donde quedaron el marco y las divisiones (solo 3x4 + ritmo): la web lo
+            # dibuja para que el medico lo corrija.
+            "layout": ep.layout_for_web(read),
             **({"visuals": images} if visuals else {}),
             "processing_ms": round((time.time() - t0) * 1000, 1),
         }

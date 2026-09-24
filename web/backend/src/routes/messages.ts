@@ -61,6 +61,27 @@ async function postMessage(patient: Patient, senderId: string, senderRole: Messa
 }
 
 // ---------------------------------------------------------------------------
+// Bandeja del médico (web): una conversación por paciente, la más reciente
+// arriba, con el último mensaje y cuántos del paciente no ha leído.
+// ---------------------------------------------------------------------------
+messagesRouter.get("/messages/threads", requireAuth, requireDoctor, async (req, res) => {
+  const patients = await store.patientsOf(req.user!.id);
+  const threads = await Promise.all(patients.map(async (p) => {
+    const msgs = await store.messagesOf(p.id);
+    const last = msgs[msgs.length - 1] ?? null;
+    return {
+      patient_id: p.id, full_name: p.full_name, record_number: p.record_number,
+      has_app: !!p.user_id, last_result: p.last_result ?? null,
+      unread: msgs.filter((m) => m.sender_role === "patient" && !m.read_at).length,
+      last: last ? { body: last.body, created_at: last.created_at, sender_role: last.sender_role } : null,
+    };
+  }));
+  threads.sort((a, b) => (b.last?.created_at ?? "").localeCompare(a.last?.created_at ?? "")
+    || a.full_name.localeCompare(b.full_name, "es"));
+  res.json(threads);
+});
+
+// ---------------------------------------------------------------------------
 // Lado del médico (web): /api/patients/:id/messages
 // ---------------------------------------------------------------------------
 messagesRouter.get("/patients/:id/messages", requireAuth, requireDoctor, async (req, res) => {
@@ -110,7 +131,7 @@ messagesRouter.post("/me/messages", requireAuth, async (req, res) => {
 
   // Avisa a todo el equipo: si el principal está de vacaciones, alguien lo lee.
   await notify(await doctorIdsOf(p.id), "message", "Mensaje de un paciente",
-    `${p.full_name} te escribió.`, `/pacientes/${p.id}?tab=mensajes`);
+    `${p.full_name} te escribió.`, `/mensajes?paciente=${p.id}`);
   await store.log(req.user!.email, "message_sent", `patient:${p.id}`);
   res.status(201).json(out.body);
 });

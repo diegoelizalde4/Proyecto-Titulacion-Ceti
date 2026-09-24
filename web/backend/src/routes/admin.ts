@@ -10,6 +10,7 @@ import { hashPassword } from "../auth/password.js";
 import { requireAdmin, requireAuth } from "../middleware/auth.js";
 import { patientCard } from "../services/patients.js";
 import { transferPatient } from "../services/transfer.js";
+import { serializeStudy } from "../services/studies.js";
 
 export const adminRouter = Router();
 adminRouter.use("/admin", requireAuth, requireAdmin);
@@ -166,6 +167,25 @@ adminRouter.delete("/admin/patients/:id/doctors/:doctorId", async (req, res) => 
     return res.status(422).json({ message: "No se puede quitar al médico principal. Asigna otro principal primero." });
   await store.log(req.user!.email, "admin_patient_unshared", `patient:${p.id}->user:${req.params.doctorId}`);
   res.json(await store.doctorsOfPatient(p.id));
+});
+
+// ---- estudios sin validar -------------------------------------------------
+// Para revisar fotos reportadas y quitar las que no debieron subirse (el borrado
+// es DELETE /studies/:id). Sin las señales: la lista sólo muestra la foto.
+adminRouter.get("/admin/studies", async (_req, res) => {
+  const studies = await store.pendingStudies(100);
+  const patients = new Map<string, Awaited<ReturnType<typeof store.findPatient>>>();
+  for (const s of studies)
+    if (!patients.has(s.patient_id)) patients.set(s.patient_id, await store.findPatient(s.patient_id));
+  res.json(studies.map((s) => {
+    const { prediction, ...rest } = serializeStudy(s);
+    const p = patients.get(s.patient_id);
+    return {
+      ...rest,
+      predicted_class: prediction?.predicted_class ?? null,
+      patient_name: p?.full_name ?? "—", record_number: p?.record_number ?? "",
+    };
+  }));
 });
 
 adminRouter.get("/admin/audit", async (req, res) => {

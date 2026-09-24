@@ -6,16 +6,31 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { store } from "../store/index.js";
 import { requireAuth, requireDoctor } from "../middleware/auth.js";
-import { predictEcg } from "../services/iaClient.js";
+import { predictEcg, type IaError } from "../services/iaClient.js";
 import { storage } from "../services/storage.js";
 import { serializeStudy } from "../services/studies.js";
 import { verifyImageToken } from "../auth/jwt.js";
-import { ECG_LEADS, type Study, type Validation, type EcgClass, type Patient, type Prediction } from "../types.js";
+import { ECG_LEADS, type Study, type Validation, type EcgClass, type Patient, type Prediction,
+  type IaRejection } from "../types.js";
 
 export const studiesRouter = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
 
 const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
+/**
+ * Por qué la IA no leyó la foto, en palabras para el médico y el paciente. Si la
+ * IA no estaba disponible (5xx), no se muestra el detalle técnico (URL, plazo).
+ */
+function iaRejection(result: IaError): IaRejection {
+  return {
+    code: result.error,
+    reason: result.reason ?? null,
+    message: result.status >= 500
+      ? "La IA no estaba disponible cuando se subió la foto. Se puede volver a analizar más tarde."
+      : result.message,
+  };
+}
 
 /** Las imágenes del procesamiento se guardan junto a la foto y se sirven firmadas. */
 async function saveVisuals(encoded: Record<string, string> | undefined): Promise<Record<string, string>> {
@@ -71,8 +86,10 @@ studiesRouter.post("/studies", requireAuth, upload.single("image"), async (req, 
     await store.updatePatientLastResult(patient.id, result.prediction.predicted_class, study.created_at);
   } else {
     study.status = "no_procesado";
+    study.ia_error = iaRejection(result);
     await store.setStudyPrediction(study.id, null, "no_procesado");
-    await store.log(req.user!.email, `ia_error:${result.error}`, `study:${study.id}`);
+    await store.setStudyIaError(study.id, study.ia_error);
+    await store.log(req.user!.email, `ia_error:${result.reason ?? result.error}`, `study:${study.id}`);
   }
   await store.log(req.user!.email, "study_created", `study:${study.id}`);
   if (req.user!.role === "patient") {
@@ -131,6 +148,42 @@ studiesRouter.get("/studies/:id/visuals/:name", async (req, res) => {
   res.setHeader("Content-Type", image.contentType);
   res.setHeader("Cache-Control", "private, max-age=300");
   res.send(image.buffer);
+});
+
+// ---------------------------------------------------------------------------
+// DELETE /studies/:id — quita un estudio que no debió subirse: una foto que no es
+// un ECG, una imagen indebida tomada con la cámara, la foto equivocada o un
+// duplicado. Lo hace el médico con acceso al paciente o el administrador.
+// Un estudio validado ya forma parte del expediente clínico y no se borra.
+// Se borran también la foto y las imágenes del procesamiento; en la bitácora
+// queda quién lo quitó, de qué paciente y por qué.
+// ---------------------------------------------------------------------------
+export const DELETE_REASONS = ["foto_indebida", "no_es_ecg", "foto_equivocada", "duplicado"] as const;
+
+studiesRouter.delete("/studies/:id", requireAuth, async (req, res) => {
+  const role = req.user!.role;
+  if (role !== "doctor" && role !== "admin")
+    return res.status(403).json({ message: "Sólo el médico o el administrador pueden eliminar un estudio." });
+  const s = await store.findStudy(req.params.id);
+  if (!s) return res.status(404).json({ message: "Estudio no encontrado." });
+  const patient = await store.findPatient(s.patient_id);
+  if (role === "doctor" && !(patient && await store.canAccessPatient(patient.id, req.user!.id)))
+    return res.status(403).json({ message: "Sin acceso a este estudio." });
+  if (s.status === "validado")
+    return res.status(409).json({ message: "El estudio ya está validado y forma parte del expediente; no se puede eliminar." });
+  const parsed = z.object({ reason: z.enum(DELETE_REASONS) }).safeParse(req.body ?? {});
+  if (!parsed.success)
+    return res.status(422).json({ message: "Indica por qué se elimina el estudio.", errors: parsed.error.flatten().fieldErrors });
+
+  await store.deleteStudy(s.id);
+  const keys = [s.image_key, ...Object.values(s.prediction?.visuals ?? {})].filter((k): k is string => !!k);
+  for (const key of keys) await storage.remove(key).catch(() => undefined);
+  await store.log(req.user!.email, `study_deleted:${parsed.data.reason}`, `study:${s.id} patient:${s.patient_id}`);
+  if (patient)
+    await notifyPatient(patient, "study_deleted", "Se quitó un electrocardiograma",
+      `${role === "admin" ? "El administrador de la plataforma" : "Tu médico"} quitó de tu expediente la foto del ` +
+      `electrocardiograma del ${dayLabel(s.created_at)}.`, null);
+  res.status(204).end();
 });
 
 const validateSchema = z.object({
@@ -228,8 +281,9 @@ studiesRouter.post("/studies/:id/reanalyze", requireAuth, requireDoctor, async (
   const previous: Prediction | null | undefined = s.prediction;
   result.prediction.visuals = await saveVisuals(result.visuals);
   await store.setStudyPrediction(s.id, result.prediction, "prediagnosticado");
+  await store.setStudyIaError(s.id, null);
   await store.updatePatientLastResult(patient.id, result.prediction.predicted_class, s.created_at);
   for (const key of Object.values(previous?.visuals ?? {})) await storage.remove(key).catch(() => undefined);
   await store.log(req.user!.email, "study_reanalyzed_manual_layout", `study:${s.id}`);
-  res.json(serializeStudy({ ...s, status: "prediagnosticado", prediction: result.prediction }));
+  res.json(serializeStudy({ ...s, status: "prediagnosticado", prediction: result.prediction, ia_error: null }));
 });

@@ -57,7 +57,9 @@ def test_predict_200_contrato(client):
         assert {"lead", "label", "z"} <= set(a)
     assert {"mm_per_s", "mm_per_mV", "ok"} <= set(body["calibration"])
     # El backend guarda estas imagenes junto al estudio (galeria y "como se obtuvo la senal").
-    assert set(body["visuals"]) == {"overlay", "calibration", "waveforms"}
+    assert set(body["visuals"]) == {"overlay", "calibration", "waveforms", "grid"}
+    # Mediciones del trazo (FC, PR, QRS, QT/QTc, ejes) medidas sobre la foto.
+    assert {"hr_bpm", "qrs_ms", "qt_ms", "qtc_ms", "qrs_axis"} <= set(body["measurements"])
 
 
 def test_predict_sin_imagenes_si_se_piden_desactivadas(client):

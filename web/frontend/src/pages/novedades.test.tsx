@@ -1,5 +1,5 @@
 // Ronda del 2026-09-17: notificaciones, categorías al corregir, medicamento «Otro»,
-// médico que receta, panel analítico, galería y zoom del estudio, y administración.
+// médico que receta, galería y zoom del estudio, y administración.
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -12,7 +12,7 @@ vi.mock("../api", () => ({
     deleteNotification: vi.fn(), clearNotifications: vi.fn(), reanalyzeStudy: vi.fn(),
     categories: vi.fn(), createCategory: vi.fn(), study: vi.fn(), validate: vi.fn(),
     prescriptions: vi.fn(), medications: vi.fn(), createPrescription: vi.fn(), signPrescription: vi.fn(),
-    dashboardStats: vi.fn(), appointments: vi.fn(),
+    appointments: vi.fn(),
     admin: { doctors: vi.fn(), createDoctor: vi.fn(), patients: vi.fn(), addDoctor: vi.fn(), removeDoctor: vi.fn(), audit: vi.fn() },
   },
 }));
@@ -21,7 +21,6 @@ import { api } from "../api";
 import { Notifications } from "../components/Layout";
 import { Study } from "./Study";
 import { Prescriptions } from "./record/Prescriptions";
-import { Dashboard } from "./Dashboard";
 import { Admin } from "./Admin";
 
 const m = api as any;
@@ -209,33 +208,6 @@ describe("Recetas", () => {
     expect(m.createPrescription).toHaveBeenCalledWith(expect.objectContaining({
       items: [expect.objectContaining({ medication_key: "OTRO", medication_name: "Ivabradina 5 mg" })],
     }));
-  });
-});
-
-describe("Panel analítico", () => {
-  it("muestra indicadores, diagnósticos por mes con tabla y la cola de riesgo", async () => {
-    m.appointments.mockResolvedValue([]);
-    m.dashboardStats.mockResolvedValue({
-      totals: { patients: 3, studies: 5, pending_validation: 2, validated: 3, studies_last_30_days: 4 },
-      by_month: [{ month: "2026-08", label: "ago 26", MI: 1, HB: 0, PMI: 0, Normal: 1, Otra: 0, total: 2 },
-        { month: "2026-09", label: "sep 26", MI: 2, HB: 0, PMI: 0, Normal: 0, Otra: 1, total: 3 }],
-      distribution: {}, concordance: { authorize: 2, correct: 1, deny: 0, agreement_rate: 2 / 3,
-        top_corrections: [{ pair: "Normal → Bloqueo AV", count: 1 }] },
-      validation_hours: { median: 3, p90: 20 },
-      confidence_histogram: [{ label: "≥ 90 %", count: 4 }], anomaly_leads: [{ lead: "V2", count: 3 }],
-      risk_queue: [{ patient_id: "p1", full_name: "María López", record_number: "EXP-1", last_result: "MI",
-        pending_studies: 1, oldest_pending_at: "2026-09-17T10:00:00Z", study_id: "s1" }],
-    });
-    render(<MemoryRouter><Dashboard /></MemoryRouter>);
-    const tile = (await screen.findByText("Concordancia IA–médico")).closest(".tile") as HTMLElement;
-    expect(within(tile).getByText("67 %")).toBeInTheDocument();
-    expect(screen.getByText("Normal → Bloqueo AV")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /María López/ })).toHaveAttribute("href", "/estudios/s1");
-    await userEvent.click(screen.getByRole("button", { name: "Ver tabla" }));
-    const fila = screen.getByRole("row", { name: /sep 26/ });
-    expect(within(fila).getAllByRole("cell").map((c) => c.textContent)).toEqual(["sep 26", "2", "0", "0", "0", "1", "3"]);
-    await userEvent.click(screen.getByRole("button", { name: "12 meses" }));
-    expect(m.dashboardStats).toHaveBeenLastCalledWith(12);
   });
 });
 

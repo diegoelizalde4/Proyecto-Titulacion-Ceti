@@ -10,6 +10,7 @@ const NAV = [
   { to: "/", label: "Panel", icon: "home" },
   { to: "/pacientes", label: "Pacientes", icon: "users" },
   { to: "/pacientes/nuevo", label: "Nuevo paciente", icon: "userPlus" },
+  { to: "/mensajes", label: "Mensajes", icon: "chat" },
   { to: "/calendario", label: "Calendario", icon: "calendar" },
   { to: "/perfil", label: "Mi perfil", icon: "user" },
 ];
@@ -42,6 +43,17 @@ export function Layout({ children }: { children: ReactNode }) {
   }, [isAdmin]);
 
   const name = profile?.full_name ?? user?.full_name ?? "";
+
+  // Mensajes de pacientes sin leer (se muestra junto a «Mensajes» en el menú).
+  const [unreadMsgs, setUnreadMsgs] = useState(0);
+  useEffect(() => {
+    if (isAdmin) return;
+    const load = () => api.messageThreads()
+      .then((t) => setUnreadMsgs(t.reduce((n: number, x: any) => n + (x.unread ?? 0), 0))).catch(() => {});
+    load();
+    const id = window.setInterval(load, 60_000);
+    return () => window.clearInterval(id);
+  }, [isAdmin, loc.pathname]);
   const items = isAdmin ? ADMIN_NAV : NAV;
 
   return (
@@ -59,7 +71,9 @@ export function Layout({ children }: { children: ReactNode }) {
                 display: "flex", alignItems: "center", gap: 10,
                 color: active ? "#fff" : "#9AA8BC", padding: "10px 12px", borderRadius: 8,
                 background: active ? "rgba(47,107,237,0.25)" : "transparent", fontWeight: 600, fontSize: 14,
-              }}><Icon name={n.icon} />{n.label}</Link>
+              }}><Icon name={n.icon} />{n.label}
+                {n.to === "/mensajes" && unreadMsgs > 0 && <span className="nav-badge" aria-label={`${unreadMsgs} sin leer`}>{unreadMsgs}</span>}
+              </Link>
             );
           })}
         </nav>

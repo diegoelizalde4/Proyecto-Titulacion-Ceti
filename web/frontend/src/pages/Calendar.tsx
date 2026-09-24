@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { PatientPicker } from "../components/PatientPicker";
 import { useFeedback } from "../components/Feedback";
@@ -19,7 +20,9 @@ export function Calendar() {
   const [appointments, setAppointments] = useState<any[]>([]);
   const [patients, setPatients] = useState<any[]>([]);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ patient_id: "", date: today, time: "09:00", reason: "" });
+  // Desde la lista de pacientes («Cita») el paciente ya viene elegido.
+  const [params] = useSearchParams();
+  const [form, setForm] = useState({ patient_id: params.get("paciente") ?? "", date: today, time: "09:00", reason: "" });
   const [formNotice, setFormNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const { confirm, toast } = useFeedback();

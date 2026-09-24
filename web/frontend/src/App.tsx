@@ -8,6 +8,7 @@ import { NewPatient } from "./pages/NewPatient";
 import { Record } from "./pages/Record";
 import { Study } from "./pages/Study";
 import { Calendar } from "./pages/Calendar";
+import { Inbox } from "./pages/Inbox";
 import { Profile } from "./pages/Profile";
 import { Admin } from "./pages/Admin";
 import { AnnouncementPage } from "./pages/AnnouncementPage";
@@ -32,6 +33,7 @@ export function App() {
       <Route path="/pacientes/nuevo" element={<Protected><NewPatient /></Protected>} />
       <Route path="/pacientes/:id" element={<Protected><Record /></Protected>} />
       <Route path="/estudios/:id" element={<Protected><Study /></Protected>} />
+      <Route path="/mensajes" element={<Protected><Inbox /></Protected>} />
       <Route path="/calendario" element={<Protected><Calendar /></Protected>} />
       <Route path="/perfil" element={<Protected><Profile /></Protected>} />
       <Route path="/anuncios/:id" element={<Protected><AnnouncementPage /></Protected>} />

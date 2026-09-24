@@ -6,7 +6,7 @@ import type {
   Medication, Prescription, AuditEntry, EcgClass, StudyStatus,
   DoctorProfile, DoctorProfileUpdate, ClinicalNote, PatientFile,
   DoctorSchedule, Appointment, TrustedDevice,
-  DiagnosisCategory, PatientDoctor, DoctorSummary, AppNotification, Message, Announcement,
+  DiagnosisCategory, PatientDoctor, DoctorSummary, AppNotification, Message, Announcement, IaRejection,
 } from "../types.js";
 
 export interface Store {
@@ -80,6 +80,17 @@ export interface Store {
   studiesOf(patientId: string): Promise<Study[]>;
   setStudyPrediction(studyId: string, prediction: Prediction | null, status: StudyStatus): Promise<void>;
   setStudyValidation(studyId: string, validation: Validation): Promise<void>;
+  /** Motivo por el que la IA no leyó la foto (null lo borra, p. ej. al reanalizar bien). */
+  setStudyIaError(studyId: string, error: IaRejection | null): Promise<void>;
+  /**
+   * Borra el estudio con su predicción y validación. Recetas y mensajes que lo
+   * citaban se conservan sin la referencia, se quitan los avisos que llevaban a
+   * él y, si era el último resultado del paciente, se recalcula con los que quedan.
+   * No toca el almacén de objetos: la foto la borra quien llama.
+   */
+  deleteStudy(id: string): Promise<void>;
+  /** Estudios sin validar de todos los pacientes, del más reciente al más antiguo. */
+  pendingStudies(limit?: number): Promise<Study[]>;
 
   // ---- catálogo ----
   medications(): Promise<Medication[]>;

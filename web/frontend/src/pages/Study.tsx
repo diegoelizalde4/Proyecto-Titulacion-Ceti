@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import { ClassBadge } from "../components/ClassBadge";
 import { SignalChart } from "../components/SignalChart";
@@ -8,6 +8,8 @@ import { AnomalyZoom } from "../components/AnomalyZoom";
 import { Icon } from "../components/Icon";
 import { useFeedback } from "../components/Feedback";
 import { LeadsDialog, leadPolygon } from "./study/LeadsDialog";
+import { DeleteStudyDialog } from "./study/DeleteStudyDialog";
+import { Measurements } from "./study/Measurements";
 
 const MODEL_CLASSES = ["MI", "HB", "PMI", "Normal"];
 const LEAD_COLORS = ["#E5484D", "#F59E0B", "#2F6BED", "#7C3AED", "#0EA5E9"];
@@ -28,7 +30,9 @@ export function Study() {
   // Ventana de derivaciones: marcar el sitio del hallazgo (al corregir con una
   // categoría agregada) o acomodar la cuadrícula a mano (opcional).
   const [leadsDialog, setLeadsDialog] = useState<{ mode: "marcar" | "ajustar"; cls?: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const { toast } = useFeedback();
+  const navigate = useNavigate();
 
   function load() { api.study(id!).then(setStudy).catch(() => setError("No se pudo cargar el estudio.")); }
   useEffect(load, [id]);
@@ -149,7 +153,9 @@ export function Study() {
               con la hoja completa y sin reflejos.
             </div>
           )}
-          {pred && !validated && !imageMissing && (
+          {/* A mano solo se acomoda un 3x4 + ritmo: si la IA leyó otro formato (6x2),
+              no hay distribución que corregir. Sin predicción, se puede intentar. */}
+          {!validated && !imageMissing && (!pred || pred.layout) && (
             <button type="button" className="link-btn" style={{ marginTop: 10, display: "inline-flex", gap: 6, alignItems: "center" }}
               onClick={() => setLeadsDialog({ mode: "ajustar" })}>
               <Icon name="pencil" size={14} />Ajustar derivaciones a mano y volver a analizar (opcional)
@@ -181,8 +187,20 @@ export function Study() {
                 })}
                 <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Modelo v{pred.model_version}</div>
               </>
+            ) : study.ia_error ? (
+              <div>
+                <div className="alert alert-error" style={{ fontSize: 13 }}>
+                  La IA no leyó esta foto: {study.ia_error.message}
+                </div>
+                <p className="muted small" style={{ margin: "8px 0 0" }}>
+                  No hay prediagnóstico. Pide al paciente otra foto: de frente, con la hoja completa, sin reflejos y
+                  con buena luz. Si la foto no es un electrocardiograma, puedes eliminar el estudio.
+                </p>
+              </div>
             ) : <p className="muted">Sin predicción (estudio no procesado).</p>}
           </div>
+
+          <Measurements m={pred?.measurements} />
 
           <div className="card">
             <div className="label">Decisión clínica (HITL)</div>
@@ -207,6 +225,16 @@ export function Study() {
                 }} />
               </>
             )}
+            {!validated && (
+              <div style={{ borderTop: "1px solid #EEF2F8", marginTop: 14, paddingTop: 10 }}>
+                <button type="button" className="link-btn" style={{ color: "var(--red)", display: "inline-flex", gap: 6, alignItems: "center" }}
+                  disabled={busy} onClick={() => setDeleting(true)}>
+                  <Icon name="trash" size={14} />Eliminar estudio
+                </button>
+                <p className="muted small" style={{ margin: "4px 0 0" }}>
+                  Si la foto no es un ECG, no debió subirse o está duplicada.</p>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -225,6 +253,14 @@ export function Study() {
             toast("La IA volvió a analizar el ECG con tu distribución.");
           }}
           onConfirmLeads={(leads) => validate("correct", leadsDialog.cls, leads)} />
+      )}
+
+      {deleting && (
+        <DeleteStudyDialog studyId={study.id} onClose={() => setDeleting(false)}
+          onDeleted={() => {
+            toast("Estudio eliminado.");
+            navigate(`/pacientes/${study.patient_id}`, { replace: true });
+          }} />
       )}
 
       {zoomed !== null && imgSize && anomalies[zoomed]?.bbox && (
@@ -315,7 +351,7 @@ function SignalPipeline({ study }: { study: any }) {
     { img: own ? v.overlay : REFERENCE_STEPS[1], title: "2. Hoja y derivaciones",
       text: "Se detectan el cuadriculado, las filas de trazo y las divisiones entre columnas. Cada recuadro de color es una derivación recortada por separado." },
     { img: own ? v.calibration : REFERENCE_STEPS[2], title: "3. Calibración física",
-      text: "El pulso patrón mide 1 mV × 200 ms. Con él se calcula cuántos píxeles equivalen a un milivoltio y a un milisegundo." },
+      text: "La escala sale del papel milimétrico: a 25 mm/s y 10 mm/mV, 1 mm son 40 ms y 0.1 mV. El pulso patrón (1 mV) la confirma cuando aparece." },
     { img: own ? v.waveforms : undefined, title: "4. Señal digital",
       text: "Cada derivación queda como 500 muestras de voltaje contra tiempo. Sobre esa señal se miden los rasgos clínicos (frecuencia, QRS, desnivel ST…) que usa el modelo." },
   ];

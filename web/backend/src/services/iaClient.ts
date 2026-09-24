@@ -9,6 +9,8 @@ export interface IaError {
   status: number;
   error: string;
   message: string;
+  /** Motivo concreto del rechazo (no_grid, no_traces, layout_unknown, no_beats...). */
+  reason?: string;
 }
 export type IaResult =
   | { ok: true; prediction: Prediction; visuals?: Record<string, string> }
@@ -45,7 +47,8 @@ export async function predictEcg(
   if (!res.ok) {
     return { ok: false, status: res.status,
       error: (body as any).error ?? "ia_error",
-      message: (body as any).message ?? "El servicio de IA rechazó la imagen." };
+      message: (body as any).message ?? "El servicio de IA rechazó la imagen.",
+      ...((body as any).reason ? { reason: String((body as any).reason) } : {}) };
   }
   // Adaptar al schema Prediction del backend (sin campos de calibración internos).
   const b = body as any;
@@ -59,6 +62,7 @@ export async function predictEcg(
       signals: b.signals ?? {},
       quality: b.quality,
       layout: b.layout ?? null,
+      measurements: b.measurements ?? null,
     },
     visuals: b.visuals ?? {},
   };

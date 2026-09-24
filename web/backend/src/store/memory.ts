@@ -8,7 +8,7 @@ import { defaultSchedule } from "../services/schedule.js";
 import type { Store } from "./store.js";
 import type {
   UserAuth, Patient, PatientUpdate, Study, Prediction, Validation,
-  Medication, Prescription, AuditEntry, EcgClass, StudyStatus, LeadSignal,
+  Medication, Prescription, AuditEntry, EcgClass, StudyStatus, LeadSignal, IaRejection,
   DoctorProfile, DoctorProfileUpdate, ClinicalNote, PatientFile,
   DoctorSchedule, Appointment, TrustedDevice,
   DiagnosisCategory, PatientDoctor, DoctorSummary, AppNotification, Message, Announcement,
@@ -303,6 +303,31 @@ export class MemoryStore implements Store {
   async setStudyValidation(studyId: string, validation: Validation) {
     const s = this.studies.find((x) => x.id === studyId);
     if (s) { s.validation = validation; s.status = "validado"; }
+  }
+  async setStudyIaError(studyId: string, error: IaRejection | null) {
+    const s = this.studies.find((x) => x.id === studyId);
+    if (s) s.ia_error = error;
+  }
+  async deleteStudy(id: string) {
+    const s = this.studies.find((x) => x.id === id);
+    if (!s) return;
+    this.studies = this.studies.filter((x) => x.id !== id);
+    for (const rx of this.prescriptions) if (rx.study_id === id) rx.study_id = null;
+    for (const m of this.messages) if (m.study_id === id) m.study_id = null;
+    const links = [`/estudios/${id}`, `app:study:${id}`];
+    this.notifications = this.notifications.filter((n) => !links.includes(n.link ?? ""));
+    const p = this.patients.find((x) => x.id === s.patient_id);
+    if (p && p.last_study_at === s.created_at) {
+      const latest = (await this.studiesOf(p.id)).find((x) => x.validation || x.prediction);
+      p.last_result = latest ? latest.validation?.final_class ?? latest.prediction!.predicted_class : undefined;
+      p.last_study_at = latest?.created_at ?? null;
+    }
+  }
+  async pendingStudies(limit = 100) {
+    return this.studies
+      .filter((s) => s.status !== "validado")
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, limit);
   }
 
   // ---- catálogo ----

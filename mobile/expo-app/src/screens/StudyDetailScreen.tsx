@@ -3,6 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from "rea
 import { colors } from "../theme";
 import { api } from "../api";
 import { ClassBadge } from "../components/ClassBadge";
+import { CONSEJO_FOTO } from "./HomeScreen";
 
 const CLASSES = ["MI", "HB", "PMI", "Normal"];
 
@@ -68,6 +69,16 @@ export function StudyDetailScreen({ id, navigate }: { id: string; navigate: (s: 
           )}
           <Text style={{ color: colors.muted, fontSize: 12, marginTop: 10 }}>
             Este resultado es orientativo y debe ser confirmado por tu médico.</Text>
+        </View>
+      ) : study.ia_error ? (
+        <View testID="foto-no-leida" style={{ backgroundColor: colors.amberSoft, borderRadius: 12, padding: 14 }}>
+          <Text style={{ color: colors.navy, fontWeight: "700", marginBottom: 4 }}>No pudimos leer esta foto</Text>
+          <Text style={{ color: colors.navy, marginBottom: 8 }}>{study.ia_error.message}</Text>
+          <Text style={{ color: colors.text2, fontSize: 13 }}>{CONSEJO_FOTO}</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => navigate("home")}
+            style={{ backgroundColor: colors.blue, borderRadius: 10, padding: 12, marginTop: 12 }}>
+            <Text style={{ color: "#fff", fontWeight: "700", textAlign: "center" }}>Tomar otra foto</Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <Text style={{ color: colors.text2 }}>Tu estudio está en proceso ({study.status}).</Text>

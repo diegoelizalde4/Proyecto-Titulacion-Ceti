@@ -92,7 +92,7 @@ export const api = {
   verifyMfa: (mfa_token: string, code: string) =>
     req<any>("POST", "/auth/mfa/verify", { mfa_token, code }),
   me: () => req<any>("GET", "/me"),
-  patients: (search = "") => req<any>("GET", `/patients?search=${encodeURIComponent(search)}`),
+  patients: (search = "") => req<any>("GET", `/patients?per_page=200&search=${encodeURIComponent(search)}`),
   patient: (id: string) => req<any>("GET", `/patients/${id}`),
   createPatient: (body: any) => req<any>("POST", "/patients", body),
   issueActivationCode: (patientId: string) => req<any>("POST", `/patients/${patientId}/activation-code`),
@@ -107,6 +107,8 @@ export const api = {
   /** Vuelve a analizar la foto con la distribución de derivaciones que acomodó el médico. */
   reanalyzeStudy: (studyId: string, layout: { quad: [number, number][]; rows: number[]; cols: number[] }) =>
     req<any>("POST", `/studies/${studyId}/reanalyze`, { layout }),
+  /** Quita un estudio sin validar que no debió subirse (médico con acceso o administrador). */
+  deleteStudy: (studyId: string, reason: string) => req<void>("DELETE", `/studies/${studyId}`, { reason }),
   medications: (search = "") => req<any>("GET", `/medications?search=${encodeURIComponent(search)}`),
   createPrescription: (body: any) => req<any>("POST", "/prescriptions", body),
   signPrescription: (id: string, signature_password: string) =>
@@ -144,6 +146,10 @@ export const api = {
   dashboardStats: (months = 6) => req<any>("GET", `/dashboard/stats?months=${months}`),
 
   // Mensajes con el paciente (un hilo por expediente)
+  /** Panel del médico: cola priorizada por riesgo y lo del día. */
+  dashboardOverview: () => req<any>("GET", "/dashboard/overview"),
+  /** Bandeja de mensajes: una conversación por paciente, la más reciente arriba. */
+  messageThreads: () => req<any[]>("GET", "/messages/threads"),
   messages: (patientId: string) => req<{ unread: number; data: any[] }>("GET", `/patients/${patientId}/messages`),
   sendMessage: (patientId: string, body: { body: string; study_id?: string; prescription_id?: string }) =>
     req<any>("POST", `/patients/${patientId}/messages`, body),
@@ -173,6 +179,8 @@ export const api = {
     removeDoctor: (patientId: string, doctorId: string) =>
       req<any[]>("DELETE", `/admin/patients/${patientId}/doctors/${doctorId}`),
     audit: (limit = 50) => req<any[]>("GET", `/admin/audit?limit=${limit}`),
+    /** Estudios sin validar de todos los pacientes, para quitar los que no debieron subirse. */
+    studies: () => req<any[]>("GET", "/admin/studies"),
     announcements: () => req<any[]>("GET", "/admin/announcements"),
     createAnnouncement: (body: any) => req<any>("POST", "/admin/announcements", body),
     uploadAnnouncementImage: (image: File) =>

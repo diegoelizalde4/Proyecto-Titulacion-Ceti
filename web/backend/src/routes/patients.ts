@@ -44,7 +44,7 @@ async function accountOf(p: Patient): Promise<{ account_status: AccountStatus; a
 patientsRouter.get("/patients", requireAuth, requireDoctor, async (req, res) => {
   const search = String(req.query.search ?? "").toLowerCase();
   const page = Number(req.query.page ?? 1);
-  const perPage = Number(req.query.per_page ?? 20);
+  const perPage = Math.min(200, Math.max(1, Number(req.query.per_page ?? 20)));
   let list = await store.patientsOf(req.user!.id);
   if (search) {
     list = list.filter((p) =>
@@ -53,10 +53,18 @@ patientsRouter.get("/patients", requireAuth, requireDoctor, async (req, res) => 
   }
   const total = list.length;
   const start = (page - 1) * perPage;
-  res.json({
-    data: list.slice(start, start + perPage).map(patientCard),
-    page, per_page: perPage, total,
-  });
+  // Para la lista de pacientes: qué tiene pendiente cada uno (estudios sin
+  // validar, mensajes sin leer) y si ya usa la app.
+  const data = await Promise.all(list.slice(start, start + perPage).map(async (p) => {
+    const [studies, msgs] = await Promise.all([store.studiesOf(p.id), store.messagesOf(p.id)]);
+    return {
+      ...patientCard(p),
+      has_app: !!p.user_id,
+      pending_studies: studies.filter((s) => s.status === "prediagnosticado" || s.status === "no_procesado").length,
+      unread_messages: msgs.filter((m) => m.sender_role === "patient" && !m.read_at).length,
+    };
+  }));
+  res.json({ data, page, per_page: perPage, total });
 });
 
 patientsRouter.get("/patients/:id", requireAuth, requireDoctor, async (req, res) => {

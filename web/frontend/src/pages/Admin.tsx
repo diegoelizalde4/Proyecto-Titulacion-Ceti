@@ -4,8 +4,9 @@ import { fmtDateTime } from "../format";
 import { useFeedback } from "../components/Feedback";
 import { PasswordField } from "../components/PasswordField";
 import { Announcements } from "./admin/Announcements";
+import { Studies } from "./admin/Studies";
 
-type Tab = "medicos" | "pacientes" | "anuncios" | "bitacora";
+type Tab = "medicos" | "pacientes" | "estudios" | "anuncios" | "bitacora";
 
 export function Admin() {
   const [tab, setTab] = useState<Tab>("medicos");
@@ -23,7 +24,7 @@ export function Admin() {
       </p>
       {error && <div className="alert alert-error" style={{ marginBottom: 12 }}>{error}</div>}
       <div className="tabs" role="tablist">
-        {([["medicos", "Médicos"], ["pacientes", "Pacientes y acceso"], ["anuncios", "Anuncios"],
+        {([["medicos", "Médicos"], ["pacientes", "Pacientes y acceso"], ["estudios", "Estudios"], ["anuncios", "Anuncios"],
           ["bitacora", "Bitácora"]] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`tab${tab === k ? " active" : ""}`}
             onClick={() => setTab(k)}>{l}</button>
@@ -31,6 +32,7 @@ export function Admin() {
       </div>
       {tab === "medicos" && <Doctors doctors={doctors} reload={loadDoctors} />}
       {tab === "pacientes" && <PatientsAccess doctors={doctors} reloadDoctors={loadDoctors} />}
+      {tab === "estudios" && <Studies />}
       {tab === "anuncios" && <Announcements />}
       {tab === "bitacora" && <Audit />}
     </div>
@@ -381,6 +383,10 @@ const ACTIONS: Record<string, string> = {
   admin_patient_principal: "Cambio de médico principal", admin_patient_unshared: "Acceso retirado",
   login: "Inicio de sesión", login_failed: "Contraseña incorrecta", mfa_failed: "Código incorrecto",
   login_disabled: "Intento con cuenta desactivada",
+  "study_deleted:foto_indebida": "Estudio eliminado: foto indebida",
+  "study_deleted:no_es_ecg": "Estudio eliminado: no es un ECG",
+  "study_deleted:foto_equivocada": "Estudio eliminado: foto equivocada",
+  "study_deleted:duplicado": "Estudio eliminado: duplicado",
 };
 
 function Audit() {

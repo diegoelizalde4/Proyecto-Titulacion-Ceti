@@ -70,6 +70,9 @@ export function LeadsDialog({ study, mode: initialMode, initialLeads = [], onClo
 
   const detected: LeadLayout | null = study.prediction?.layout ?? null;
   const original = () => (detected ?? (size ? defaultLayout(size.w, size.h) : null));
+  // La IA leyó la hoja pero no es 3x4 + ritmo (p. ej. 6x2): los recuadros de un 3x4
+  // no coincidirían con la foto, así que las derivaciones se marcan con los botones.
+  const otherFormat = !!study.prediction && !detected;
 
   useEffect(() => { if (size && !layout) setLayout(original()); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [size]);
 
@@ -169,7 +172,7 @@ export function LeadsDialog({ study, mode: initialMode, initialLeads = [], onClo
         <div className="leads-stage">
           <img src={study.image_url} alt="Electrocardiograma" draggable={false}
             onLoad={(e) => setSize({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
-          {size && layout && maps && (
+          {size && layout && maps && !otherFormat && (
             <svg ref={svgRef} viewBox={`0 0 ${size.w} ${size.h}`} preserveAspectRatio="none"
               className={`leads-overlay${drag ? " dragging" : ""}`}
               onPointerMove={(e) => { if (drag) moveTo(drag, toImage(e)); }}
@@ -251,9 +254,11 @@ export function LeadsDialog({ study, mode: initialMode, initialLeads = [], onClo
 
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
           {mode === "marcar" ? (
-            <button type="button" className="link-btn" onClick={() => setMode("ajustar")}>
-              ¿Los recuadros no coinciden con las derivaciones? Acomodarlos a mano
-            </button>
+            otherFormat ? <span className="muted small">Esta hoja no es 3x4: marca las derivaciones con los botones.</span> : (
+              <button type="button" className="link-btn" onClick={() => setMode("ajustar")}>
+                ¿Los recuadros no coinciden con las derivaciones? Acomodarlos a mano
+              </button>
+            )
           ) : (
             <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setLayout(original())}>
               Restablecer lo que detectó la IA

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { store } from "../store/index.js";
 import { requireAuth, requireDoctor } from "../middleware/auth.js";
 import { categoryKey } from "../services/categories.js";
+import { currentAge } from "../services/patients.js";
 import type { Study } from "../types.js";
 
 export const clinicalRouter = Router();
@@ -57,6 +58,100 @@ clinicalRouter.delete("/notifications", requireAuth, async (req, res) => {
 });
 
 // ---- estadísticas del panel ----------------------------------------------
+// ---- panel del médico: lo que tiene que atender ---------------------------
+//
+// Cola de estudios priorizada por riesgo y lo del día (citas, mensajes sin leer,
+// fotos que la IA no leyó, recetas en borrador). Sin estadísticas: el panel
+// responde «¿qué atiendo primero?».
+type Risk = "alta" | "media" | "baja";
+
+/** Nivel de riesgo de un estudio sin validar y por qué. */
+function studyRisk(s: Study): { risk: Risk; reasons: string[] } {
+  const reasons: string[] = [];
+  if (!s.prediction) {
+    return { risk: "media", reasons: [s.ia_error ? "La IA no leyó la foto: pedir otra" : "Sin prediagnóstico"] };
+  }
+  const p = s.prediction;
+  const conf = p.confidence?.[p.predicted_class] ?? 0;
+  const m = p.measurements;
+  let risk: Risk = "baja";
+  if (p.predicted_class === "MI") {
+    reasons.push(`IA: infarto (${Math.round(conf * 100)} %)`);
+    risk = conf >= 0.6 ? "alta" : "media";
+  } else if (p.predicted_class === "PMI" || p.predicted_class === "HB") {
+    reasons.push(`IA: ${p.predicted_class === "PMI" ? "historial de infarto" : "latido anormal"} (${Math.round(conf * 100)} %)`);
+    risk = "media";
+  }
+  if (m?.hr_bpm != null && (m.hr_bpm >= 130 || m.hr_bpm <= 40)) { reasons.push(`FC ${m.hr_bpm} lpm`); risk = "alta"; }
+  if (m?.qtc_ms != null && m.qtc_ms >= 500) { reasons.push(`QTc ${m.qtc_ms} ms`); risk = "alta"; }
+  if (m?.qrs_ms != null && m.qrs_ms >= 120) { reasons.push(`QRS ${m.qrs_ms} ms`); if (risk === "baja") risk = "media"; }
+  if ((p.anomalies?.length ?? 0) >= 3) { reasons.push(`${p.anomalies.length} hallazgos`); if (risk === "baja") risk = "media"; }
+  if (!reasons.length) reasons.push("IA: normal");
+  return { risk, reasons };
+}
+
+/** Inicio y fin del día de hoy en la zona del consultorio (México no cambia de horario desde 2022). */
+function todayBounds(): [string, string] {
+  const d = new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
+  return [new Date(`${d}T00:00:00-06:00`).toISOString(), new Date(`${d}T23:59:59-06:00`).toISOString()];
+}
+
+clinicalRouter.get("/dashboard/overview", requireAuth, requireDoctor, async (req, res) => {
+  const me = req.user!;
+  const patients = await store.patientsOf(me.id);
+  const rank: Record<Risk, number> = { alta: 0, media: 1, baja: 2 };
+  const queue: any[] = [];
+  const messages: any[] = [];
+  const drafts: any[] = [];
+  for (const p of patients) {
+    for (const s of await store.studiesOf(p.id)) {
+      if (s.status !== "prediagnosticado" && s.status !== "no_procesado") continue;
+      const { risk, reasons } = studyRisk(s);
+      queue.push({
+        study_id: s.id, patient_id: p.id, full_name: p.full_name, record_number: p.record_number,
+        age: currentAge(p), sex: p.sex, created_at: s.created_at, status: s.status, risk, reasons,
+        predicted_class: s.prediction?.predicted_class ?? null,
+        confidence: s.prediction ? s.prediction.confidence?.[s.prediction.predicted_class] ?? null : null,
+        measurements: s.prediction?.measurements
+          ? { hr_bpm: s.prediction.measurements.hr_bpm, qtc_ms: s.prediction.measurements.qtc_ms } : null,
+      });
+    }
+    const msgs = await store.messagesOf(p.id);
+    const unread = msgs.filter((m) => m.sender_role === "patient" && !m.read_at);
+    if (unread.length) {
+      const last = unread[unread.length - 1];
+      messages.push({ patient_id: p.id, full_name: p.full_name, unread: unread.length,
+        body: last.body, created_at: last.created_at });
+    }
+    for (const rx of await store.prescriptionsOf(p.id)) {
+      if (rx.status === "draft" && rx.doctor_id === me.id)
+        drafts.push({ id: rx.id, patient_id: p.id, full_name: p.full_name, created_at: rx.created_at });
+    }
+  }
+  queue.sort((a, b) => rank[a.risk as Risk] - rank[b.risk as Risk] || a.created_at.localeCompare(b.created_at));
+  messages.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const [from, to] = todayBounds();
+  const today = (await store.appointmentsOfDoctor(me.id, from, to))
+    .filter((a) => a.status === "confirmada")
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  res.json({
+    counts: {
+      patients: patients.length,
+      pending: queue.filter((q) => q.status === "prediagnosticado").length,
+      high_risk: queue.filter((q) => q.risk === "alta").length,
+      unreadable_photos: queue.filter((q) => q.status === "no_procesado").length,
+      unread_messages: messages.reduce((n, m) => n + m.unread, 0),
+      appointments_today: today.length,
+      drafts: drafts.length,
+    },
+    queue,
+    today: today.map((a) => ({ id: a.id, patient_id: a.patient_id, patient_name: a.patient_name,
+      starts_at: a.starts_at, ends_at: a.ends_at, reason: a.reason, created_by: a.created_by })),
+    messages,
+    drafts,
+  });
+});
+
 const MONTHS_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 /** Diagnóstico vigente: el del médico si validó; si no, el de la IA. */

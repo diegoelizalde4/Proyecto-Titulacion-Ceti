@@ -132,6 +132,32 @@ export interface Prediction {
   /** Imágenes del procesamiento de ESTE estudio: nombre -> clave en el almacén. */
   visuals?: Record<string, string>;
   layout?: LeadLayout | null;
+  /** FC, PR, QRS, QT/QTc y ejes medidos sobre la foto (null si no se pudieron medir). */
+  measurements?: Measurements | null;
+}
+
+export interface Measurements {
+  hr_bpm: number | null;
+  rr_ms: number | null;
+  pr_ms: number | null;
+  qrs_ms: number | null;
+  qt_ms: number | null;
+  /** QT corregido con Bazett (también se calculan Hodges y Fridericia). */
+  qtc_ms: number | null;
+  qtc_hodges_ms?: number | null;
+  qtc_fridericia_ms?: number | null;
+  p_axis: number | null;
+  qrs_axis: number | null;
+  t_axis: number | null;
+  leads_measured?: number;
+  source?: string;
+}
+
+/** Por qué la IA no leyó la foto (se guarda con el estudio y se le muestra al médico). */
+export interface IaRejection {
+  code: string;
+  reason?: string | null;
+  message: string;
 }
 
 export interface Validation {
@@ -158,6 +184,8 @@ export interface Study {
   created_at: string;
   prediction?: Prediction | null;
   validation?: Validation | null;
+  /** Si la IA no leyó la foto, el motivo (p. ej. «La foto no muestra el papel milimétrico…»). */
+  ia_error?: IaRejection | null;
 }
 
 export interface Medication {
@@ -287,7 +315,7 @@ export type NotificationType =
   // al médico
   | "study_uploaded" | "appointment_requested" | "patient_transferred" | "patient_updated"
   // al paciente
-  | "study_validated" | "prescription_signed" | "appointment_created" | "doctor_changed"
+  | "study_validated" | "prescription_signed" | "appointment_created" | "doctor_changed" | "study_deleted"
   // a los dos
   | "appointment_cancelled" | "message" | "announcement";
 

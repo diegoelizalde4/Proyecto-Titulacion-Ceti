@@ -33,7 +33,7 @@ from fastapi import FastAPI, File, Form, Header, UploadFile
 from fastapi.responses import JSONResponse
 
 from ecg_grid import LayoutError
-from predict import EcgPredictor
+from predict import EcgPredictor, NotAnEcg
 
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/bmp", "image/tiff"}
 MAX_BYTES = 15 * 1024 * 1024  # 15 MB
@@ -59,11 +59,14 @@ def get_predictor() -> EcgPredictor:
     return _predictor
 
 
-def _error(status: int, code: str, message: str, detail: str | None = None) -> JSONResponse:
-    """Cuerpo de error uniforme del contrato: {error, message, detail?}."""
+def _error(status: int, code: str, message: str, detail: str | None = None,
+           reason: str | None = None) -> JSONResponse:
+    """Cuerpo de error uniforme del contrato: {error, message, detail?, reason?}."""
     body = {"error": code, "message": message}
     if detail is not None:
         body["detail"] = detail
+    if reason is not None:
+        body["reason"] = reason
     return JSONResponse(status_code=status, content=body)
 
 
@@ -128,12 +131,10 @@ async def predict(image: UploadFile = File(...),
             result = predictor.predict(tmp_path, visuals=visuals, layout=manual_layout)
         except LayoutError as e:
             return _error(422, "invalid_layout", "La distribucion manual no es valida.", str(e))
-        # Compuerta de validez: si la senal no es un ECG plausible -> 422.
-        quality = result.get("quality", {})
-        if not quality.get("is_ecg", True):
-            reasons = ", ".join(quality.get("reasons", [])) or "senal no plausible"
-            return _error(422, "signal_not_detected",
-                          "La imagen no parece ser un ECG valido.", reasons)
+        except NotAnEcg as e:
+            # Compuerta de validez: sin papel de ECG, sin filas de trazo, formato no
+            # reconocido o sin latidos -> no hay prediagnostico.
+            return _error(422, "signal_not_detected", e.message, e.detail or e.reason, reason=e.reason)
         return JSONResponse(result)
     except Exception as e:  # el pipeline no pudo procesar la imagen
         # Mapea al diseno de error "12-estudio-ia-error" del frontend.

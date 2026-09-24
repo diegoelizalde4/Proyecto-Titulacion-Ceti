@@ -356,3 +356,11 @@ CREATE INDEX IF NOT EXISTS idx_announcements_created ON announcements(created_at
 -- ============================================================
 ALTER TABLE predictions ADD COLUMN IF NOT EXISTS layout JSONB;
 ALTER TABLE validations ADD COLUMN IF NOT EXISTS leads JSONB NOT NULL DEFAULT '[]';
+
+-- ============================================================
+-- Ampliación 2026-09-23: mediciones del ECG sobre la foto (FC, PR, QRS, QT/QTc,
+-- ejes) y motivo por el que la IA no leyó una foto (se le muestra al médico).
+-- Idempotente.
+-- ============================================================
+ALTER TABLE predictions ADD COLUMN IF NOT EXISTS measurements JSONB;
+ALTER TABLE studies ADD COLUMN IF NOT EXISTS ia_error JSONB;

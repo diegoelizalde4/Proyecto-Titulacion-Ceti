@@ -7,6 +7,10 @@ import { ClassBadge } from "../components/ClassBadge";
 import { Icon } from "../components/Icon";
 import { Mascot } from "../components/Brand";
 
+/** Cómo tomar una foto que la IA pueda leer. */
+export const CONSEJO_FOTO = "Toma otra foto de la hoja completa, de frente, con buena luz y sin reflejos. " +
+  "Se tienen que ver la cuadrícula y todas las filas del trazo.";
+
 export function HomeScreen({ user, navigate, avisos = 0 }:
   { user: any; navigate: (s: string, p?: any) => void; avisos?: number }) {
   const [studies, setStudies] = useState<any[]>([]);
@@ -23,7 +27,15 @@ export function HomeScreen({ user, navigate, avisos = 0 }:
     setUploading(true);
     try {
       const study = await pickAndUploadEcg(fuente);
-      if (study) { load(); navigate("studyDetail", { id: study.id }); }
+      if (study) {
+        load();
+        // La IA no leyó la foto (no es un ECG, está cortada, borrosa...): se dice
+        // por qué en el momento, para que tome otra mientras tiene la hoja a mano.
+        if (study.ia_error) {
+          Alert.alert("No pudimos leer tu foto", `${study.ia_error.message}\n\n${CONSEJO_FOTO}`);
+        }
+        navigate("studyDetail", { id: study.id });
+      }
     } catch (e: any) {
       Alert.alert("Error", e.message ?? "No se pudo subir el ECG.");
     } finally { setUploading(false); }

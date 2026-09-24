@@ -12,7 +12,7 @@ import { hashPassword } from "../auth/password.js";
 import { defaultSchedule } from "../services/schedule.js";
 import type { Store } from "./store.js";
 import type {
-  UserAuth, Patient, PatientUpdate, Study, Prediction, Validation,
+  UserAuth, Patient, PatientUpdate, Study, Prediction, Validation, IaRejection,
   Medication, Prescription, AuditEntry, EcgClass, StudyStatus,
   DoctorProfile, DoctorProfileUpdate, ClinicalNote, PatientFile,
   DoctorSchedule, Appointment, TrustedDevice,
@@ -123,14 +123,14 @@ function toStudy(r: any): Study {
     id: r.id, patient_id: r.patient_id,
     image_url: r.image_url ?? "", image_key: r.image_key ?? null,
     status: r.status, created_at: iso(r.created_at),
-    prediction: null, validation: null,
+    prediction: null, validation: null, ia_error: r.ia_error ?? null,
   };
   if (r.model_version) {
     study.prediction = {
       model_version: r.model_version, predicted_class: r.predicted_class,
       confidence: r.confidence, anomalies: r.anomalies ?? [],
       signals: r.signals ?? {}, quality: r.quality ?? undefined,
-      visuals: r.visuals ?? {}, layout: r.layout ?? null,
+      visuals: r.visuals ?? {}, layout: r.layout ?? null, measurements: r.measurements ?? null,
     } as Prediction;
   }
   if (r.validation_action) {
@@ -149,6 +149,7 @@ function toStudy(r: any): Study {
 const STUDY_SELECT = `
   SELECT s.*,
          p.model_version, p.predicted_class, p.confidence, p.anomalies, p.signals, p.quality, p.visuals, p.layout,
+         p.measurements,
          v.id AS validation_id, v.doctor_id AS validation_doctor_id,
          v.action AS validation_action, v.final_class, v.note, v.leads, v.validated_at
   FROM studies s
@@ -510,8 +511,8 @@ export class PostgresStore implements Store {
       await client.query("UPDATE studies SET status = $2 WHERE id = $1", [studyId, status]);
       if (prediction) {
         await client.query(
-          `INSERT INTO predictions (study_id, model_version, predicted_class, confidence, anomalies, signals, quality, visuals, layout)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          `INSERT INTO predictions (study_id, model_version, predicted_class, confidence, anomalies, signals, quality, visuals, layout, measurements)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
            ON CONFLICT (study_id) DO UPDATE SET
              model_version = EXCLUDED.model_version,
              predicted_class = EXCLUDED.predicted_class,
@@ -520,12 +521,14 @@ export class PostgresStore implements Store {
              signals = EXCLUDED.signals,
              quality = EXCLUDED.quality,
              visuals = EXCLUDED.visuals,
-             layout = EXCLUDED.layout`,
+             layout = EXCLUDED.layout,
+             measurements = EXCLUDED.measurements`,
           [studyId, prediction.model_version, prediction.predicted_class,
            JSON.stringify(prediction.confidence), JSON.stringify(prediction.anomalies ?? []),
            JSON.stringify(prediction.signals ?? {}), JSON.stringify(prediction.quality ?? {}),
            JSON.stringify(prediction.visuals ?? {}),
-           prediction.layout ? JSON.stringify(prediction.layout) : null]);
+           prediction.layout ? JSON.stringify(prediction.layout) : null,
+           prediction.measurements ? JSON.stringify(prediction.measurements) : null]);
       }
       await client.query("COMMIT");
     } catch (e) {
@@ -534,6 +537,11 @@ export class PostgresStore implements Store {
     } finally {
       client.release();
     }
+  }
+
+  async setStudyIaError(studyId: string, error: IaRejection | null) {
+    await this.pool.query("UPDATE studies SET ia_error = $2 WHERE id = $1",
+      [studyId, error ? JSON.stringify(error) : null]);
   }
 
   async setStudyValidation(studyId: string, v: Validation) {
@@ -557,6 +565,43 @@ export class PostgresStore implements Store {
     } finally {
       client.release();
     }
+  }
+
+  async deleteStudy(id: string) {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      // Predicción y validación caen por ON DELETE CASCADE; recetas y mensajes, por SET NULL.
+      const { rows } = await client.query(
+        "DELETE FROM studies WHERE id = $1 RETURNING patient_id, created_at", [id]);
+      if (rows[0]) {
+        await client.query("DELETE FROM notifications WHERE link = ANY($1)",
+          [[`/estudios/${id}`, `app:study:${id}`]]);
+        // Sin estudios con resultado, la subconsulta no devuelve filas y ambos quedan en NULL.
+        await client.query(
+          `UPDATE patients SET (last_result, last_study_at) = (
+             SELECT COALESCE(v.final_class::text, pr.predicted_class::text), s.created_at
+             FROM studies s
+             LEFT JOIN predictions pr ON pr.study_id = s.id
+             LEFT JOIN validations v ON v.study_id = s.id
+             WHERE s.patient_id = $1 AND (pr.study_id IS NOT NULL OR v.study_id IS NOT NULL)
+             ORDER BY s.created_at DESC LIMIT 1)
+           WHERE id = $1 AND last_study_at = $2`,
+          [rows[0].patient_id, rows[0].created_at]);
+      }
+      await client.query("COMMIT");
+    } catch (e) {
+      await client.query("ROLLBACK");
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
+
+  async pendingStudies(limit = 100) {
+    const { rows } = await this.pool.query(
+      `${STUDY_SELECT} WHERE s.status <> 'validado' ORDER BY s.created_at DESC LIMIT $1`, [limit]);
+    return rows.map(toStudy);
   }
 
   // ---- catálogo ----

@@ -40,7 +40,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-MODEL_VERSION = "1.1.0"  # 1.1.0 (2026-09-17): filas por trazos (capa 3b) y features del pipeline actual
+MODEL_VERSION = "1.2.0"  # 1.2.0 (2026-09-23): senales leidas con ecg_photo (el mismo lector que las fotos)
+#                           1.1.0 (2026-09-17): filas por trazos (capa 3b) y features del pipeline actual
 CLASSES = ["HB", "MI", "Normal", "PMI"]
 RANDOM_STATE = 42
 
@@ -74,6 +75,8 @@ def main() -> None:
                     help="Gate R-02: error si holdout accuracy < umbral.")
     ap.add_argument("--shap", action="store_true",
                     help="Calcular SHAP (mas lento).")
+    ap.add_argument("--signal-source", choices=["ecg_photo", "capas"], default="ecg_photo",
+                    help="Con que se leyeron las senales de las features (lo usa predict.py).")
     ap.add_argument("--class-weight", choices=["none", "balanced"], default="none",
                     help="Pesos sensibles al costo (recall-aware). 'balanced' favorece "
                          "las clases minoritarias para priorizar sensibilidad (ver ADR-005).")
@@ -205,6 +208,7 @@ def main() -> None:
         "feature_columns": feat_cols,
         "model_version": MODEL_VERSION,
         "class_weight": args.class_weight,
+        "signal_source": args.signal_source,
     }
     joblib.dump(bundle, args.output_dir / "model.pkl")
     metrics = {

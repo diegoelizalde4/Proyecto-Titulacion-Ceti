@@ -6,6 +6,7 @@
 // receta esté a la vista del médico.
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { vi, beforeEach, describe, it, expect } from "vitest";
 
 vi.mock("../../api", () => ({
@@ -39,7 +40,7 @@ beforeEach(() => {
 describe("Mensajes con el paciente", () => {
   it("pinta el hilo con autor, referencia y acuse de lectura", async () => {
     m.messages.mockResolvedValue({ unread: 1, data: HILO });
-    render(<Messages patient={PACIENTE} />);
+    render(<MemoryRouter><Messages patient={PACIENTE} /></MemoryRouter>);
 
     const hilo = await screen.findByTestId("hilo");
     expect(within(hilo).getByText("¿Qué significa mi resultado?")).toBeTruthy();
@@ -50,27 +51,27 @@ describe("Mensajes con el paciente", () => {
 
   it("abrir el hilo marca como leídos los mensajes del paciente", async () => {
     m.messages.mockResolvedValue({ unread: 1, data: HILO });
-    render(<Messages patient={PACIENTE} />);
+    render(<MemoryRouter><Messages patient={PACIENTE} /></MemoryRouter>);
     await waitFor(() => expect(m.readMessages).toHaveBeenCalledWith("p1"));
   });
 
   it("sin mensajes nuevos no llama a marcar leído", async () => {
     m.messages.mockResolvedValue({ unread: 0, data: HILO });
-    render(<Messages patient={PACIENTE} />);
+    render(<MemoryRouter><Messages patient={PACIENTE} /></MemoryRouter>);
     await screen.findByText("Lo vemos en tu cita del jueves.");
     expect(m.readMessages).not.toHaveBeenCalled();
   });
 
   it("advierte que el mensaje no sustituye a la receta", async () => {
     m.messages.mockResolvedValue({ unread: 0, data: [] });
-    render(<Messages patient={PACIENTE} />);
+    render(<MemoryRouter><Messages patient={PACIENTE} /></MemoryRouter>);
     expect(await screen.findByText(/no sustituye a la receta/i)).toBeTruthy();
   });
 
   it("envía con el estudio anclado y limpia el formulario", async () => {
     m.messages.mockResolvedValue({ unread: 0, data: [] });
     m.sendMessage.mockResolvedValue({ id: "m3" });
-    render(<Messages patient={PACIENTE} />);
+    render(<MemoryRouter><Messages patient={PACIENTE} /></MemoryRouter>);
 
     const caja = await screen.findByLabelText("Mensaje");
     await userEvent.selectOptions(screen.getByLabelText(/Anclar el mensaje/), `study:s1`);
@@ -85,20 +86,20 @@ describe("Mensajes con el paciente", () => {
 
   it("llegando desde «Explicar al paciente», el estudio ya viene seleccionado", async () => {
     m.messages.mockResolvedValue({ unread: 0, data: [] });
-    render(<Messages patient={PACIENTE} studyId="s1" />);
+    render(<MemoryRouter><Messages patient={PACIENTE} studyId="s1" /></MemoryRouter>);
     const select = await screen.findByLabelText(/Anclar el mensaje/);
     expect((select as HTMLSelectElement).value).toBe("study:s1");
   });
 
   it("con el mensaje vacío el botón de enviar está deshabilitado", async () => {
     m.messages.mockResolvedValue({ unread: 0, data: [] });
-    render(<Messages patient={PACIENTE} />);
+    render(<MemoryRouter><Messages patient={PACIENTE} /></MemoryRouter>);
     expect((await screen.findByRole("button", { name: "Enviar" })).hasAttribute("disabled")).toBe(true);
   });
 
   it("si la carga falla lo dice", async () => {
     m.messages.mockRejectedValue(new Error("sin red"));
-    render(<Messages patient={PACIENTE} />);
+    render(<MemoryRouter><Messages patient={PACIENTE} /></MemoryRouter>);
     expect(await screen.findByText("No se pudo cargar la conversación.")).toBeTruthy();
   });
 });
