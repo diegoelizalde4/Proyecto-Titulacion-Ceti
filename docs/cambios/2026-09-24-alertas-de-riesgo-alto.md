@@ -107,7 +107,9 @@ humo (`infra/azure/humo.ps1`) pasó 8 de 8. El flujo en tiempo real con sesión 
 el segundo factor de una cuenta real. Si no llegara por algún proxy, la web trae las alertas cada 30 s.
 
 APK 1.4.0 (`versionCode` 5, universal, misma firma que la 1.3.0) publicado en GitHub como release
-`v1.4.0-movil`; se instala encima de la anterior sin perder la sesión. Mientras un teléfono siga con la
+`v1.4.0-movil`; se instala encima de la anterior sin perder la sesión. Ese día se instaló en el teléfono
+de Diego con `adb install -r` (de 1.3.0 a 1.4.0) y la app arrancó sin errores; el teléfono pidió volver a
+autorizar la depuración USB y hubo que reiniciar adb para que saliera el aviso. Mientras un teléfono siga con la
 1.3.0, la app ya no muestra el prediagnóstico (el servidor no lo manda) y dice «Tu estudio está en
 proceso», pero no tiene la pantalla de precauciones: ese paciente sólo recibe el aviso normal.
 

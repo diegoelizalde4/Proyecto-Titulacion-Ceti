@@ -140,7 +140,9 @@ bitácora al verla. Contrato OpenAPI 0.7.0.
 
 **Desplegada** con `infra/azure/redeploy-v7.ps1`: backend `v7` (`--0000007`) y frontend `v8`
 (`--0000008`); la IA sigue en `v4`. Humo 8/8. APK **1.4.0** (versionCode 5, universal, misma firma)
-publicado como release `v1.4.0-movil`. Commits `c4c4bc7` (documentación) y `c245bd7` (alertas).
+publicado como release `v1.4.0-movil` e instalado en el Galaxy M35 de Diego como actualización (1.3.0 → 1.4.0,
+arrancó sin errores). Commits `c4c4bc7` (documentación), `c245bd7` (alertas) y `c0ddd4c` (despliegue).
+Pendiente: que Diego pruebe con su sesión la alerta en tiempo real en Azure.
 
 Ese mismo día se hizo el análisis de seguridad (25 brechas, sólo documentadas; está en el documento de
 Seguridad de Claude Docs y en `docs/SEGURIDAD.md` sección 0.2) y se escribió

@@ -1130,18 +1130,70 @@ $$
 \text{QTc}_{\text{Hodges}} = \text{QT} + 1.75\,(\text{FC} - 60)
 $$
 
-### 8.6 Ejes
+### 8.6 Ejes: la dirección de la actividad eléctrica
 
-El eje de cada onda es el ángulo del vector formado por su amplitud neta en DI (componente horizontal)
-y en aVF (componente vertical):
+El módulo calcula tres ejes en el plano frontal (P, QRS y T) con dos derivaciones, DI y aVF
+(`ecg_measure.py`, función `_axis`). El eje eléctrico es la dirección promedio en que viaja la
+despolarización (P y QRS) o la repolarización (T) vista de frente. No es la posición física del
+corazón, aunque se relaciona con ella, con las hipertrofias y con los bloqueos de rama.
+
+**Por qué DI y aVF.** En el sistema hexaxial de las derivaciones de los miembros, DI apunta a 0° y aVF a
++90°: son perpendiculares. Funcionan como los ejes x e y de un plano, y la amplitud neta de una onda en
+cada una es la proyección del vector promedio sobre ese eje.
+
+**Cómo se calcula.**
+
+1. Se arma el latido promedio de DI y de aVF (sección 8.3), con los extremos del trazo para no recortar
+   los picos del QRS.
+2. En cada derivación se mide la amplitud neta de la onda respecto a la línea base. En el QRS es el pico
+   positivo más el pico negativo del complejo: una R de +1.2 mV con una S de −0.4 mV da +0.8 mV. En la T
+   y en la P es la amplitud con signo de su pico.
+3. El ángulo sale de las dos componentes, en grados de −180° a 180°:
 
 $$
 \theta = \operatorname{atan2}\big(A_{\text{aVF}},\ A_{\text{DI}}\big)
 $$
 
-Para el QRS, la amplitud neta es el máximo más el mínimo del complejo respecto a la línea base. Si el
-QRS de una derivación salió muy distinto del global (más de 40 ms), sus límites están mal y el área se
-come la P o la T; entonces se usa el QRS global centrado en el latido.
+Hay tres salvaguardas. Si las dos amplitudes son prácticamente cero (menos de 0.001 mV), no se reporta
+eje. El eje P sólo se reporta si se pudo medir el PR, porque sin P clara no hay nada que medir. Y si el
+QRS de DI o de aVF salió muy distinto del QRS global (más de 40 ms), sus límites están mal y el área se
+come la P o la T; entonces se usa la duración global centrada en el latido.
+
+**Cómo se lee.** El médico ve los tres ejes en la tarjeta «Mediciones del trazo» del estudio; el
+paciente no los ve. La web marca el eje del QRS cuando sale del rango habitual de −30° a +90°. Los
+rangos que se usan en clínica son:
+
+| Eje del QRS | Lectura habitual |
+|---|---|
+| −30° a +90° | Normal |
+| −30° a −90° | Desviado a la izquierda |
+| +90° a +180° | Desviado a la derecha |
+| −90° a −180° | Desviación extrema |
+
+**Por qué a veces falla.** En las fotos reales del hospital (tabla de la sección 8.7), el eje del QRS
+salió cerca del impreso en cuatro de cinco lecturas: hoja A 71° → 87°, hoja B 78° → 71°, hoja C
+44° → 37° y hoja D −36° → −39°. Pero otra foto de la hoja B dio −106°. Con sólo dos derivaciones, cuando la amplitud neta de alguna queda cerca de cero,
+un error pequeño al leer la foto le cambia el signo y el ángulo gira decenas de grados. El error angular
+crece a medida que el vector se acorta:
+
+$$
+\Delta\theta \approx \frac{\Delta A}{\sqrt{A_{\text{DI}}^2 + A_{\text{aVF}}^2}}
+$$
+
+Un electrocardiógrafo no depende de dos derivaciones: combina las seis de los miembros.
+
+**Mejora propuesta (no implementada).** Usar las seis derivaciones de los miembros, cada una con su
+ángulo φ (DI 0°, DII 60°, DIII 120°, aVR −150°, aVL −30°, aVF 90°), y buscar el vector (Mx, My) que
+mejor explica todas a la vez por mínimos cuadrados:
+
+$$
+\min_{M_x,\,M_y} \sum_{L} \big(A_L - M_x \cos\varphi_L - M_y \sin\varphi_L\big)^2, \qquad
+\theta = \operatorname{atan2}(M_y,\ M_x)
+$$
+
+Con seis mediciones, una derivación mal leída pesa un sexto y no la mitad. Además, la función
+`limb_consistency` (sección 8.7), que comprueba las leyes de Einthoven y Goldberger, serviría para
+descartar la derivación que no cuadre antes del ajuste.
 
 ### 8.7 Qué tan exactas son
 
@@ -1954,6 +2006,7 @@ certificado y sus resultados no fueron revisados por especialistas.
 | Tira de ritmo a 50 Hz y derivaciones de 2.5 s | Probable causa de los errores en HB | Muestrear el ritmo más fino y calcular características de ritmo sobre los 10 s |
 | La tira de ritmo se supone DII | Si el equipo imprime otra derivación, el nombre es incorrecto | Identificarla por su etiqueta o por su parecido con las derivaciones de arriba |
 | `limb_consistency` no se usa | Una lectura cruzada que pase las compuertas no se detecta | Usar Einthoven y Goldberger como compuerta |
+| Ejes con sólo DI y aVF | Con una amplitud neta cercana a cero el ángulo gira decenas de grados (una foto dio −106° contra 78° impreso) | Ajuste por mínimos cuadrados con las seis derivaciones de los miembros (sección 8.6) |
 | 3.2 a 4.3 s por foto | Poco margen frente a los 5 s de RNF-05 | Perfilar el lector para saber dónde se va el tiempo |
 | WebP | La web y el backend aceptan fotos WebP del ECG, pero la IA sólo JPEG, PNG, BMP y TIFF: un WebP quedaría «no procesado» con 415 | Aceptar WebP en la IA o convertir en el backend |
 | Categorías agregadas por los médicos | El modelo sólo predice 4 clases | Usar las derivaciones que marca el médico al validar como ejemplos de un modelo futuro |
