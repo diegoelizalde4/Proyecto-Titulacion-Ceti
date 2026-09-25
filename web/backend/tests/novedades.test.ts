@@ -208,14 +208,16 @@ describe("Notificaciones del médico", () => {
 
     const res = await request(app).get("/api/notifications").set(H(doctor));
     expect(res.body.unread).toBe(1);
-    expect(res.body.data[0]).toMatchObject({ type: "study_uploaded", link: `/estudios/${up.body.id}` });
+    // La IA de esta prueba da infarto al 81 %: riesgo alto, así que el aviso es la
+    // alerta urgente (tests/alertas.test.ts), que reemplaza al aviso normal.
+    expect(res.body.data[0]).toMatchObject({ type: "study_urgent", link: `/estudios/${up.body.id}` });
     expect(res.body.data[0].body).toContain("María López");
 
     await request(app).post(`/api/notifications/${res.body.data[0].id}/read`).set(H(doctor));
     expect((await request(app).get("/api/notifications").set(H(doctor))).body.unread).toBe(0);
     // El paciente no recibe las notificaciones del médico (sí las suyas: receta, cita, etc.).
     const delPaciente = (await request(app).get("/api/notifications").set(H(paciente))).body.data;
-    expect(delPaciente.some((n: any) => n.type === "study_uploaded")).toBe(false);
+    expect(delPaciente.some((n: any) => n.type === "study_uploaded" || n.type === "study_urgent")).toBe(false);
   });
 
   it("una cita pedida desde la app avisa al médico principal", async () => {

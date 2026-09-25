@@ -5,6 +5,7 @@ import { api } from "../api";
 import { fmtDateTime, initials } from "../format";
 import { Logo } from "./Logo";
 import { Icon } from "./Icon";
+import { NOTIFICATIONS_CHANGED, UrgentAlerts } from "./UrgentAlerts";
 
 const NAV = [
   { to: "/", label: "Panel", icon: "home" },
@@ -94,6 +95,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {!isAdmin && <MaintenanceBanner />}
         <main style={{ padding: 28, flex: 1 }}>{children}</main>
       </div>
+      {!isAdmin && <UrgentAlerts />}
     </div>
   );
 }
@@ -122,7 +124,7 @@ function MaintenanceBanner() {
 }
 
 const NOTIF_ICON: Record<string, string> = {
-  study_uploaded: "activity", appointment_requested: "calendar", appointment_cancelled: "calendar",
+  study_uploaded: "activity", study_urgent: "alert", appointment_requested: "calendar", appointment_cancelled: "calendar",
   message: "chat", patient_transferred: "transfer", patient_updated: "pencil", announcement: "megaphone",
 };
 
@@ -137,7 +139,9 @@ export function Notifications() {
   useEffect(() => {
     load();
     const id = window.setInterval(load, POLL_MS);
-    return () => window.clearInterval(id);
+    // Con el aviso en tiempo real (UrgentAlerts) la campana se actualiza al momento.
+    window.addEventListener(NOTIFICATIONS_CHANGED, load);
+    return () => { window.clearInterval(id); window.removeEventListener(NOTIFICATIONS_CHANGED, load); };
   }, []);
 
   useEffect(() => {

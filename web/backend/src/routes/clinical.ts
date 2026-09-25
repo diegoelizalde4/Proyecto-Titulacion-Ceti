@@ -5,6 +5,7 @@ import { store } from "../store/index.js";
 import { requireAuth, requireDoctor } from "../middleware/auth.js";
 import { categoryKey } from "../services/categories.js";
 import { currentAge } from "../services/patients.js";
+import { studyRisk, type Risk } from "../services/risk.js";
 import type { Study } from "../types.js";
 
 export const clinicalRouter = Router();
@@ -63,33 +64,6 @@ clinicalRouter.delete("/notifications", requireAuth, async (req, res) => {
 // Cola de estudios priorizada por riesgo y lo del día (citas, mensajes sin leer,
 // fotos que la IA no leyó, recetas en borrador). Sin estadísticas: el panel
 // responde «¿qué atiendo primero?».
-type Risk = "alta" | "media" | "baja";
-
-/** Nivel de riesgo de un estudio sin validar y por qué. */
-function studyRisk(s: Study): { risk: Risk; reasons: string[] } {
-  const reasons: string[] = [];
-  if (!s.prediction) {
-    return { risk: "media", reasons: [s.ia_error ? "La IA no leyó la foto: pedir otra" : "Sin prediagnóstico"] };
-  }
-  const p = s.prediction;
-  const conf = p.confidence?.[p.predicted_class] ?? 0;
-  const m = p.measurements;
-  let risk: Risk = "baja";
-  if (p.predicted_class === "MI") {
-    reasons.push(`IA: infarto (${Math.round(conf * 100)} %)`);
-    risk = conf >= 0.6 ? "alta" : "media";
-  } else if (p.predicted_class === "PMI" || p.predicted_class === "HB") {
-    reasons.push(`IA: ${p.predicted_class === "PMI" ? "historial de infarto" : "latido anormal"} (${Math.round(conf * 100)} %)`);
-    risk = "media";
-  }
-  if (m?.hr_bpm != null && (m.hr_bpm >= 130 || m.hr_bpm <= 40)) { reasons.push(`FC ${m.hr_bpm} lpm`); risk = "alta"; }
-  if (m?.qtc_ms != null && m.qtc_ms >= 500) { reasons.push(`QTc ${m.qtc_ms} ms`); risk = "alta"; }
-  if (m?.qrs_ms != null && m.qrs_ms >= 120) { reasons.push(`QRS ${m.qrs_ms} ms`); if (risk === "baja") risk = "media"; }
-  if ((p.anomalies?.length ?? 0) >= 3) { reasons.push(`${p.anomalies.length} hallazgos`); if (risk === "baja") risk = "media"; }
-  if (!reasons.length) reasons.push("IA: normal");
-  return { risk, reasons };
-}
-
 /** Inicio y fin del día de hoy en la zona del consultorio (México no cambia de horario desde 2022). */
 function todayBounds(): [string, string] {
   const d = new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });

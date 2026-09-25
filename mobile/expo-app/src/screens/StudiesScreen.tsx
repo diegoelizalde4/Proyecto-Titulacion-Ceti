@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator } from "react-native";
 import { colors } from "../theme";
 import { api } from "../api";
-import { ClassBadge } from "../components/ClassBadge";
+import { EstadoEstudio } from "../components/EstadoEstudio";
 
 export function StudiesScreen({ navigate }: { navigate: (s: string, p?: any) => void }) {
   const [studies, setStudies] = useState<any[]>([]);
@@ -22,12 +22,10 @@ export function StudiesScreen({ navigate }: { navigate: (s: string, p?: any) => 
               <TouchableOpacity onPress={() => navigate("studyDetail", { id: item.id })}
                 style={{ backgroundColor: "#fff", borderRadius: 14, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: colors.border }}>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                  <View>
-                    <Text style={{ fontWeight: "700", color: colors.navy }}>
-                      ECG · {new Date(item.created_at).toLocaleDateString()}</Text>
-                    <Text style={{ color: colors.text2, fontSize: 12, marginTop: 2 }}>{item.status}</Text>
-                  </View>
-                  {item.prediction ? <ClassBadge cls={item.prediction.predicted_class} /> : null}
+                  <Text style={{ fontWeight: "700", color: colors.navy }}>
+                    ECG · {new Date(item.created_at).toLocaleDateString()}</Text>
+                  {/* En qué va el estudio; el diagnóstico sólo cuando el médico lo valida. */}
+                  <EstadoEstudio study={item} />
                 </View>
               </TouchableOpacity>
             )} />

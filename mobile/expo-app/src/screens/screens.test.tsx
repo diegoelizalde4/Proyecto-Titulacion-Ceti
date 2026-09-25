@@ -30,17 +30,21 @@ describe("Pantalla Mis estudios", () => {
     expect(await screen.findByText("No tienes estudios todavía.")).toBeTruthy();
   });
 
-  it("lista los estudios con su estado y clase, y abre el detalle", async () => {
+  it("lista los estudios con el diagnóstico del médico o en qué van, y abre el detalle", async () => {
     mockApi.studies.mockResolvedValue([
       { id: "s1", created_at: "2026-09-10T15:00:00Z", status: "validado",
-        prediction: { predicted_class: "MI" } },
+        validation: { final_class: "MI", validated_at: "2026-09-10T16:00:00Z" } },
+      // Aunque un servidor viejo mandara el prediagnóstico, la app no lo muestra.
+      { id: "s2", created_at: "2026-09-11T15:00:00Z", status: "prediagnosticado",
+        prediction: { predicted_class: "HB" } },
     ]);
     const navigate = jest.fn();
     await render(<StudiesScreen navigate={navigate} />);
 
-    expect(await screen.findByText("validado")).toBeTruthy();
-    expect(screen.getByText("Infarto (MI)")).toBeTruthy();
-    await fireEvent.press(screen.getByText("validado"));
+    expect(await screen.findByText("Infarto (MI)")).toBeTruthy();
+    expect(screen.getByText("En revisión")).toBeTruthy();
+    expect(screen.queryByText("Latido anormal")).toBeNull();
+    await fireEvent.press(screen.getByText("Infarto (MI)"));
     expect(navigate).toHaveBeenCalledWith("studyDetail", { id: "s1" });
   });
 });

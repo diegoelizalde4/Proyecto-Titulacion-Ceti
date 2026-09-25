@@ -312,10 +312,11 @@ export interface DoctorSummary {
 }
 
 export type NotificationType =
-  // al médico
-  | "study_uploaded" | "appointment_requested" | "patient_transferred" | "patient_updated"
-  // al paciente
-  | "study_validated" | "prescription_signed" | "appointment_created" | "doctor_changed" | "study_deleted"
+  // al médico («study_urgent»: estudio de riesgo alto, alerta a pantalla completa en la web)
+  | "study_uploaded" | "study_urgent" | "appointment_requested" | "patient_transferred" | "patient_updated"
+  // al paciente («study_alert»: su estudio podría ser grave; precauciones en la app)
+  | "study_validated" | "study_alert" | "prescription_signed" | "appointment_created" | "doctor_changed"
+  | "study_deleted"
   // a los dos
   | "appointment_cancelled" | "message" | "announcement";
 

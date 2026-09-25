@@ -80,6 +80,88 @@ async function req<T>(method: string, path: string, body?: unknown, isForm = fal
   return data as T;
 }
 
+/** Alerta urgente pendiente (GET /alerts). */
+export interface UrgentAlert {
+  id: string;
+  study_id: string;
+  created_at: string;
+  study_created_at: string;
+  patient: { id: string; full_name: string; record_number: string; age: number; sex: string };
+  predicted_class: string | null;
+  confidence: number | null;
+  reasons: string[];
+}
+
+/**
+ * Avisos en tiempo real (GET /api/events, Server-Sent Events).
+ *
+ * Se lee con fetch y no con EventSource porque EventSource no puede mandar el
+ * encabezado Authorization. Si la conexión se cae (red, reinicio del backend,
+ * token vencido) se vuelve a abrir sola: primero a los 2 s y cada vez más
+ * espaciado, hasta 30 s. Un 401 renueva la sesión antes de reintentar; si ya no
+ * se puede, se deja de intentar. Devuelve la función para cerrar.
+ */
+export function openEvents(onEvent: (event: string, data: any) => void): () => void {
+  let closed = false;
+  let ctrl: AbortController | null = null;
+  let wait = 2000;
+  let timer: number | undefined;
+
+  const retry = () => {
+    if (closed) return;
+    timer = window.setTimeout(connect, wait);
+    wait = Math.min(wait * 2, 30_000);
+  };
+
+  async function connect() {
+    if (closed) return;
+    const token = getToken();
+    if (!token) return;
+    ctrl = new AbortController();
+    try {
+      const res = await fetch("/api/events", { headers: { Authorization: `Bearer ${token}` }, signal: ctrl.signal });
+      if (res.status === 401) {
+        if (await renewSession()) { wait = 2000; return void connect(); }
+        return;
+      }
+      if (!res.ok || !res.body) return retry();
+      wait = 2000;
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let cut: number;
+        while ((cut = buf.indexOf("\n\n")) >= 0) {
+          const frame = buf.slice(0, cut);
+          buf = buf.slice(cut + 2);
+          let event = "message";
+          const data: string[] = [];
+          for (const line of frame.split("\n")) {
+            if (line.startsWith("event: ")) event = line.slice(7);
+            else if (line.startsWith("data: ")) data.push(line.slice(6));
+          }
+          if (data.length) {
+            try { onEvent(event, JSON.parse(data.join("\n"))); } catch { /* evento mal formado */ }
+          }
+        }
+      }
+    } catch {
+      if (closed) return;
+    }
+    retry();
+  }
+
+  void connect();
+  return () => {
+    closed = true;
+    window.clearTimeout(timer);
+    ctrl?.abort();
+  };
+}
+
 function form(fields: Record<string, string | Blob | undefined>): FormData {
   const fd = new FormData();
   for (const [k, v] of Object.entries(fields)) if (v !== undefined) fd.append(k, v);
@@ -144,6 +226,10 @@ export const api = {
   deleteNotification: (id: string) => req<void>("DELETE", `/notifications/${id}`),
   clearNotifications: () => req<void>("DELETE", "/notifications"),
   dashboardStats: (months = 6) => req<any>("GET", `/dashboard/stats?months=${months}`),
+
+  // Alertas de estudios de riesgo alto (pantalla completa hasta que el médico las ve)
+  alerts: () => req<UrgentAlert[]>("GET", "/alerts"),
+  ackAlert: (id: string) => req<void>("POST", `/alerts/${id}/ack`),
 
   // Mensajes con el paciente (un hilo por expediente)
   /** Panel del médico: cola priorizada por riesgo y lo del día. */

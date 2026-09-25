@@ -8,7 +8,7 @@ import { Icon } from "../components/Icon";
 import { destinoDe, type Destino } from "../notifications";
 
 const ICON: Record<string, string> = {
-  study_validated: "heart", prescription_signed: "pill", appointment_created: "calendar",
+  study_validated: "heart", study_alert: "alert", prescription_signed: "pill", appointment_created: "calendar",
   appointment_cancelled: "calendar", message: "chat", doctor_changed: "user", announcement: "megaphone",
 };
 

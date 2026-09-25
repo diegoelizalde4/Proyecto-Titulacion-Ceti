@@ -5,9 +5,14 @@
 // firmadas, citas, cambio de médico y mensajes. Los enlaces del paciente son
 // destinos de la app («app:study:<id>»), no rutas de la web.
 //
+// Cada notificación se avisa también en tiempo real a las pestañas de la web que
+// ese usuario tenga abiertas (services/events.ts): la campana se actualiza sola y
+// una alerta urgente aparece en el momento.
+//
 // Si falla el registro no se interrumpe la operación principal.
 import { randomUUID } from "node:crypto";
 import { store } from "../store/index.js";
+import { publish } from "./events.js";
 import type { NotificationType, Patient } from "../types.js";
 
 export async function notify(userIds: string[], type: NotificationType, title: string, body: string,
@@ -15,8 +20,10 @@ export async function notify(userIds: string[], type: NotificationType, title: s
   const at = new Date().toISOString();
   for (const userId of new Set(userIds)) {
     try {
-      await store.createNotification({ id: randomUUID(), user_id: userId, type, title, body, link,
+      const id = randomUUID();
+      await store.createNotification({ id, user_id: userId, type, title, body, link,
         created_at: at, read_at: null });
+      publish([userId], type === "study_urgent" ? "alert" : "notification", { id, type });
     } catch (e) {
       console.warn("[notify] No se pudo registrar la notificación:", e);
     }

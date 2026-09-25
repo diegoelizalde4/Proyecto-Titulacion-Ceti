@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CardioDetect API
-  version: 0.6.0
+  version: 0.7.0
   description: >
     Contrato de la API REST central de CardioDetect (implementada en Node/Express, `web/backend`).
     Orquesta la comunicación entre la app móvil (paciente), la web (médico),
@@ -23,6 +23,11 @@ info:
     0.6.0 (2026-09-18): limpiar notificaciones, distribución de las derivaciones en la predicción,
     reanálisis con distribución corregida por el médico y derivaciones marcadas al validar
     (ver docs/cambios/2026-09-18-derivaciones-y-sesion.md).
+    0.7.0 (2026-09-24): el paciente ya no recibe el prediagnóstico de la IA (PatientStudy en
+    /me/studies, /studies/{id} y la respuesta de POST /studies cuando sube el paciente); alertas de
+    riesgo alto (GET /alerts, POST /alerts/{id}/ack, notificaciones study_urgent y study_alert) y
+    avisos en tiempo real por Server-Sent Events (GET /events)
+    (ver docs/cambios/2026-09-24-alertas-de-riesgo-alto.md).
   contact:
     name: Equipo CardioDetect
 servers:
@@ -39,6 +44,7 @@ tags:
   - name: Catálogos
   - name: Administración
   - name: Mensajes
+  - name: Alertas
 
 security:
   - bearerAuth: []
@@ -299,8 +305,10 @@ paths:
       description: >
         El paciente (móvil) o el médico (web) sube una imagen JPG/PNG.
         El backend la almacena en Blob, dispara la inferencia con el microservicio de IA
-        y devuelve el estudio creado. La predicción puede llegar de forma asíncrona
-        (estado `procesando`) según implementación.
+        y devuelve el estudio creado. Al médico le devuelve el estudio con la predicción; al
+        paciente, `PatientStudy` (sin el prediagnóstico de la IA y con `alert` si el estudio es de
+        riesgo alto). Si el estudio es de riesgo alto, los médicos con acceso reciben la alerta
+        `study_urgent` (salvo quien lo subió) y el paciente el aviso `study_alert`.
       requestBody:
         required: true
         content:
@@ -326,6 +334,9 @@ paths:
     get:
       tags: [Estudios]
       summary: Detalle de un estudio (incluye predicción y anomalías)
+      description: >
+        Al médico con acceso le devuelve `StudyDetail`. Al paciente dueño le devuelve `PatientStudy`:
+        sin el prediagnóstico de la IA, que sin la revisión del médico no es un resultado.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
@@ -503,6 +514,60 @@ paths:
               schema: { $ref: '#/components/schemas/DiagnosisCategory' }
         '409': { description: Ya existe }
         '422': { $ref: '#/components/responses/ValidationError' }
+
+  /me/studies:
+    get:
+      tags: [Estudios]
+      summary: Estudios del paciente (app móvil), sin el prediagnóstico de la IA
+      responses:
+        '200':
+          description: Del más reciente al más antiguo
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PatientStudy' } }
+
+  /alerts:
+    get:
+      tags: [Alertas]
+      summary: Alertas de riesgo alto que el médico no ha visto
+      description: >
+        Una por estudio de riesgo alto (IA con infarto de 60 % o más, FC de 130 o más o de 40 o menos,
+        QTc de 500 ms o más) de un paciente al que el médico tiene acceso. La web las muestra a pantalla
+        completa. Una alerta cuyo estudio ya se validó o se eliminó deja de estar pendiente.
+      responses:
+        '200':
+          description: La más antigua primero
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/UrgentAlert' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /alerts/{id}/ack:
+    post:
+      tags: [Alertas]
+      summary: El médico vio la alerta (queda en la bitácora como alerta_urgente_vista)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Marcada como vista }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /events:
+    get:
+      tags: [Alertas]
+      summary: Avisos en tiempo real (Server-Sent Events)
+      description: >
+        Flujo `text/event-stream` que queda abierto. Eventos: `notification` (cualquier notificación
+        nueva del usuario) y `alert` (una alerta `study_urgent`), con `data` = `{"id", "type"}`.
+        Un comentario cada 25 s mantiene viva la conexión. Se cierra cuando vence el token con que se
+        abrió; el cliente se vuelve a conectar con uno renovado.
+      responses:
+        '200':
+          description: Flujo de eventos
+          content:
+            text/event-stream:
+              schema: { type: string }
+        '401': { description: Sin sesión }
 
   /notifications:
     get:
@@ -949,9 +1014,9 @@ components:
         id: { type: string, format: uuid }
         type:
           type: string
-          enum: [study_uploaded, appointment_requested, patient_transferred, patient_updated,
-                 study_validated, prescription_signed, appointment_created, doctor_changed,
-                 appointment_cancelled, message, announcement]
+          enum: [study_uploaded, study_urgent, appointment_requested, patient_transferred, patient_updated,
+                 study_validated, study_alert, prescription_signed, appointment_created, doctor_changed,
+                 study_deleted, appointment_cancelled, message, announcement]
         link:
           type: string
           nullable: true
@@ -1138,6 +1203,61 @@ components:
         image_url: { type: string, format: uri-reference, description: 'Ruta relativa con token firmado (/api/studies/{id}/image?t=...).' }
         status: { type: string, enum: [procesando, prediagnosticado, validado, no_procesado] }
         created_at: { type: string, format: date-time }
+
+    PatientStudy:
+      type: object
+      description: >
+        Estudio visto por el paciente. Sin el prediagnóstico de la IA (clase, probabilidades,
+        hallazgos, mediciones, imágenes del procesamiento): el diagnóstico aparece en `validation`
+        cuando el médico lo valida.
+      required: [id, patient_id, status, review, created_at, validation, ia_error, alert]
+      properties:
+        id: { type: string, format: uuid }
+        patient_id: { type: string, format: uuid }
+        status: { type: string, enum: [procesando, prediagnosticado, validado, no_procesado] }
+        review: { type: string, enum: [en_revision, validado, foto_no_leida] }
+        created_at: { type: string, format: date-time }
+        image_url: { type: string }
+        validation:
+          type: object
+          nullable: true
+          properties:
+            final_class: { type: string, example: Normal }
+            validated_at: { type: string, format: date-time }
+        ia_error:
+          type: object
+          nullable: true
+          description: Por qué la IA no leyó la foto, para que el paciente tome otra.
+        alert:
+          type: object
+          nullable: true
+          description: Sólo si el estudio es de riesgo alto y nadie lo ha validado. Sin diagnóstico.
+          properties:
+            level: { type: string, enum: [urgente] }
+            message: { type: string }
+
+    UrgentAlert:
+      type: object
+      required: [id, study_id, created_at, patient, reasons]
+      properties:
+        id: { type: string, format: uuid, description: Id de la notificación study_urgent }
+        study_id: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        study_created_at: { type: string, format: date-time }
+        patient:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            full_name: { type: string }
+            record_number: { type: string }
+            age: { type: integer }
+            sex: { type: string }
+        predicted_class: { type: string, nullable: true, example: MI }
+        confidence: { type: number, nullable: true, example: 0.93 }
+        reasons:
+          type: array
+          items: { type: string }
+          example: ["IA: infarto (93 %)", "QTc 512 ms"]
 
     StudyDetail:
       allOf:

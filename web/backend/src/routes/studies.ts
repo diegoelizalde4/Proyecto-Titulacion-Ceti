@@ -8,7 +8,8 @@ import { store } from "../store/index.js";
 import { requireAuth, requireDoctor } from "../middleware/auth.js";
 import { predictEcg, type IaError } from "../services/iaClient.js";
 import { storage } from "../services/storage.js";
-import { serializeStudy } from "../services/studies.js";
+import { patientStudyView, serializeStudy } from "../services/studies.js";
+import { alertIfUrgent } from "../services/alerts.js";
 import { verifyImageToken } from "../auth/jwt.js";
 import { ECG_LEADS, type Study, type Validation, type EcgClass, type Patient, type Prediction,
   type IaRejection } from "../types.js";
@@ -92,12 +93,14 @@ studiesRouter.post("/studies", requireAuth, upload.single("image"), async (req, 
     await store.log(req.user!.email, `ia_error:${result.reason ?? result.error}`, `study:${study.id}`);
   }
   await store.log(req.user!.email, "study_created", `study:${study.id}`);
-  if (req.user!.role === "patient") {
+  // Riesgo alto: alerta urgente a los médicos (en vez del aviso normal) y al paciente.
+  const urgent = await alertIfUrgent(study, patient, req.user!);
+  if (req.user!.role === "patient" && !urgent) {
     const cls = study.prediction ? ` Prediagnóstico: ${study.prediction.predicted_class}.` : "";
     await notify(await doctorIdsOf(patient.id), "study_uploaded", "Nuevo estudio de ECG",
       `${patient.full_name} subió un electrocardiograma.${cls}`, `/estudios/${study.id}`);
   }
-  res.status(201).json(serializeStudy(study));
+  res.status(201).json(req.user!.role === "patient" ? patientStudyView(study) : serializeStudy(study));
 });
 
 // GET /studies/:id — detalle con predicción y validación (médico o paciente dueño).
@@ -109,7 +112,8 @@ studiesRouter.get("/studies/:id", requireAuth, async (req, res) => {
   const isOwner = req.user!.role === "patient" && patient?.user_id === req.user!.id;
   if (!isDoctor && !isOwner)
     return res.status(403).json({ message: "Sin acceso a este estudio." });
-  res.json(serializeStudy(s));
+  // El paciente no recibe el prediagnóstico de la IA (services/studies.ts).
+  res.json(isOwner ? patientStudyView(s) : serializeStudy(s));
 });
 
 // GET /studies/:id/image?t=<token> — sirve la imagen del ECG.

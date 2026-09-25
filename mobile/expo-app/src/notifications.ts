@@ -26,7 +26,14 @@ import { backgroundAccessToken } from "./session";
 export const TASK = "cardiodetect-avisos";
 const LAST_KEY = "cd_ultimo_aviso";
 const CHANNEL = "avisos";
-/** Con más avisos nuevos que esto se muestra uno solo que los resume. */
+/**
+ * Canal de los avisos de que un estudio podría ser grave («study_alert»):
+ * importancia máxima (sale arriba aunque la app esté abierta), sonido,
+ * vibración y visible en la pantalla bloqueada. El texto no trae el diagnóstico.
+ */
+const CANAL_URGENTE = "urgente";
+export const TIPO_URGENTE = "study_alert";
+/** Con más avisos nuevos que esto se muestra uno solo que los resume (los urgentes nunca se resumen). */
 const MAX_INDIVIDUALES = 3;
 
 /** Destino dentro de la app a partir del enlace del servidor («app:study:<id>»). */
@@ -48,11 +55,16 @@ export function destinoDe(link: string | null | undefined, type?: string): Desti
   return { screen: "notifications" };
 }
 
-// Con la app en primer plano también se muestra el aviso (arriba, sin sonido).
+// Con la app en primer plano también se muestra el aviso: arriba y sin sonido,
+// salvo el urgente, que suena y va con prioridad máxima.
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false,
-  }),
+  handleNotification: async (n) => {
+    const urgente = (n?.request?.content?.data as any)?.type === TIPO_URGENTE;
+    return {
+      shouldShowBanner: true, shouldShowList: true, shouldPlaySound: urgente, shouldSetBadge: false,
+      ...(urgente ? { priority: Notifications.AndroidNotificationPriority.MAX } : {}),
+    };
+  },
 });
 
 /** Pide el permiso (Android 13+ lo exige) y crea el canal. true si se puede avisar. */
@@ -64,6 +76,15 @@ export async function prepararAvisos(): Promise<boolean> {
         name: "Avisos de tu médico",
         description: "Resultados revisados, recetas, citas, mensajes y anuncios.",
         importance: Notifications.AndroidImportance.HIGH,
+      });
+      await Notifications.setNotificationChannelAsync(CANAL_URGENTE, {
+        name: "Avisos urgentes de tu estudio",
+        description: "Cuando tu electrocardiograma podría mostrar algo grave y qué precauciones tomar.",
+        importance: Notifications.AndroidImportance.MAX,
+        sound: "default",
+        enableVibrate: true,
+        vibrationPattern: [0, 400, 250, 400, 250, 400],
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
       });
     }
     const actual = await Notifications.getPermissionsAsync();
@@ -105,10 +126,20 @@ export async function revisarAvisos(): Promise<number> {
   if (masReciente) await SecureStore.setItemAsync(LAST_KEY, masReciente).catch(() => {});
   if (!ultimo || nuevos.length === 0) return unread;
 
-  const aMostrar = nuevos.length > MAX_INDIVIDUALES
-    ? [{ id: "resumen", title: `Tienes ${nuevos.length} avisos nuevos`,
-        body: nuevos.slice(-2).map((n: any) => n.title).join(" · "), link: "app:notifications", type: "" }]
-    : nuevos;
+  // Los urgentes salen siempre uno por uno, en su canal; los demás se resumen si son muchos.
+  const urgentes = nuevos.filter((n: any) => n.type === TIPO_URGENTE);
+  const normales = nuevos.filter((n: any) => n.type !== TIPO_URGENTE);
+  for (const n of urgentes) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: n.title, body: n.body, data: { id: n.id, link: n.link, type: n.type },
+        sound: "default", priority: Notifications.AndroidNotificationPriority.MAX },
+      trigger: Platform.OS === "android" ? { channelId: CANAL_URGENTE } : null,
+    });
+  }
+  const aMostrar = normales.length > MAX_INDIVIDUALES
+    ? [{ id: "resumen", title: `Tienes ${normales.length} avisos nuevos`,
+        body: normales.slice(-2).map((n: any) => n.title).join(" · "), link: "app:notifications", type: "" }]
+    : normales;
   for (const n of aMostrar) {
     await Notifications.scheduleNotificationAsync({
       content: { title: n.title, body: n.body, data: { id: n.id, link: n.link, type: n.type } },

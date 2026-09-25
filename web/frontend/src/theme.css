@@ -518,3 +518,25 @@ textarea.input { resize: vertical; min-height: 96px; }
   .patient-card { flex-wrap: wrap; }
   .patient-actions { width: 100%; justify-content: flex-start; }
 }
+
+/* Alerta urgente a pantalla completa (components/UrgentAlerts.tsx). Cubre todo,
+   incluso la barra lateral: el médico tiene que abrir el estudio o marcar que la vio. */
+.urgent-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+  padding: 24px; background: rgba(110, 14, 20, 0.88); animation: urgent-pulse 1.6s ease-in-out infinite; }
+@keyframes urgent-pulse { 0%, 100% { background: rgba(110, 14, 20, 0.88); } 50% { background: rgba(160, 22, 30, 0.92); } }
+.urgent-card { width: 100%; max-width: 580px; background: #fff; border-radius: 18px; border-top: 10px solid var(--red);
+  padding: 30px 32px 28px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45); }
+.urgent-head { display: flex; align-items: center; gap: 12px; }
+.urgent-icon { width: 56px; height: 56px; border-radius: 50%; background: var(--red-soft); color: var(--red);
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.urgent-kicker { color: var(--red); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 13px; }
+.urgent-card h1 { margin: 16px 0 6px; font-size: 30px; color: var(--navy); }
+.urgent-patient { font-size: 17px; color: var(--navy); margin: 0 0 14px; }
+.urgent-reasons { margin: 0 0 14px; padding: 12px 16px 12px 34px; background: var(--red-soft); border-radius: 12px;
+  color: #9B1C22; font-weight: 700; font-size: 16px; line-height: 1.6; }
+.urgent-note { color: #52627A; font-size: 14px; margin: 0 0 22px; }
+.urgent-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-urgent { background: var(--red); color: #fff; font-size: 16px; padding: 12px 22px; }
+.btn-urgent:hover { background: #C9383D; }
+.btn-urgent-ghost { background: #fff; color: var(--navy); border: 1px solid #E1E7F0; font-size: 15px; padding: 12px 18px; }
+@media (prefers-reduced-motion: reduce) { .urgent-overlay { animation: none; } }

@@ -38,12 +38,13 @@ describe("Flujo del paciente / app móvil (TDD)", () => {
     expect(res.body.record_number).toBeTruthy();
   });
 
-  it("ve sus propios estudios (incluye el prediagnosticado sembrado)", async () => {
+  it("ve sus propios estudios, sin el prediagnóstico de la IA (lo revisa su médico)", async () => {
     const res = await request(app).get("/api/me/studies").set("Authorization", `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
     expect(res.body.length).toBeGreaterThan(0);
-    expect(res.body[0].prediction).toBeTruthy();
+    expect(res.body[0].prediction).toBeUndefined();
+    expect(res.body[0].review).toBe("en_revision");
   });
 
   it("sube su propio ECG sin patient_id (usa su expediente)", async () => {

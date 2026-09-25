@@ -129,6 +129,20 @@ El equipo del hospital imprime a **2.5 mm/mV** y en 3×4 con 3 tiras de ritmo: e
 El backend agregó al arrancar `predictions.measurements` y `studies.ia_error`. APK **1.3.0** (versionCode 4,
 universal) publicado en GitHub como release `v1.3.0-movil`; se instala encima del 1.2.0 (misma firma).
 
+### Ronda 2026-09-24, tarde (sin desplegar)
+
+Detalle en [`cambios/2026-09-24-alertas-de-riesgo-alto.md`](cambios/2026-09-24-alertas-de-riesgo-alto.md).
+El paciente ya no recibe el prediagnóstico de la IA (el servidor devuelve `PatientStudy`). Si el estudio
+es de riesgo alto (regla de la cola del panel, `web/backend/src/services/risk.ts`), el paciente ve a
+pantalla completa que podría ser grave y qué precauciones tomar, y los médicos con acceso reciben una
+alerta en tiempo real a pantalla completa (Server-Sent Events, `GET /api/events`) que queda en la
+bitácora al verla. Contrato OpenAPI 0.7.0. Para desplegar: backend `v7`, frontend `v8` y APK 1.4.0
+(versionCode 5).
+
+Ese mismo día se hizo el análisis de seguridad (25 brechas, sólo documentadas; está en el documento de
+Seguridad de Claude Docs y en `docs/SEGURIDAD.md` sección 0.2) y se escribió
+[`ia/CardioDetect_Modulo_IA.md`](ia/CardioDetect_Modulo_IA.md), el documento extenso del módulo de IA.
+
 **Reporte de titulación (2026-09-24):** `docs/reporte-titulacion/` genera el reporte de proyecto o prototipo (sección 4.1 de la guía de titulación del CETI): `python build.py` y después `actualizar_indice_y_pdf.ps1` (Word actualiza índice y exporta PDF). 69 páginas.
 
 **Ramas:** sólo existe `master`. La rama `docs/documento-tecnico-expandido` tenía código (PostgreSQL,

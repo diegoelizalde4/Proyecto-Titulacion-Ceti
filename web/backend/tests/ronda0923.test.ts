@@ -73,9 +73,10 @@ describe("Fotos que la IA no lee", () => {
 describe("Mediciones del trazo", () => {
   it("se guardan con la predicción y vuelven al leer el estudio", async () => {
     const up = await subir();
-    expect(up.body.prediction.measurements).toEqual(MEDICIONES);
+    // El paciente que sube la foto no las recibe: son para su médico.
+    expect(up.body.prediction).toBeUndefined();
     const leido = await request(app).get(`/api/studies/${up.body.id}`).set(H(doctor));
-    expect(leido.body.prediction.measurements.qtc_ms).toBe(507);
+    expect(leido.body.prediction.measurements).toEqual(MEDICIONES);
     expect(leido.body.ia_error ?? null).toBeNull();
   });
 });

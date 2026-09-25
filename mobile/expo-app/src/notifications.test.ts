@@ -23,7 +23,9 @@ jest.mock("expo-notifications", () => ({
   setNotificationChannelAsync: jest.fn(),
   getPermissionsAsync: jest.fn(async () => ({ granted: true })),
   requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
-  AndroidImportance: { HIGH: 4 },
+  AndroidImportance: { HIGH: 4, MAX: 5 },
+  AndroidNotificationPriority: { MAX: "max" },
+  AndroidNotificationVisibility: { PUBLIC: 1 },
 }));
 jest.mock("expo-task-manager", () => ({ defineTask: jest.fn(), isTaskRegisteredAsync: jest.fn(async () => false) }));
 jest.mock("expo-background-task", () => ({
@@ -76,6 +78,20 @@ describe("Revisión de avisos", () => {
     await revisarAvisos();
     expect(programar).toHaveBeenCalledTimes(1);
     expect(programar.mock.calls[0][0].content.title).toBe("Tienes 5 avisos nuevos");
+  });
+
+  it("el aviso de que el estudio podría ser grave sale solo, con sonido y prioridad máxima", async () => {
+    avisos.mockResolvedValue({ unread: 0, data: [n("a", "2026-09-18T10:00:00Z")] });
+    await revisarAvisos();
+    const normales = ["1", "2", "3", "4"].map((i) => n(i, `2026-09-18T11:0${i}:00Z`));
+    const grave = n("g", "2026-09-18T11:09:00Z", { type: "study_alert", title: "Aviso importante sobre tu electrocardiograma" });
+    avisos.mockResolvedValue({ unread: 5, data: [grave, ...normales] });
+    await revisarAvisos();
+    expect(programar).toHaveBeenCalledTimes(2);
+    const urgente = programar.mock.calls[0][0].content;
+    expect(urgente).toMatchObject({ title: "Aviso importante sobre tu electrocardiograma", sound: "default",
+      priority: "max", data: { type: "study_alert", link: "app:study:g" } });
+    expect(programar.mock.calls[1][0].content.title).toBe("Tienes 4 avisos nuevos");
   });
 });
 

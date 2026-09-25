@@ -3,7 +3,8 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert } fr
 import { colors } from "../theme";
 import { api } from "../api";
 import { pickAndUploadEcg, type FuenteImagen } from "../upload";
-import { ClassBadge } from "../components/ClassBadge";
+import { EstadoEstudio } from "../components/EstadoEstudio";
+import { AlertaGraveModal } from "../components/AlertaGrave";
 import { Icon } from "../components/Icon";
 import { Mascot } from "../components/Brand";
 
@@ -19,6 +20,8 @@ export function HomeScreen({ user, navigate, avisos = 0 }:
   useEffect(() => { api.currentAnnouncements().then(setMantenimiento).catch(() => {}); }, []);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  // Estudio recién subido que podría ser grave: se muestra la alerta a pantalla completa.
+  const [alerta, setAlerta] = useState<any>(null);
 
   function load() { api.studies().then(setStudies).catch(() => {}).finally(() => setLoading(false)); }
   useEffect(load, []);
@@ -34,11 +37,28 @@ export function HomeScreen({ user, navigate, avisos = 0 }:
         if (study.ia_error) {
           Alert.alert("No pudimos leer tu foto", `${study.ia_error.message}\n\n${CONSEJO_FOTO}`);
         }
+        // Podría ser grave: primero las precauciones, a pantalla completa.
+        if (study.alert) { setAlerta(study); return; }
         navigate("studyDetail", { id: study.id });
       }
     } catch (e: any) {
       Alert.alert("Error", e.message ?? "No se pudo subir el ECG.");
     } finally { setUploading(false); }
+  }
+
+  /** Al cerrar la alerta: el aviso del teléfono de ese estudio ya no hace falta. */
+  async function cerrarAlerta(ir: "studyDetail" | "messages") {
+    const s = alerta;
+    setAlerta(null);
+    try {
+      const { data } = await api.notifications();
+      for (const n of data)
+        if (n.type === "study_alert" && n.link === `app:study:${s.id}` && !n.read_at) await api.readNotification(n.id);
+    } catch { /* el aviso se puede leer después en «Avisos» */ }
+    if (ir === "messages") {
+      const fecha = new Date(s.created_at).toLocaleDateString("es-MX", { day: "numeric", month: "long" });
+      navigate("messages", { anchor: { kind: "study", id: s.id, label: `ECG del ${fecha}` } });
+    } else navigate("studyDetail", { id: s.id });
   }
 
   const last = studies[0];
@@ -135,11 +155,14 @@ export function HomeScreen({ user, navigate, avisos = 0 }:
           style={card}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
             <Text style={{ color: colors.text2 }}>ECG · {new Date(last.created_at).toLocaleDateString()}</Text>
-            {last.prediction ? <ClassBadge cls={last.prediction.predicted_class} /> :
-              <Text style={{ color: colors.amber }}>{last.status}</Text>}
+            <EstadoEstudio study={last} />
           </View>
         </TouchableOpacity>
       )}
+
+      <AlertaGraveModal visible={!!alerta} message={alerta?.alert?.message}
+        onEntendido={() => { void cerrarAlerta("studyDetail"); }}
+        onEscribir={() => { void cerrarAlerta("messages"); }} />
     </ScrollView>
   );
 }

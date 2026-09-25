@@ -4,7 +4,7 @@ import { store } from "../store/index.js";
 import { requireAuth } from "../middleware/auth.js";
 import { PHONE_RE, clearableText } from "../services/validation.js";
 import { doctorIdsOf, notify } from "../services/notify.js";
-import { serializeStudy } from "../services/studies.js";
+import { patientStudyView } from "../services/studies.js";
 import { patientDetail } from "../services/patients.js";
 import { withDetails } from "../services/prescriptions.js";
 
@@ -57,7 +57,8 @@ meRouter.get("/me/studies", requireAuth, async (req, res) => {
   const p = await store.patientByUser(req.user!.id);
   if (!p) return res.status(404).json({ message: "Sin expediente vinculado." });
   const list = await store.studiesOf(p.id);
-  res.json(list.map(serializeStudy));
+  // Sin el prediagnóstico de la IA: el paciente ve el resultado cuando su médico valida.
+  res.json(list.map(patientStudyView));
 });
 
 // Recetas del paciente autenticado.
