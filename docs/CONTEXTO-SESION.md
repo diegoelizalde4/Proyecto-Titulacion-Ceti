@@ -129,15 +129,18 @@ El equipo del hospital imprime a **2.5 mm/mV** y en 3×4 con 3 tiras de ritmo: e
 El backend agregó al arrancar `predictions.measurements` y `studies.ia_error`. APK **1.3.0** (versionCode 4,
 universal) publicado en GitHub como release `v1.3.0-movil`; se instala encima del 1.2.0 (misma firma).
 
-### Ronda 2026-09-24, tarde (sin desplegar)
+### Ronda 2026-09-24, tarde (desplegada el mismo día)
 
 Detalle en [`cambios/2026-09-24-alertas-de-riesgo-alto.md`](cambios/2026-09-24-alertas-de-riesgo-alto.md).
 El paciente ya no recibe el prediagnóstico de la IA (el servidor devuelve `PatientStudy`). Si el estudio
 es de riesgo alto (regla de la cola del panel, `web/backend/src/services/risk.ts`), el paciente ve a
 pantalla completa que podría ser grave y qué precauciones tomar, y los médicos con acceso reciben una
 alerta en tiempo real a pantalla completa (Server-Sent Events, `GET /api/events`) que queda en la
-bitácora al verla. Contrato OpenAPI 0.7.0. Para desplegar: backend `v7`, frontend `v8` y APK 1.4.0
-(versionCode 5).
+bitácora al verla. Contrato OpenAPI 0.7.0.
+
+**Desplegada** con `infra/azure/redeploy-v7.ps1`: backend `v7` (`--0000007`) y frontend `v8`
+(`--0000008`); la IA sigue en `v4`. Humo 8/8. APK **1.4.0** (versionCode 5, universal, misma firma)
+publicado como release `v1.4.0-movil`. Commits `c4c4bc7` (documentación) y `c245bd7` (alertas).
 
 Ese mismo día se hizo el análisis de seguridad (25 brechas, sólo documentadas; está en el documento de
 Seguridad de Claude Docs y en `docs/SEGURIDAD.md` sección 0.2) y se escribió
@@ -199,6 +202,7 @@ Scripts en [`infra/azure/`](../infra/azure/) (leen los secretos de `azure-secret
 | `redeploy-v4.ps1` | Despliegue del 2026-09-18 (mañana): IA `v2` (modelo 1.1.0), backend `v4`, frontend `v5`, secreto `admin-password` |
 | `redeploy-v5.ps1` | Despliegue del 2026-09-18 (noche): IA `v3`, backend `v5`, frontend `v6`. Espera la IA sana antes del backend |
 | `redeploy-v6.ps1` | Despliegue del 2026-09-24: IA `v4` (modelo 1.2.0, lector de fotos), backend `v6`, frontend `v7` |
+| `redeploy-v7.ps1` | Despliegue del 2026-09-24 (tarde): backend `v7` y frontend `v8` (alertas de riesgo alto, paciente sin prediagnóstico). No toca la IA |
 | `e2e-v2.ps1` | Prueba de punta a punta. Pide el código del autenticador: `.\e2e-v2.ps1 -CodigoMedico 123456 [-CodigoPaciente 654321]` |
 
 Para la siguiente versión, copia `redeploy-v6.ps1` y sube las etiquetas (`$iaTag`, `$backTag`, `$frontTag`).

@@ -6,7 +6,7 @@ paciente. Pidió quitarlas y, a cambio, que si la IA detecta algo grave el pacie
 de que podría ser grave, con las precauciones, y el médico una alerta en tiempo real que ocupe toda la
 pantalla.
 
-Sin desplegar ni compilar el APK todavía (ver «Para desplegar»).
+Desplegada el 2026-09-24 (backend `v7`, web `v8`) y APK 1.4.0 publicado (ver «Despliegue»).
 
 ## Qué cuenta como grave
 
@@ -97,14 +97,19 @@ del backend: valen mientras corra en una réplica, igual que el contador de inte
   0.3 s antes de que el paciente recibiera su propia respuesta. «Enterado» la cerró y restauró el
   título de la pestaña.
 
-## Para desplegar
+## Despliegue
 
-1. Backend y web: construir y subir `cardio-back:v7` y `cardio-front:v8` (el patrón de
-   `infra/azure/redeploy-v6.ps1`). No hay cambios de esquema en la base: las notificaciones nuevas usan
-   la misma tabla.
-2. APK 1.4.0 (`versionCode` 5), con `npm run android:actualizar` para conservar la firma. Hasta que se
-   instale, la app 1.3.0 ya no muestra el prediagnóstico (el servidor no lo manda) y dice «Tu estudio
-   está en proceso», pero no tiene la pantalla de precauciones: el paciente sólo recibe el aviso normal.
+Desplegada el mismo 24 de septiembre con `infra/azure/redeploy-v7.ps1`: backend `cardio-back:v7`
+(revisión `ca-cardio-back--0000007`) y web `cardio-front:v8` (`ca-cardio-front--0000008`); la IA sigue
+en `cardio-ia:v4`. No hubo cambios de esquema: las notificaciones nuevas usan la misma tabla. Sin
+sesión, las rutas nuevas (`/api/alerts`, `/api/events`, `/api/me/studies`) responden 401 y la prueba de
+humo (`infra/azure/humo.ps1`) pasó 8 de 8. El flujo en tiempo real con sesión en Azure no se probó: exige
+el segundo factor de una cuenta real. Si no llegara por algún proxy, la web trae las alertas cada 30 s.
+
+APK 1.4.0 (`versionCode` 5, universal, misma firma que la 1.3.0) publicado en GitHub como release
+`v1.4.0-movil`; se instala encima de la anterior sin perder la sesión. Mientras un teléfono siga con la
+1.3.0, la app ya no muestra el prediagnóstico (el servidor no lo manda) y dice «Tu estudio está en
+proceso», pero no tiene la pantalla de precauciones: ese paciente sólo recibe el aviso normal.
 
 ## Límites
 
