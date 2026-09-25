@@ -51,6 +51,26 @@ DELETE FROM trusted_devices WHERE user_id = (SELECT id FROM users WHERE email = 
 La clave `MFA_ENCRYPTION_KEY` no debe cambiar una vez desplegada: con otra clave los secretos
 guardados no se pueden descifrar y todos los usuarios tendrían que restablecer su autenticador.
 
+## 0.2 Estado de los controles transversales (sección 4) al 24 de septiembre
+
+La sección 4 describe el diseño completo, no lo construido. El 24 de septiembre se revisó el código
+y el despliegue en Azure para ver qué parte existe. El análisis completo, con 25 brechas ordenadas por
+riesgo y un plan de corrección, está en el documento «CardioDetect — Seguridad de la aplicación» de
+Claude Docs, secciones 13 a 15. Diego decidió documentar las brechas sin corregirlas todavía.
+
+| Control de la sección 4 | Estado real |
+|---|---|
+| Cifrado en tránsito y redirección a HTTPS | Implementado: HTTP responde 301. No hay HSTS. La conexión a PostgreSQL va cifrada, pero no verifica el certificado del servidor. |
+| Cifrado de datos sensibles en la aplicación | Sólo los secretos TOTP (AES-256-GCM). Expedientes y recetas tienen el cifrado en reposo del proveedor. |
+| Secretos en Key Vault | No. Viven como secretos de cada Container App; Blob Storage usa identidad administrada. No hay secretos en el repositorio ni en su historial. |
+| RBAC y autorización por recurso | Implementado con `canAccessPatient`. El backend entra a la base con el usuario administrador del servidor. |
+| Bitácora inmutable con accesos a expedientes | Registra cambios, no consultas, y la tabla admite `UPDATE` y `DELETE`. |
+| Límite de intentos en login, TOTP y firma | Sólo en códigos TOTP y de activación (5 fallos, 15 minutos). La contraseña de acceso y la de firma no tienen límite. |
+| Encabezados de seguridad | Ninguno. Sólo se quitó `X-Powered-By`. |
+| Dependencias auditadas en el CI | El CI no audita. `npm audit` manual: 3 avisos moderados en el backend y 2 en la web. |
+| IA no expuesta y con `X-Service-Key` | Implementado: la IA responde 404 desde internet. |
+| Imágenes con acceso de corta duración | Implementado como enlace firmado de 10 minutos que pasa por el backend. |
+
 ---
 
 ## 1. Autenticación e identidad (login) — modelo híbrido
