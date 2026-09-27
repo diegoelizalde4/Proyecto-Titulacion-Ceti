@@ -50,9 +50,11 @@ test.describe.serial("Médico en la web", () => {
     await page.getByRole("button", { name: "Verificar e ingresar" }).click();
     await expect(page).not.toHaveURL(/\/login/);
 
-    // Expediente de la paciente sembrada.
+    // Expediente de la paciente sembrada. Cada fila de la lista trae además los
+    // enlaces «Mensaje a …», «Cita para …» y «Receta para …», cuyo nombre accesible
+    // también contiene el de la paciente: se busca el enlace con el nombre exacto.
     await page.goto("/pacientes");
-    await page.getByRole("link", { name: "María López Hernández" }).click();
+    await page.getByRole("link", { name: "María López Hernández", exact: true }).click();
     await expect(page.getByRole("heading", { name: "María López Hernández" })).toBeVisible();
 
     // Estudio prediagnosticado -> autorizar.

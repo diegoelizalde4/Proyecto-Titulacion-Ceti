@@ -12,7 +12,12 @@ export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
   workers: 1,
-  retries: process.env.CI ? 1 : 0,
+  // Sin reintentos. Las pruebas son una secuencia (describe.serial) contra un
+  // backend en memoria que Playwright no reinicia entre intentos: al reintentar,
+  // la secuencia empieza de nuevo pero el backend conserva lo que dejó el primer
+  // intento (p. ej. el autenticador del médico ya configurado), así que el
+  // reintento fallaba por otra causa y tapaba el error original.
+  retries: 0,
   reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
