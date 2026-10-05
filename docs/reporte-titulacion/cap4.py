@@ -17,31 +17,39 @@ def analisis(doc):
       "las hipótesis y se discuten los problemas de método, las limitaciones y el trabajo futuro.")
 
     h3(doc, "4.1.1 Desempeño del modelo")
-    p(doc, "El modelo 1.2.0 obtuvo una exactitud de 0.970 ± 0.010 y un F1 macro de 0.967 ± 0.012 "
-      "en validación cruzada de cinco particiones sobre el conjunto de entrenamiento. En el "
-      "conjunto de prueba, 186 imágenes que el modelo nunca vio, la exactitud fue de 0.968 y el "
-      "área bajo la curva ROC de 0.999. Reconoció los 48 infartos agudos del conjunto de prueba, "
-      "que era la meta más importante.")
-    tabla(doc, "Métricas del modelo en el conjunto de prueba",
-          ["Métrica", "Modelo 1.1.0", "Modelo 1.2.0", "Meta"],
-          [["Exactitud (validación cruzada)", "0.924 ± 0.038", "0.970 ± 0.010", "≥ 0.85"],
-           ["Exactitud (prueba)", "0.968", "0.968", ""],
-           ["F1 macro (prueba)", "0.968", "0.965", ""],
-           ["ROC-AUC uno contra el resto", "0.999", "0.999", ""],
-           ["Sensibilidad infarto agudo (MI)", "1.00", "1.00", "≥ 0.95"],
-           ["Sensibilidad latido anormal (HB)", "0.87", "0.91", ""],
-           ["Sensibilidad historial de infarto (PMI)", "1.00", "0.94", ""],
-           ["Sensibilidad normal", "1.00", "1.00", ""]],
-          [6.0, 3.3, 3.3, 3.9],
-          nota="Prueba con el 20 % de las imágenes (186), separado con semilla fija.")
-    figura(doc, "rep-confusion-120.png", "Matriz de confusión del modelo 1.2.0", 9.5,
-           nota="Filas: clase real; columnas: clase predicha. Orden: HB, MI, Normal, PMI.")
-    p(doc, "Los seis errores se concentraron en dos confusiones. Cuatro latidos anormales se "
-      "clasificaron como normales o como historial de infarto, y dos historiales de infarto como "
-      "latido anormal. Ningún infarto agudo se clasificó como normal, que era el error que el "
-      "ciclo DMAIC definió como crítico. La versión 1.2.0 mejoró la sensibilidad del latido "
-      "anormal (de 0.87 a 0.91) a costa de la del historial de infarto (de 1.00 a 0.94); con 34 "
-      "casos de esa clase en la prueba, la diferencia equivale a dos estudios.")
+    p(doc, "El modelo 1.2.0 se evaluó dos veces. La evaluación original partió el conjunto de "
+      "datos por imagen y dio una exactitud de 0.970 ± 0.010 en validación cruzada y de 0.968 en "
+      "el conjunto de prueba, con los 48 infartos agudos de la prueba reconocidos. El 27 de "
+      "septiembre una evaluación extendida encontró que el conjunto de datos repite archivos: "
+      "las 927 imágenes son 490 electrocardiogramas distintos, y las 239 de infarto agudo son "
+      "30 archivos copiados hasta ocho veces. Con la partición por imagen, 119 de las 186 "
+      "imágenes de prueba tenían su copia exacta en el entrenamiento, y el modelo acertó todas "
+      "esas. Las cifras que valen son las de la evaluación con cada electrocardiograma una sola "
+      "vez.")
+    tabla(doc, "Métricas del modelo 1.2.0 con y sin copias en la evaluación",
+          ["Métrica", "Partición por imagen (con copias)", "ECG distintos (sin fuga)", "Meta"],
+          [["Exactitud en validación cruzada", "0.970 ± 0.010", "0.903 ± 0.019", "≥ 0.85"],
+           ["Exactitud en prueba o fuera de pliegue", "0.968", "0.904 (0.875 a 0.927)", ""],
+           ["F1 macro", "0.965", "0.85", ""],
+           ["ROC-AUC uno contra el resto", "0.999", "0.987", ""],
+           ["Sensibilidad infarto agudo (MI)", "1.00", "0.60 (0.41 a 0.77)", "≥ 0.95"],
+           ["Sensibilidad latido anormal (HB)", "0.91", "0.95", ""],
+           ["Sensibilidad historial de infarto (PMI)", "0.94", "0.81", ""],
+           ["Sensibilidad normal", "1.00", "0.95", ""]],
+          [5.6, 3.9, 3.9, 3.1],
+          nota="Con copias: validación cruzada de cinco particiones y prueba con 186 imágenes. "
+               "Sin fuga: validación cruzada 5 × 5 y predicción fuera de pliegue sobre 490 "
+               "electrocardiogramas distintos; intervalos de confianza al 95 %.")
+    figura(doc, "rep-confusion-sinfuga.png", "Matriz de confusión del modelo sin fuga", 9.5,
+           nota="Predicción fuera de pliegue sobre 490 electrocardiogramas distintos. Filas: "
+                "clase real; columnas: clase predicha.")
+    p(doc, "Sin fuga, los errores se concentran en el latido anormal como clase de destino: 13 "
+      "historiales de infarto y 8 infartos agudos se clasificaron así. De los 30 infartos "
+      "agudos, 18 se reconocieron y 2 se clasificaron como normales, que es el error que el "
+      "ciclo DMAIC definió como crítico. Con tan pocos infartos distintos, el intervalo de la "
+      "sensibilidad va de 0.41 a 0.77. Bajar el umbral de esa clase a 0.2 la subiría a 0.83 con "
+      "seis falsos positivos, pero la cifra es optimista mientras el umbral no se fije con "
+      "validación anidada. El modelo desplegado no se ha reentrenado.")
     p(doc, "Estas cifras se obtuvieron con imágenes de un solo hospital y un solo formato, así que "
       "describen el desempeño en ese dominio. La prueba con fotografías reales de otro equipo, que "
       "se analiza a continuación, es la que dice cuánto de ese desempeño sobrevive fuera de él.")
@@ -134,14 +142,14 @@ def analisis(doc):
           [["1. Lector de fotografías que rechace lo que no es ECG", "14 de 18 hojas reales leídas; "
                                                                    "2 de 2 no-ECG rechazadas", "Sí"],
            ["2. Clasificador con exactitud ≥ 0.85 y sensibilidad MI ≥ 0.95",
-            "0.970 en validación cruzada; sensibilidad MI 1.00", "Sí"],
+            "0.903 sin fuga; sensibilidad MI 0.60", "Parcial"],
            ["3. Mediciones comparables con las impresas", "FC y QRS cercanas; QT sistemáticamente "
                                                          "corto; PR poco disponible", "Parcial"],
-           ["4. API REST con seguridad", "Autenticación en dos pasos, roles, bitácora; 209 pruebas",
+           ["4. API REST con seguridad", "Autenticación en dos pasos, roles, bitácora; 222 pruebas",
             "Sí"],
            ["5. Panel web del médico", "Cola de riesgo, estudio, validación, expediente, citas, "
                                       "recetas y mensajes", "Sí"],
-           ["6. Aplicación del paciente", "APK 1.3.0 para Android 7 o superior", "Sí"],
+           ["6. Aplicación del paciente", "APK 1.4.0 para Android 7 o superior", "Sí"],
            ["7. Despliegue con inferencia < 5 s", "En Azure; 2.1 a 4.6 s por foto en la "
                                                  "computadora de desarrollo", "Sí"]],
           [5.8, 8.2, 2.5])
@@ -149,30 +157,34 @@ def analisis(doc):
       "avance con los mismos indicadores con que se planeó.")
     tabla(doc, "Objetivos y resultados clave al cierre",
           ["Objetivo", "Resultado clave", "Meta", "Resultado"],
-          [["Clasificador confiable", "Exactitud en validación cruzada", "≥ 0.85", "0.970"],
-           ["Clasificador confiable", "Sensibilidad del infarto agudo", "≥ 0.95", "1.00"],
+          [["Clasificador confiable", "Exactitud en validación cruzada sin fuga", "≥ 0.85",
+            "0.903"],
+           ["Clasificador confiable", "Sensibilidad del infarto agudo", "≥ 0.95",
+            "0.60 (no cumplido)"],
            ["Aprender señal clínica", "Morfología sola frente a modelo completo", "Diferencia ≤ 0.02",
-            "0.974 frente a 0.975"],
+            "0.906 frente a 0.903"],
            ["Costo de inferencia bajo", "Tiempo por fotografía en procesador común", "< 5 s",
             "2.1 a 4.6 s"],
            ["Trazabilidad clínica", "Flujo completo persistente tras reiniciar", "100 %",
             "Verificado con PostgreSQL"],
            ["Calidad del código", "Pruebas en integración continua", "Suite en verde",
-            "489 pruebas en verde"],
+            "512 pruebas en verde el 5 de octubre"],
            ["Pertinencia clínica", "Encuestas y entrevistas", "2 encuestas y 1 entrevista",
             "3 encuestas y 2 entrevistas"]],
           [3.8, 5.4, 3.2, 4.1])
-    p(doc, "La **hipótesis H1** se confirmó: la señal reconstruida permitió clasificar con "
-      "exactitud de 0.970 y sin perder ningún infarto agudo. La **hipótesis H2** se confirmó con "
-      "el experimento de control: sólo con rasgos de calibración el modelo acierta al azar "
-      "(0.315) y sólo con morfología rinde igual que el completo (0.974 frente a 0.975). La "
+    p(doc, "La **hipótesis H1** se confirmó en parte: la señal reconstruida permitió clasificar "
+      "con exactitud de 0.903 evaluada sin copias, pero se perdieron 12 de 30 infartos agudos, "
+      "y la sensibilidad de 0.60 queda lejos de la meta. La **hipótesis H2** se confirmó con "
+      "el experimento de control, repetido sin copias: sólo con rasgos de calibración el modelo "
+      "queda cerca del azar (0.333) y sólo con morfología rinde igual que el completo (0.906 "
+      "frente a 0.903). La "
       "**hipótesis H3** se confirmó en su primera parte (todas las imágenes que no son ECG se "
       "rechazaron) y en parte la segunda: se leyeron 14 de 18 hojas, y las cuatro restantes se "
       "rechazaron en lugar de leerse mal. La **hipótesis H4** se confirmó para la frecuencia y el "
       "QRS y se refutó para el QT con el método actual.")
 
     h3(doc, "4.1.5 Problemas metodológicos encontrados")
-    p(doc, "Cuatro problemas cambiaron el rumbo del trabajo y se registran porque dejan "
+    p(doc, "Cinco problemas cambiaron el rumbo del trabajo y se registran porque dejan "
       "aprendizajes. El primero fue el desfase entre entrenamiento y servicio: el modelo de "
       "junio se evaluó con 0.97 de exactitud, pero en producción recibía rasgos calculados con "
       "otra versión del código y su exactitud real era de 0.81. Se detectó comparando rasgos "
@@ -183,7 +195,12 @@ def analisis(doc):
       "+ 3 y la ganancia de 2.5 mm/mV. El tercero fue que la integración continua nunca se "
       "había ejecutado hasta que el documento de pruebas lo detectó el 17 de septiembre. El "
       "cuarto fue un reactivo de la encuesta B publicado con una opción sin etiqueta, que dejó "
-      "21 de 30 respuestas sin interpretación posible.")
+      "21 de 30 respuestas sin interpretación posible. El quinto, y el de mayor efecto, fue que "
+      "el conjunto de datos repite archivos: dos probabilidades idénticas en imágenes distintas "
+      "llevaron a comparar los archivos byte por byte, y el 27 de septiembre se encontró que la "
+      "partición por imagen ponía copias de la prueba en el entrenamiento. La exactitud real "
+      "bajó de 0.97 a 0.90 y la sensibilidad para el infarto agudo, de 1.00 a 0.60. La lección "
+      "es partir siempre por paciente o por archivo, nunca por imagen.")
 
     h3(doc, "4.1.6 Implicaciones, limitaciones e investigaciones futuras")
     p(doc, "La implicación principal es que una fotografía tomada con un teléfono común basta "
@@ -193,7 +210,8 @@ def analisis(doc):
       "prueba con datos de campo debe hacerse lo antes posible.")
     p(doc, "Las limitaciones son claras. El modelo reconoce cuatro clases, y el médico "
       "entrevistado pidió taquiarritmias, bradiarritmias y alteraciones de la conducción antes de "
-      "un piloto. Todo el entrenamiento proviene de un solo hospital. La prueba con fotografías "
+      "un piloto. Todo el entrenamiento proviene de un solo hospital y sólo incluye 30 infartos "
+      "agudos distintos, de ahí la sensibilidad de 0.60. La prueba con fotografías "
       "reales fue pequeña. La firma de recetas es simple y no avanzada. No se midió el tiempo "
       "que la herramienta ahorra al médico. Y el sistema no es un dispositivo médico certificado.")
     tabla(doc, "Investigaciones futuras propuestas",
@@ -222,9 +240,13 @@ def puesta_en_marcha(doc):
     p(doc, "El prototipo opera integrado en Microsoft Azure, región México Central, desde el 12 "
       "de septiembre de 2026. La versión que describe este reporte se desplegó el 24 de "
       "septiembre con el servicio de IA en su versión 4 (modelo 1.2.0), el backend en su versión "
-      "6 y el frontend en su versión 7. El script de despliegue verificó cada componente: la IA "
-      "quedó en ejecución y sana, el backend respondió que la IA estaba conectada, el frontend "
-      "sirvió el código nuevo, y las rutas protegidas respondieron 401 sin sesión.")
+      "7 y el frontend en su versión 8; el 5 de octubre las tres seguían en ejecución. Esa "
+      "última versión quitó al paciente el prediagnóstico de la IA, que ahora sólo ve el "
+      "resultado validado, y añadió alertas de riesgo alto: al paciente le indica qué "
+      "precauciones tomar y al médico le llega en tiempo real. El script de despliegue verificó "
+      "cada componente: la IA quedó en ejecución y sana, el backend respondió que la IA estaba "
+      "conectada, el frontend sirvió el código nuevo, y las rutas protegidas respondieron 401 "
+      "sin sesión.")
     tabla(doc, "Recursos del prototipo en Azure",
           ["Recurso", "Servicio de Azure", "Configuración"],
           [["Servicio de IA", "Container Apps", "1 vCPU, 2 GiB; ingreso sólo interno; clave de "
@@ -236,7 +258,8 @@ def puesta_en_marcha(doc):
                                                 "contenedor de expedientes"],
            ["Imágenes de Docker", "Container Registry", "Nivel básico"],
            ["Registros", "Log Analytics", "Registros de los contenedores"],
-           ["Presupuesto", "Cost Management", "30 USD al mes con alertas al 50 y 90 %"]],
+           ["Presupuesto", "Cost Management", "30 USD al mes con alertas al 50 y 90 %; el gasto "
+                                              "real es de unos 40 USD (sección 1.4.2)"]],
           [3.6, 5.0, 7.9])
     p(doc, "La validación integrada se hizo en tres niveles. Las pruebas automatizadas "
       "comprobaron cada componente contra su contrato. La prueba de extremo a extremo recorrió "
@@ -260,7 +283,7 @@ def puesta_en_marcha(doc):
       "llevarlos a la base de datos. El análisis de costos mostró que el gasto es casi todo "
       "fijo, de modo que atender a más médicos baja el costo por estudio.")
     p(doc, "La aplicación del paciente se distribuye como archivo instalable para Android 7 o "
-      "superior, en teléfonos de 32 y 64 bits. La versión 1.3.0 se publicó en el repositorio del "
+      "superior, en teléfonos de 32 y 64 bits. La versión 1.4.0 se publicó en el repositorio del "
       "proyecto el 24 de septiembre y se instala encima de la anterior sin perder la sesión, "
       "porque conserva el paquete y la firma.")
 
@@ -272,9 +295,11 @@ def conclusiones(doc):
       "frecuencia, los intervalos y los ejes, propone una de cuatro clases con sus razones y "
       "deja la decisión al médico, dentro de un sistema con expediente, citas, recetas, mensajes "
       "y una aplicación para el paciente, desplegado en la nube.")
-    p(doc, "El modelo alcanzó una exactitud de 0.970 en validación cruzada y no dejó pasar ningún "
-      "infarto agudo en la prueba. El experimento de control demostró que aprende la forma del "
-      "trazado y no el modo de digitalizarlo. El lector guiado por el papel rechazó todas las "
+    p(doc, "Evaluado con cada electrocardiograma una sola vez, el modelo alcanzó una exactitud "
+      "de 0.903, pero reconoce sólo seis de cada diez infartos agudos, porque el conjunto de "
+      "datos tiene 30 infartos distintos. Esa sensibilidad es el pendiente principal del modelo "
+      "y la razón por la que la validación del médico es obligatoria. El experimento de control "
+      "demostró que aprende la forma del trazado y no el modo de digitalizarlo. El lector guiado por el papel rechazó todas las "
       "imágenes que no eran electrocardiogramas y leyó 14 de 18 hojas reales, incluida una "
       "doblada y un formato distinto al del entrenamiento. La frecuencia y el QRS medidos en la "
       "foto se acercaron a los del equipo; el QT todavía no.")

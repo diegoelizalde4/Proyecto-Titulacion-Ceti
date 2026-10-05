@@ -138,7 +138,14 @@ def descripcion_general(doc):
             "Charter y enmaquetado"],
            ["23 y 24 de septiembre", "Eliminación de estudios, lector de fotos por papel "
                                      "milimétrico, mediciones, modelo 1.2.0, panel y bandeja nuevos",
-            "Versión desplegada; APK 1.3.0; este reporte"]],
+            "Versión desplegada; APK 1.3.0; este reporte"],
+           ["24 de septiembre (tarde)", "El paciente deja de ver el prediagnóstico de la IA; "
+                                        "alertas de riesgo alto en tiempo real",
+            "Versión desplegada; APK 1.4.0"],
+           ["27 de septiembre", "Evaluación extendida del modelo: archivos repetidos en el conjunto "
+                                "de datos; cifras sin fuga", "Documento del módulo de IA"],
+           ["5 de octubre", "Gasto real de Azure, presupuesto detallado y normas de calidad",
+            "Project Charter 2.8 y este reporte actualizado"]],
           [3.3, 8.7, 4.5])
     p(doc, "Los meses de julio y agosto tuvieron poca actividad registrada: el equipo los dedicó "
       "a la documentación de titulación y el desarrollo se retomó en septiembre. La mayor parte "
@@ -200,8 +207,9 @@ def diseno_y_experimentacion(doc):
            ["Físicos", "Computadora de desarrollo con Windows 10 (procesador de 4 núcleos, sin "
                        "tarjeta gráfica dedicada); teléfono Samsung Galaxy M35 con Android 16",
             "Programar, entrenar y probar la aplicación"],
-           ["Financieros", "Suscripción Azure for Students; costo de operación de 56 a 150 USD al "
-                           "mes", "Despliegue en la nube"],
+           ["Financieros", "Crédito de 100 USD de Azure for Students (gasto real de unos 40 USD al "
+                           "mes); Claude Pro, 20 USD al mes más IVA (sección 1.4.2)",
+            "Despliegue en la nube y asistente de programación"],
            ["Humanos", "Tres integrantes, tres asesores, 62 personas encuestadas y dos médicos "
                        "entrevistados", "Desarrollo, asesoría y validación"]],
           [2.6, 8.4, 5.5])
@@ -326,7 +334,10 @@ def diseno_y_experimentacion(doc):
       "junio: se entrenó un modelo sólo con rasgos de calibración (tamaño y escala de la "
       "imagen) y otro sólo con rasgos morfológicos. El primero obtuvo 0.315, lo mismo que "
       "adivinar entre cuatro clases; el segundo, 0.974, casi igual al modelo completo (0.975). "
-      "El modelo aprende la forma del trazado y no el modo en que se digitalizó. Un tercer "
+      "El modelo aprende la forma del trazado y no el modo en que se digitalizó. El 27 de "
+      "septiembre el control se repitió con cada electrocardiograma una sola vez y la "
+      "conclusión se mantuvo: sólo calibración, 0.333; morfología, 0.906; completo, 0.903. Un "
+      "tercer "
       "modelo, sólo con el nivel absoluto de voltaje de la línea base, quedó cerca de 0.92; el "
       "notebook lo trata como un resultado ambiguo, porque ese nivel mezcla el desnivel del ST "
       "con la posición del trazo en la hoja.")
@@ -445,13 +456,15 @@ def diseno_y_experimentacion(doc):
     tabla(doc, "Riesgos principales y su estado",
           ["Riesgo", "Impacto", "Mitigación aplicada", "Estado"],
           [["R-01 Conjunto de datos insuficiente o sesgado", "Alto",
-            "Banco sintético, fotografías reales y lector guiado por el papel", "Abierto: un solo "
-                                                                               "hospital"],
+            "Banco sintético, fotografías reales y lector guiado por el papel", "Materializado: un "
+                                                                               "solo hospital y "
+                                                                               "archivos repetidos"],
            ["R-02 Exactitud del modelo insuficiente", "Alto", "Pesos por clase y control "
-                                                              "estadístico", "Mitigado"],
+                                                              "estadístico", "Parcial: "
+                                                                             "sensibilidad MI 0.60"],
            ["R-03 Costo de la nube mayor al presupuesto", "Medio", "Frontend con escala a cero; "
                                                                    "presupuesto con alertas",
-            "Mitigado"],
+            "Vigilado: el crédito alcanza hasta fines de noviembre"],
            ["R-05 Fotos reales incompatibles con el pipeline", "Medio",
             "Lector nuevo probado con 20 fotos reales; rechazo con motivo", "Mitigado en parte"],
            ["R-06 Vulnerabilidad en la API", "Crítico", "Dos pasos, roles, tokens cortos, "
@@ -486,15 +499,15 @@ def pruebas(doc):
       "pruebas de integración contra la base de datos y el almacenamiento reales en contenedores, "
       "y pocas pruebas de extremo a extremo en el navegador. Todas corren en GitHub Actions en "
       "cada cambio, con ocho trabajos que incluyen la construcción de las imágenes de Docker.")
-    tabla(doc, "Pruebas automatizadas por componente (24 de septiembre de 2026)",
+    tabla(doc, "Pruebas automatizadas por componente (5 de octubre de 2026)",
           ["Componente", "Herramienta", "Pruebas", "Qué cubren"],
           [["Inteligencia artificial", "pytest", "150", "Lector de fotos, mediciones, modelo, "
                                                       "servicio y contrato"],
-           ["API REST", "Vitest y Supertest", "209", "Rutas, permisos, flujo clínico, "
+           ["API REST", "Vitest y Supertest", "222", "Rutas, permisos, flujo clínico, "
                                                    "seguridad y persistencia"],
-           ["Panel web", "Vitest y Testing Library", "65", "Pantallas, formularios y estados"],
-           ["Aplicación móvil", "Jest", "65", "Pantallas, sesión y subida del estudio"],
-           ["**Total**", "", "**489**", ""]],
+           ["Panel web", "Vitest y Testing Library", "69", "Pantallas, formularios y estados"],
+           ["Aplicación móvil", "Jest", "71", "Pantallas, sesión y subida del estudio"],
+           ["**Total**", "", "**512**", ""]],
           [3.6, 4.2, 2.0, 6.7],
           nota="Además hay escenarios BDD con Cucumber contra PostgreSQL 16 y Azurite, pruebas de "
                "extremo a extremo con Playwright y una colección de Postman ejecutada con Newman.")

@@ -90,6 +90,10 @@ def _despliegue():
             ["13/09/2026", "v1", "v3", "v4", "Acceso en dos pasos y alta de pacientes"],
             ["18/09/2026", "v2", "v4", "v5", "Modelo 1.1.0, administrador y mensajes"],
             ["18/09/2026", "v3", "v5", "v6", "IA que ubica la cuadrícula, avisos y anuncios"],
+            ["24/09/2026", "v4", "v6", "v7", "Lector de fotos por papel milimétrico, mediciones "
+             "y modelo 1.2.0"],
+            ["24/09/2026", "v4", "v7", "v8", "El paciente ya no ve el prediagnóstico; alertas "
+             "de riesgo alto"],
         ],
         widths=[2.2, 1.2, 1.8, 1.8, 5.4],
     )
@@ -119,10 +123,7 @@ def _despliegue():
          "hay versión para iPhone, porque exige una cuenta de desarrollador de Apple.")
 
     h2("15.7 Costo de operación")
-    para("Con la configuración actual la infraestructura cuesta entre 56 y 150 dólares al mes, "
-         "según cuánto tiempo pasen los contenedores en reposo. La sección 24 del Project "
-         "Charter desglosa el cálculo y lo compara con el costo por estudio en un hospital "
-         "privado.")
+    _costo_operacion()
 
 
 # =====================================================================
@@ -466,3 +467,42 @@ DELETE FROM trusted_devices
     para("Los registros de cada contenedor se consultan en Log Analytics o con az containerapp "
          "logs show. La salud del sistema se revisa en la ruta /health del backend, que además "
          "informa si la IA está conectada.")
+
+
+# =====================================================================
+def _costo_operacion():
+    """Cifras de docs/proyecto-doc/costos/modelo.py, las mismas del Project Charter (sección 26)."""
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "costos"))
+    import modelo as M
+
+    def n(x, d=2):
+        return "{:,.{d}f}".format(x, d=d).replace(",", " ")
+
+    serv = M.gasto_por_servicio()
+    pc = M.proyeccion_credito()
+    lo, hi = M.lista_total()
+    para("El costo de operación se midió con el detalle de uso que registra Azure por día, "
+         "recurso y medidor. Del 12 de septiembre al 4 de octubre la suscripción gastó %s "
+         "dólares. Casi todo es el precio de tener encendidas, en reposo, las réplicas de la IA y "
+         "del backend: la IA estuvo activa unos 33 minutos de procesador en esas tres semanas."
+         % n(M.gasto_total()))
+    table(["Servicio", "Qué se cobra", "Gasto real (USD)"],
+          [["Container Apps", "Segundos de procesador y de memoria de los tres contenedores",
+            n(serv["Azure Container Apps"])],
+           ["Container Registry", "Cuota diaria del nivel básico", n(serv["Container Registry"])],
+           ["PostgreSQL", "Una hora de la instancia B2s; después, medidor gratuito B1ms",
+            n(serv["Azure Database for PostgreSQL"])],
+           ["Blob Storage y Log Analytics", "Operaciones; almacenamiento y registros gratuitos",
+            n(serv.get("Storage", 0) + serv.get("Log Analytics", 0), 4)],
+           ["**Total**", "", "**%s**" % n(M.gasto_total())]],
+          [3.2, 8.2, 2.6])
+    para("Con el sistema estable el gasto es de unos %s dólares al mes. El crédito de 100 "
+         "dólares de Azure for Students alcanza hasta el %s o el %s de noviembre, después de la "
+         "presentación. A precio de lista, sin los servicios gratuitos de la suscripción de "
+         "estudiante, la misma configuración costaría entre %s y %s dólares al mes. La sección "
+         "26 del Project Charter desglosa el gasto por medidor y por semana y presenta el "
+         "presupuesto completo del proyecto; la sección 24 compara el costo por estudio con lo "
+         "que cobra un hospital privado."
+         % (n(M.mensual_real()[0], 0), pc["alto"]["agotado"].day, pc["media"]["agotado"].day,
+            n(lo, 0), n(hi, 0)))

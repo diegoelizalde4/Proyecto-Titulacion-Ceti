@@ -6,8 +6,8 @@ from docx.shared import Cm, Pt, RGBColor
 from doclib import (COVER_PNG, caption, h1, h1_sin_indice, h2, note, page_break,
                     para, table, toc)
 
-FECHA = "17 de septiembre de 2026"
-VERSION = "Versión 1.1"
+FECHA = "5 de octubre de 2026"
+VERSION = "Versión 1.2"
 
 
 def build(doc):
@@ -83,7 +83,7 @@ def _proposito(doc):
          "sistema, el catálogo de casos de prueba, la matriz de trazabilidad y la automatización "
          "con GitHub Actions y Postman.")
 
-    h2(doc, "1.1 Qué cambió en la versión 1.1")
+    h2(doc, "1.1 Qué cambió en las versiones 1.1 y 1.2")
     para(doc,
          "La versión 1.0 de este documento, del mismo 17 de septiembre, dejó como propuestas "
          "varias pruebas que no dependían de personas ajenas al equipo ni de credenciales de "
@@ -98,6 +98,14 @@ def _proposito(doc):
          "más grave no estaba en el sistema sino en el flujo de GitHub Actions: su archivo nunca "
          "fue YAML válido, así que el CI no se había ejecutado jamás. La versión 1.0 afirmaba lo "
          "contrario y esta versión lo corrige.")
+    para(doc,
+         "La versión 1.2, del 5 de octubre, corrige la evidencia del desempeño del modelo. El 27 "
+         "de septiembre una evaluación extendida encontró que el conjunto de datos repite "
+         "archivos: sus 927 imágenes son 490 electrocardiogramas distintos. Las particiones por "
+         "imagen ponían copias de la prueba en el entrenamiento, así que las cifras de la sección "
+         "6.1 estaban infladas. La sección presenta ahora la evaluación con cada "
+         "electrocardiograma una sola vez, y el caso CP-28, que pedía una sensibilidad para "
+         "infarto de al menos 0.95, pasa a fallido: sin copias es de 0.60.")
 
     h2(doc, "1.2 Cómo se obtuvo la evidencia")
     para(doc,

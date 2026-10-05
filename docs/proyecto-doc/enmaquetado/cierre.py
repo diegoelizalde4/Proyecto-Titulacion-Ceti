@@ -74,16 +74,19 @@ def _resumen():
     )
 
     h2("19.3 Estado del sistema")
-    para("El sistema está publicado en Azure y funciona de principio a fin. El paciente envía "
-         "la foto de su electrocardiograma desde la app, la IA lo analiza en menos de un "
-         "segundo, el médico valida el resultado en la web y emite una receta firmada que el "
-         "paciente ve en su teléfono. El acceso exige segundo factor y cada decisión queda en la "
-         "bitácora.")
-    para("Quedan tres tareas abiertas. El modelo necesita validarse con fotografías reales de "
-         "celular, no sólo con las imágenes del conjunto de datos. Las pruebas de aceptación con "
-         "médicos y pacientes están diseñadas pero no aplicadas; la app ya se puede instalar en "
-         "otros teléfonos para hacerlas. Y las correcciones del 21 de septiembre, descritas en la "
-         "sección 14.4, faltan de desplegar en Azure.")
+    para("El sistema está publicado en Azure y funciona de principio a fin; el 5 de octubre "
+         "corrían la IA en su versión 4 (modelo 1.2.0), el backend en la 7 y el frontend en la "
+         "8. El paciente envía la foto de su electrocardiograma desde la app, la IA la analiza en "
+         "unos 3 segundos, el médico valida el resultado en la web y emite una receta firmada "
+         "que el paciente ve en su teléfono. El paciente no ve el prediagnóstico de la IA hasta "
+         "que el médico lo valida; si el estudio parece grave, recibe un aviso con precauciones "
+         "y el médico una alerta en tiempo real. El acceso exige segundo factor y cada decisión "
+         "queda en la bitácora.")
+    para("Quedan tres tareas abiertas. El modelo tiene una sensibilidad de 0.60 para el infarto "
+         "agudo cuando se evalúa sin copias (anexo A.6), y hay que decidir si se reentrena. Las "
+         "pruebas de aceptación con médicos y pacientes están diseñadas y se aplicarán del 19 al "
+         "30 de octubre. Y la exactitud del clasificador con fotografías reales sigue sin "
+         "medirse.")
 
 
 # =====================================================================
@@ -143,34 +146,41 @@ def _anexo_ia():
     image("ia-mi-overlay.jpg", 15.0, "Anomalías localizadas sobre un ECG de clase MI.")
 
     h2("A.6 Resultados")
-    para("La validación cruzada dio una exactitud de 0.949 con una desviación de 0.023. Sobre el "
-         "conjunto de prueba reservado, la exactitud subió a 0.978. El recall por clase se estimó "
-         "con validación cruzada repetida, y el del infarto llegó a 1.000: ningún caso de MI quedó "
-         "sin detectar en esas particiones.")
-    image("nb-confusion.png", 15.5, "Matriz de confusión y curvas ROC por clase.")
-    image("nb-recall-cv.png", 11.0, "Recall por clase con intervalo de confianza del 95 %.")
+    para("Las primeras evaluaciones dieron una exactitud de 0.95 a 0.97 y una sensibilidad de "
+         "1.000 para el infarto. El 27 de septiembre se encontró que el conjunto de datos repite "
+         "archivos: sus 927 imágenes son 490 electrocardiogramas distintos, y los 239 infartos "
+         "son 30 archivos copiados hasta ocho veces. Como la partición se hacía por imagen, el "
+         "modelo se evaluaba con copias de lo que ya había visto. Con cada electrocardiograma una "
+         "sola vez, la exactitud es de 0.903 ± 0.019 en validación cruzada 5 × 5, y la "
+         "sensibilidad por clase es de 0.95 para el latido anormal, 0.60 para el infarto (con "
+         "intervalo de 0.41 a 0.77), 0.95 para el normal y 0.81 para el historial de infarto.")
+    image("rep-confusion-sinfuga.png", 9.5,
+          "Matriz de confusión sin fuga: 490 electrocardiogramas distintos, fuera de pliegue.")
     para("La prioridad del recall fue una decisión clínica: en este dominio es preferible una "
-         "falsa alarma que dejar pasar un infarto.")
+         "falsa alarma que dejar pasar un infarto. Con 30 infartos distintos esa prioridad no se "
+         "alcanza, y por eso la validación del médico es obligatoria en cada estudio.")
 
     h2("A.7 ¿Aprende cardiología o un atajo?")
     para("Unas métricas tan altas obligaban a comprobar que el modelo no estuviera aprovechando "
          "alguna peculiaridad del conjunto de datos. Se entrenaron modelos con subconjuntos de "
          "características para ver de dónde venía la exactitud.")
     image("nb-validez.png", 12.0,
-          "Prueba de control: de dónde procede la exactitud del modelo.")
-    para("Entrenar sólo con los datos de calibración dio 0.315, prácticamente el azar para cuatro "
-         "clases. Entrenar sólo con la morfología del trazo dio 0.974, casi lo mismo que el modelo "
-         "completo con 0.975. La conclusión fue doble: hay señal diagnóstica real, y el modelo de "
-         "producción puede usar sólo la morfología, que además es más robusta.")
+          "Prueba de control con el modelo de junio, antes de quitar las copias.")
+    para("Repetida sin copias, la prueba sostuvo su conclusión. Entrenar sólo con los datos de "
+         "calibración dio 0.333, cerca del azar para cuatro clases. Entrenar sólo con la "
+         "morfología del trazo dio 0.906, lo mismo que el modelo completo con 0.903, y una "
+         "prueba de permutación de etiquetas dio p = 0.02. Hay señal diagnóstica real.")
 
     h2("A.8 Por qué XGBoost")
     para("Se compararon seis familias de modelos sobre las mismas características, midiendo "
-         "exactitud, latencia y tamaño. Random Forest quedó tres milésimas por encima en "
-         "exactitud, pero con una latencia de inferencia mucho mayor.")
+         "exactitud, latencia y tamaño. Repetida sin copias, la comparación dejó a XGBoost con "
+         "0.903, a Random Forest con 0.879, con diferencia significativa, y a la regresión "
+         "logística, el perceptrón multicapa y la máquina de vectores de soporte con 0.890, sin "
+         "diferencia significativa.")
     image("nb-mlcomp.png", 15.5,
-          "Comparación de modelos: exactitud por familia y exactitud frente a costo.")
+          "Comparación de modelos con el conjunto de junio, antes de quitar las copias.")
     para("XGBoost ofreció el mejor equilibrio entre acierto y costo, que es el criterio que impone "
-         "el límite de cinco segundos por imagen y el escalado a cero del servicio. Frente al "
+         "el límite de cinco segundos por imagen. Frente al "
          "aprendizaje profundo, el modelo clásico necesita menos datos, corre en CPU sin tarjeta "
          "gráfica y permite auditar qué mira.")
     image("nb-shap.png", 10.5, "Importancia global de las características por clase.")

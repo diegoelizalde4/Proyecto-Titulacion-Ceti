@@ -16,6 +16,18 @@
 > Las capas 1–9 (`ecg_layered_analyzer.py`, `process_single_ecg.py`, `ecg_grid.py`) quedan como
 > pipeline anterior (lo usa un modelo con `signal_source = "capas"`). Detalle y cifras en
 > [`../docs/cambios/2026-09-23-lector-de-fotos-y-mediciones.md`](../docs/cambios/2026-09-23-lector-de-fotos-y-mediciones.md).
+>
+> **Cifras sin fuga (2026-09-27, `evaluate_model.py`).** El dataset repite archivos: 927 imágenes
+> = 490 ECG distintos (MI: 239 imágenes = 30 archivos). Todas las métricas anteriores de este archivo
+> y de junio (0.949, 0.968, 0.978, MI 1.000) partían por imagen y tienen fuga. Con cada ECG una sola
+> vez: exactitud **0.903 ± 0.019** (RCV 5×5), OOF 0.904 (0.875–0.927), F1 macro 0.85, ROC-AUC 0.987,
+> sensibilidad HB 0.95, **MI 0.60 (0.41–0.77)**, Normal 0.95, PMI 0.81. Control: sólo calibración
+> 0.333, morfología 247 = 0.906 vs 299 = 0.903, permutación p = 0.02. Resultados en
+> `outputs/model/evaluacion/*.json`; explicación completa en
+> [`../docs/ia/CardioDetect_Modulo_IA.md`](../docs/ia/CardioDetect_Modulo_IA.md). El modelo desplegado
+> (1.2.0) no se ha reentrenado; pendiente: partir por MD5 (`StratifiedGroupKFold`), quitar las columnas
+> `median` y fijar el umbral de MI con validación anidada.
+>
 > Lo de abajo es el historial de junio.
 
 ---

@@ -2503,32 +2503,33 @@ para("La compuerta de validez comprueba entonces que la señal sea un electrocar
      "y el servicio devuelve el contrato completo, que el backend persiste y el médico revisa.")
 
 h2("8.14 Entrenamiento y evaluación")
-para("El clasificador se entrenó con una partición estratificada y validación cruzada de cinco "
-     "pliegues. Las métricas sobre el conjunto de datos son altas, y el recall por clase se estimó con "
-     "una validación cruzada repetida de veinticinco particiones acompañada de sus intervalos de "
-     "confianza.")
+para("El clasificador se entrenó con una partición estratificada por imagen y se evaluó con "
+     "validación cruzada. Esas cifras resultaron infladas: el 27 de septiembre se encontró que el "
+     "conjunto de datos repite archivos, de modo que sus 927 imágenes son 490 electrocardiogramas "
+     "distintos y los 239 infartos son 30 archivos copiados hasta ocho veces. La partición por imagen "
+     "ponía copias de la prueba en el entrenamiento. La tabla presenta la evaluación con cada "
+     "electrocardiograma una sola vez, en validación cruzada repetida 5 × 5, con la cifra anterior "
+     "como referencia.")
 table(
     ["Métrica", "Valor"],
     [
-        ["Exactitud (CV 5-fold)", "0.949 ± 0.023"],
-        ["F1-macro (CV)", "0.944"],
-        ["Exactitud (holdout)", "0.978"],
-        ["Recall MI (infarto)", "1.000"],
-        ["Recall Normal", "0.989"],
-        ["Recall PMI", "0.965"],
-        ["Recall HB", "0.921"],
+        ["Exactitud (CV 5 × 5, ECG distintos)", "0.903 ± 0.019"],
+        ["F1-macro (CV 5 × 5)", "0.842"],
+        ["Exactitud fuera de pliegue (IC 95 %)", "0.904 (0.875 a 0.927)"],
+        ["Recall MI (infarto)", "0.60 (0.41 a 0.77)"],
+        ["Recall Normal", "0.95"],
+        ["Recall PMI", "0.81"],
+        ["Recall HB", "0.95"],
+        ["Exactitud publicada antes (partición por imagen)", "0.949 a 0.978"],
     ],
     widths=[6, 3],
 )
-image("nb-confusion.png", 16.0, "Matriz de confusión sobre el conjunto de prueba y curvas ROC one-vs-rest por clase.")
-para("La matriz de confusión concentra los errores residuales entre las clases HB, Normal y PMI, "
-     "mientras que el infarto no presenta falsos negativos. Para acompañar el recall de una medida de "
-     "incertidumbre se repitió la validación cruzada sobre veinticinco particiones y se calculó el "
-     "intervalo de confianza al 95 %.")
-image("nb-recall-cv.png", 12.0, "Recall (sensibilidad) por clase con IC95 % en CV repetida 5×5; MI resaltado.")
-para("Priorizar el recall fue una decisión clínica, registrada en ADR-005: es preferible una falsa "
-     "alarma a dejar pasar un infarto. De ahí que el modelo de producción use pesos balanceados y un "
-     "ajuste del umbral de la clase MI que lleva su sensibilidad a uno.")
+image("rep-confusion-sinfuga.png", 9.5, "Matriz de confusión fuera de pliegue sobre 490 electrocardiogramas distintos.")
+para("Sin copias, los errores se concentran en el latido anormal como clase de destino, y el infarto "
+     "sí tiene falsos negativos: de 30 infartos distintos se reconocieron 18. Priorizar el recall fue "
+     "una decisión clínica, registrada en ADR-005: es preferible una falsa alarma a dejar pasar un "
+     "infarto. Los pesos balanceados no bastan con tan pocos casos; con un umbral de 0.2 para la "
+     "clase MI la sensibilidad subiría a 0.83, cifra que falta confirmar con validación anidada.")
 
 h2("8.15 Análisis de validez")
 para("Unas métricas tan altas obligan a una pregunta incómoda: ¿aprende el modelo cardiología real o un "
@@ -2537,18 +2538,19 @@ para("Unas métricas tan altas obligan a una pregunta incómoda: ¿aprende el mo
 table(
     ["Configuración", "Exactitud (CV)", "Interpretación"],
     [
-        ["Sólo calibración", "0.315", "≈ azar (0.25): el atajo NO está en la adquisición"],
-        ["Sólo offset (nivel absoluto)", "0.919", "Ambiguo; prescindible"],
-        ["Sólo morfología", "0.974", "≈ modelo completo (0.975): señal diagnóstica genuina"],
-        ["Modelo completo", "0.975", "Referencia"],
+        ["Sólo calibración", "0.333", "≈ azar (0.25): el atajo NO está en la adquisición"],
+        ["Sólo nivel absoluto (52 características)", "0.771", "Ambiguo; prescindible"],
+        ["Sólo morfología (247)", "0.906", "≈ modelo completo: señal diagnóstica genuina"],
+        ["Modelo completo (299)", "0.903", "Referencia"],
     ],
     widths=[3.6, 2.4, 5.0],
 )
-image("nb-validez.png", 13.0, "Prueba de control: ¿de dónde viene la exactitud? Sólo-calibración cae al azar; sólo-morfología iguala al modelo completo.")
+image("nb-validez.png", 13.0, "Prueba de control con el modelo de junio, antes de quitar las copias; la tabla trae las cifras sin copias.")
 para("De los experimentos se siguen dos conclusiones. Existe señal diagnóstica real, porque la "
-     "morfología por sí sola casi iguala al modelo completo. Y, por robustez, el modelo de producción "
-     "adopta la configuración de morfología: igual de exacta, pero menos dependiente de las "
-     "peculiaridades del escaneo. Queda documentado, aun así, que el conjunto de datos es demasiado "
+     "morfología por sí sola iguala al modelo completo, y una prueba de permutación de etiquetas da "
+     "p = 0.02. Y las dos configuraciones rinden igual, así que la selección de características se "
+     "decidirá en el reentrenamiento; el modelo desplegado, el 1.2.0, usa las 299. Queda documentado, "
+     "aun así, que el conjunto de datos es demasiado "
      "limpio comparado con las fotografías reales y que la prueba definitiva será la validación externa, "
      "registrada como riesgo R-05.")
 
@@ -2600,9 +2602,9 @@ h2("8.19 Servicio y despliegue")
 para("El modelo se sirve como microservicio de FastAPI con dos endpoints: uno de salud, que informa si "
      "el modelo está cargado, y otro de predicción, que recibe la imagen y devuelve el contrato. No "
      "persiste nada, porque el almacenamiento corresponde al backend. Se empaqueta en Docker y se "
-     "despliega en Azure Container Apps con escalado a cero, se autentica con su clave de servicio por la "
-     "red interna y cumple el presupuesto de latencia: entre 300 y 870 milisegundos por imagen, muy por "
-     "debajo de los cinco segundos del RNF-05. La versión del modelo viaja en cada respuesta y se "
+     "despliega en Azure Container Apps con una réplica fija, se autentica con su clave de servicio por "
+     "la red interna y cumple el presupuesto de latencia: con el lector de fotos actual tarda unos 3.1 "
+     "segundos por imagen, por debajo de los cinco segundos del RNF-05. La versión del modelo viaja en cada respuesta y se "
      "persiste para dejar trazabilidad y permitir pruebas de no regresión.")
 
 h2("8.20 Limitaciones y validación externa")

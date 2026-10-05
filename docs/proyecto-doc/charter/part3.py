@@ -7,6 +7,7 @@ from charter_lib import (bullets, caption, code, h1, h2, h3, note, numbers,
 def build(doc):
     _metodologia_admin(doc)
     _enfoque(doc)
+    _normas_iso(doc)
 
 
 # ==========================================================================
@@ -15,276 +16,126 @@ def build(doc):
 def _metodologia_admin(doc):
     h1(doc, "14. Metodología Administrativa")
     para(doc,
-         "La gestión de CardioDetect no se apoya en una sola metodología administrativa, sino "
-         "en una **combinación deliberada de enfoques**, cada uno aplicado al momento y al "
-         "módulo donde aporta más valor. Esta sección documenta las metodologías evaluadas, "
-         "la selección justificada y la forma concreta en que se aplicaron durante la "
-         "ejecución del proyecto.")
+         "El proyecto se gestionó con Scrum, adaptado a un equipo de tres personas y al "
+         "calendario de titulación. Dentro de ese marco se usaron cuatro enfoques más, cada uno "
+         "en un punto concreto del trabajo. La tabla 4 resume para qué se usó cada uno y dónde "
+         "se puede verificar.")
 
-    h2(doc, "14.1 Matriz de evaluación de enfoques administrativos")
-    para(doc,
-         "Se evaluaron seis enfoques o teorías administrativas ampliamente documentadas, "
-         "considerando su descripción, una organización representativa que la aplica y su "
-         "pertinencia para un proyecto de software médico desarrollado por un equipo pequeño "
-         "en contexto académico.")
-
+    h2(doc, "14.1 Enfoques aplicados")
     table(doc,
-          ["Metodología / teoría (autor)", "Descripción del enfoque",
-           "Organización que la aplica"],
+          ["Enfoque", "Uso en CardioDetect", "Evidencia"],
           [
-              ["**Scrum** — marco ágil (Schwaber y Sutherland, 1995)",
-               "Marco iterativo-incremental que organiza el trabajo en Sprints de 2 a 4 "
-               "semanas, con roles (Product Owner, Scrum Master, Equipo de Desarrollo), "
-               "eventos (planificación, daily, review, retrospectiva) y artefactos (Product "
-               "Backlog, Sprint Backlog e Incremento).",
-               "**Spotify**, que adaptó Scrum a su modelo de Squads y Tribes para liberar "
-               "software de forma continua con equipos autónomos y alineados."],
-              ["**Kanban / Lean** (Ohno, Sistema de Producción Toyota, 1950s; formalizado "
-               "para software por Anderson, 2010)",
-               "Método visual de flujo continuo que limita el trabajo en progreso (WIP), usa "
-               "un tablero (Por hacer / En curso / Hecho) y elimina desperdicio para "
-               "maximizar el flujo.",
-               "**Toyota** en su origen, y equipos de ingeniería de **Microsoft**, que "
-               "visualizan cuellos de botella y equilibran la carga de trabajo."],
-              ["**Lean Startup** (Ries, 2011)",
-               "Enfoque para desarrollar productos en condiciones de incertidumbre mediante "
-               "el ciclo Construir–Medir–Aprender, el Producto Mínimo Viable (MVP) y la "
-               "validación con métricas.",
-               "**Dropbox**, que validó la demanda con un MVP en video antes de construir el "
-               "producto completo, reduciendo riesgo e inversión."],
-              ["**Administración por Objetivos → OKR** (Drucker, 1954; evolucionada a OKR "
-               "por Grove en Intel)",
-               "La dirección y el equipo definen objetivos medibles y se evalúan por "
-               "resultados, alineando las metas individuales con las del proyecto.",
-               "**Intel** y **Google**, que utilizan OKR para alinear a toda la organización "
-               "hacia metas claras y medibles."],
-              ["**Design Thinking** (raíces en Simon, 1969; popularizado por Brown e IDEO y "
-               "la d.school de Stanford)",
-               "Enfoque centrado en el usuario con cinco fases: Empatizar, Definir, Idear, "
-               "Prototipar y Evaluar.",
-               "**IBM**, que implementa IBM Design Thinking para diseñar productos usables "
-               "centrados en necesidades reales del usuario."],
-              ["**Six Sigma** (Smith, Motorola, 1986; impulsada por Welch en General "
-               "Electric)",
-               "Metodología de mejora de la calidad basada en datos que reduce la "
-               "variabilidad y los defectos mediante el ciclo DMAIC: Definir, Medir, "
-               "Analizar, Mejorar y Controlar.",
-               "**Motorola** y **General Electric**, que la usan para minimizar defectos y "
-               "garantizar calidad consistente en procesos críticos."],
+              ["**Scrum** (Schwaber y Sutherland, 2020)",
+               "Marco de gestión: backlog priorizado por el Product Owner, entregas "
+               "incrementales y revisión de cada incremento.",
+               "Siete versiones del backend desplegadas en Azure entre el 12 y el 24 de "
+               "septiembre, cada ronda documentada en el repositorio."],
+              ["**Kanban** (Anderson, 2010)",
+               "Flujo de tareas con límite de trabajo en curso. En el producto, la cola de "
+               "validación del médico funciona como un tablero de flujo.",
+               "El panel ordena los estudios sin validar por riesgo y, dentro de cada nivel, "
+               "por tiempo de espera."],
+              ["**OKR**, a partir de la administración por objetivos (Drucker, 1954)",
+               "Objetivos con resultados clave medibles y meta numérica, revisados en cada "
+               "versión de este documento.",
+               "Tabla de la sección 14.3."],
+              ["**Design Thinking** (Brown, 2008)",
+               "Diseño de las interfaces a partir de lo que pidieron médicos y pacientes.",
+               "Tres encuestas y dos entrevistas (secciones 20 a 23). De ellas salieron la "
+               "confianza por clase en porcentaje (SC-03) y la cola por categoría de riesgo "
+               "(SC-09)."],
+              ["**Six Sigma, ciclo DMAIC** (Pande et al., 2000)",
+               "Control de la calidad del modelo, con el falso negativo de infarto como defecto "
+               "crítico.",
+               "Dos fallas de medición halladas el 17 y el 27 de septiembre (sección 14.4)."],
           ],
-          widths=[4.3, 6.4, 5.2], size=8.5)
-    caption(doc, "Tabla 4. Matriz de evaluación de enfoques administrativos (descripción y "
-                 "referente de aplicación).")
+          widths=[3.6, 6.3, 6.0], size=8.5)
+    caption(doc, "Tabla 4. Enfoques administrativos aplicados en el proyecto.")
 
+    h2(doc, "14.2 Scrum en el proyecto")
     table(doc,
-          ["Metodología", "Ventajas y beneficios para CardioDetect",
-           "Módulo o momento de aplicación"],
+          ["Elemento", "Instancia en CardioDetect"],
           [
-              ["**Scrum**",
-               "Permite construir los cuatro componentes por incrementos, incorporar la "
-               "retroalimentación del cardiólogo (HITL) en cada revisión y re-priorizar el "
-               "backlog según los hallazgos técnicos.",
-               "**Gestión global del desarrollo:** cada Sprint entrega una capacidad "
-               "completa (extracción de señal, clasificación, panel HITL, recetas)."],
-              ["**Kanban / Lean**",
-               "Visibiliza el pipeline de datos y validaciones, limita las tareas "
-               "simultáneas en un equipo reducido y ordena la cola de estudios pendientes de "
-               "revisión médica.",
-               "**Operación diaria:** gestión del backlog técnico y del flujo de validación "
-               "de ECG que espera confirmación del cardiólogo."],
-              ["**Lean Startup**",
-               "Permite validar el MVP —clasificación básica más validación humana— con "
-               "médicos reales antes de invertir en todos los módulos, y pivotar según el "
-               "aprendizaje.",
-               "**Fase inicial de validación:** el prototipo integrado (IA, web y móvil) "
-               "funciona como MVP para probar la propuesta de valor."],
-              ["**OKR (APO)**",
-               "Fija objetivos cuantificables —sensibilidad del modelo, tiempo de validación "
-               "por estudio, latencia de inferencia— y alinea a un equipo pequeño hacia los "
-               "indicadores del proyecto de titulación.",
-               "**Planeación estratégica:** definición de métricas de éxito al inicio de "
-               "cada etapa o entrega."],
-              ["**Design Thinking**",
-               "Asegura que el panel de anomalías y la experiencia del cardiólogo y del "
-               "paciente sean claros, confiables y usables.",
-               "**Diseño de UX/UI** de la web y la aplicación móvil, antes de implementar "
-               "las interfaces."],
-              ["**Six Sigma / DMAIC**",
-               "En un sistema médico, reducir falsos negativos y positivos es crítico; DMAIC "
-               "permite medir y controlar la calidad del modelo y la brecha de dominio.",
-               "**Aseguramiento de calidad:** evaluación y control de las métricas del "
-               "modelo y del pipeline de procesamiento."],
+              ["Product Owner", "Diego Alejandro Elizalde Ortiz: prioriza el backlog y acepta "
+                                "cada incremento."],
+              ["Equipo", "Los tres integrantes, por componente: inteligencia artificial; backend "
+                         "y seguridad; web y móvil (sección 19.1)."],
+              ["Iteración", "Sprint planeado de dos semanas. En septiembre, con el sistema ya "
+                            "desplegado, la iteración se acortó a rondas de uno o dos días, cada "
+                            "una cerrada con un despliegue."],
+              ["Eventos", "Planificación, revisión con demostración para los asesores y "
+                          "retrospectiva; el seguimiento diario es asíncrono."],
+              ["Artefactos", "Backlog del producto, solicitudes de cambio (SC-01 a SC-20) y la "
+                             "nota de cambios de cada ronda."],
+              ["Definición de terminado", "Código en la rama principal con sus pruebas en "
+                                          "verde, nota de cambios de la ronda y, si se "
+                                          "desplegó, prueba de humo en Azure."],
           ],
-          widths=[2.6, 7.0, 6.3], size=8.5)
-    caption(doc, "Tabla 5. Matriz de evaluación (beneficio esperado y momento de aplicación).")
+          widths=[3.6, 12.3], size=9)
+    caption(doc, "Tabla 5. Instanciación de Scrum en el proyecto.")
 
-    h2(doc, "14.2 Selección justificada")
+    h2(doc, "14.3 Objetivos y resultados clave")
     para(doc,
-         "Ninguna de las metodologías evaluadas cubre por sí sola las necesidades del "
-         "proyecto: el desarrollo requiere iteración, la operación requiere control de flujo, "
-         "la dirección requiere metas medibles, las interfaces requieren diseño centrado en el "
-         "usuario y el modelo de inteligencia artificial requiere control estadístico de "
-         "calidad. Se adopta por tanto una **combinación estructurada**, con Scrum como marco "
-         "central y los demás enfoques operando dentro de él:")
-    numbers(doc, [
-        "**Scrum** como marco central de gestión del desarrollo, con entregas incrementales de "
-        "los cuatro componentes.",
-        "**Kanban/Lean** para la operación diaria y el flujo de validación de ECG.",
-        "**OKR (Administración por Objetivos)** para fijar y medir los objetivos del proyecto.",
-        "**Design Thinking** en el diseño de las interfaces del flujo Human-in-the-Loop.",
-        "**Six Sigma / DMAIC** como marco de calidad para el módulo de inteligencia "
-        "artificial, dado el contexto médico donde el error tiene alto impacto.",
-    ], num_id=2)
-    para(doc,
-         "**Lean Startup** se conserva como marco conceptual del enfoque de MVP —construir lo "
-         "mínimo que permita aprender antes de invertir en el resto— pero no se adopta como "
-         "metodología de gestión formal, porque el proyecto no persigue la validación de un "
-         "modelo de negocio comercial sino la construcción de un sistema verificable con fines "
-         "académicos.")
-
-    h2(doc, "14.3 Aplicación de Scrum en el proyecto")
-    para(doc,
-         "Scrum se instancia en el equipo de la siguiente forma, adaptando roles y eventos al "
-         "tamaño del equipo y al contexto académico:")
+         "Los resultados corresponden al 5 de octubre de 2026. Las cifras del modelo son las de "
+         "la evaluación del 27 de septiembre con electrocardiogramas distintos (sección 17.3). "
+         "Las de versiones anteriores de este documento salían de una partición que tenía "
+         "copias de las imágenes de prueba en el entrenamiento.")
     table(doc,
-          ["Elemento de Scrum", "Instancia en CardioDetect"],
+          ["Objetivo", "Resultado clave", "Meta", "Resultado"],
           [
-              ["Product Owner", "Diego Alejandro Elizalde Ortiz, responsable del backlog y de "
-                                "la priorización."],
-              ["Scrum Master", "Rol rotativo entre los integrantes; facilita las ceremonias y "
-                               "remueve impedimentos."],
-              ["Equipo de Desarrollo", "Los tres integrantes, organizados por flujo de trabajo "
-                                       "(IA, backend y seguridad, frontend web y móvil)."],
-              ["Sprint", "Iteración de dos semanas, con entregables verificables definidos al "
-                         "inicio."],
-              ["Eventos", "Planificación de Sprint, daily asíncrono, Sprint Review con demo "
-                          "grabada para los asesores y retrospectiva."],
-              ["Artefactos", "Product Backlog, Sprint Backlog e Incremento, gestionados en un "
-                             "tablero de GitHub Projects."],
-              ["Definition of Done", "Código en el repositorio, pruebas automatizadas, "
-                                     "documentación, revisión por otro integrante e "
-                                     "integración exitosa en la rama principal."],
+              ["O1. Clasificador de ECG confiable",
+               "Exactitud en validación cruzada con ECG distintos", "≥ 0.85",
+               "**0.903 ± 0.019** · cumplido"],
+              ["O1. Clasificador de ECG confiable",
+               "Sensibilidad para Infarto de Miocardio", "≥ 0.95",
+               "**0.60** (IC 95 %: 0.41 a 0.77) · **no cumplido**"],
+              ["O2. Que el modelo aprenda señal clínica y no artefactos",
+               "Exactitud del modelo sólo con morfología frente al completo",
+               "Diferencia ≤ 0.02",
+               "**0.906 frente a 0.903**; sólo con calibración, 0.333, cerca del azar · "
+               "cumplido"],
+              ["O3. Respuesta rápida en CPU",
+               "Tiempo de la IA por fotografía (RNF-05)", "< 5 s",
+               "**3.1 s** de media en el equipo de desarrollo · cumplido; falta medirlo en Azure"],
+              ["O4. Trazabilidad del flujo clínico",
+               "Carga, predicción, validación, receta y firma persistentes", "100 %",
+               "En operación en Azure con PostgreSQL y bitácora · cumplido"],
+              ["O5. Calidad del código",
+               "Pruebas automatizadas en integración continua", "Suite en verde en cada cambio",
+               "**512** pruebas el 5 de octubre (IA 150, API 222, web 69, móvil 71), más 3 "
+               "escenarios BDD y 2 de punta a punta, en verde en local y en GitHub Actions · "
+               "cumplido"],
+              ["O6. Pertinencia clínica",
+               "Trabajo de campo con médicos y usuarios", "≥ 2 encuestas y 1 entrevista",
+               "**3 encuestas** (n = 26, 30 y 6) y **2 entrevistas** · cumplido. Validación con "
+               "el aplicativo del 19 al 30 de octubre · pendiente"],
           ],
-          widths=[4.4, 11.5])
-    caption(doc, "Tabla 6. Instanciación de Scrum en el proyecto.")
+          widths=[3.9, 4.6, 2.4, 5.0], size=8.5)
+    caption(doc, "Tabla 6. Objetivos y resultados clave del proyecto.")
     para(doc,
-         "El roadmap se ejecuta sobre el principio de **contratos primero**: antes de programar "
-         "funcionalidades se congelan el esquema de base de datos, el contrato de la API REST "
-         "(OpenAPI) y el contrato del microservicio de inteligencia artificial. Con los "
-         "contratos estables, cada integrante avanza en paralelo contra simulaciones "
-         "(*mocks*), lo que evita el bloqueo mutuo y la integración tardía.")
+         "El objetivo O1 no se cumple en su segundo resultado clave. Las versiones anteriores "
+         "reportaban una sensibilidad de 1.000 para infarto; con ECG distintos, cuatro de cada "
+         "diez infartos no se clasifican como tales. El conjunto de datos sólo tiene 30 "
+         "electrocardiogramas de infarto distintos, de ahí lo ancho del intervalo.")
 
-    h2(doc, "14.4 Aplicación de Kanban/Lean en la operación")
-    bullets(doc, [
-        "**Tablero visual** con columnas Backlog → Por hacer → En curso → Revisión → Hecho, "
-        "que refleja el estado real de cada tarea técnica.",
-        "**Límite de trabajo en progreso** por integrante, para evitar que un equipo pequeño "
-        "abra más frentes de los que puede cerrar.",
-        "**Cola de validación clínica**: en la propia plataforma, los estudios pendientes de "
-        "confirmación del cardiólogo se ordenan y priorizan como un flujo Kanban, con los "
-        "casos de mayor riesgo al frente.",
-        "**Eliminación de desperdicio**: se descartó el trabajo que no aportaba valor "
-        "verificable, como la exportación del modelo a un formato alternativo de inferencia "
-        "cuyo beneficio real era marginal frente al costo de la visión por computadora.",
-    ])
-
-    h2(doc, "14.5 Objetivos y resultados clave (OKR)")
+    h2(doc, "14.4 Control de calidad del modelo con DMAIC")
     para(doc,
-         "Los OKR traducen los objetivos del proyecto en resultados medibles. La columna de "
-         "estado refleja la medición más reciente disponible.")
-    table(doc,
-          ["Objetivo", "Resultado clave (métrica)", "Meta", "Estado"],
-          [
-              ["O1. Construir un clasificador de ECG confiable",
-               "Exactitud en validación cruzada de 5 particiones", "≥ 0.85",
-               "**0.949 ± 0.023** · cumplido"],
-              ["O1. Construir un clasificador de ECG confiable",
-               "Sensibilidad (recall) de la clase Infarto de Miocardio", "≥ 0.95",
-               "**1.000** · cumplido"],
-              ["O2. Garantizar que el modelo aprenda señal clínica, no artefactos",
-               "Exactitud del modelo entrenado solo con morfología frente al modelo completo",
-               "Diferencia ≤ 0.02", "**0.974 vs 0.975** · cumplido"],
-              ["O3. Mantener el costo de inferencia bajo",
-               "Latencia de predicción por estudio en CPU", "< 5 s",
-               "**0.3–0.9 s** · cumplido"],
-              ["O4. Asegurar la trazabilidad del flujo clínico",
-               "Flujo completo (carga, predicción, validación, receta, firma) persistente tras "
-               "reinicio", "100 %", "Verificado contra PostgreSQL · cumplido"],
-              ["O5. Sostener la calidad del código",
-               "Pruebas automatizadas en ejecución continua", "Suite verde en cada cambio",
-               "**84** pruebas en IA, **30** en backend · en curso"],
-              ["O6. Validar la pertinencia clínica",
-               "Encuestas aplicadas a médicos y usuarios, y entrevista a especialista",
-               "≥ 1 entrevista y 2 encuestas",
-               "**3 encuestas** (n = 26, n = 30 y n = 6) y **2 entrevistas** aplicadas · cumplido. "
-               "Pendientes de contraste: cardiólogo en ejercicio y responsable institucional "
-               "(secciones 21.5 y 22.5)"],
-          ],
-          widths=[4.6, 5.4, 2.4, 3.5], size=8.5)
-    caption(doc, "Tabla 7. Objetivos y resultados clave del proyecto.")
-
-    h2(doc, "14.6 Design Thinking en el diseño de las interfaces")
+         "El defecto crítico se definió como el falso negativo de infarto, y la sensibilidad "
+         "por clase fue la variable de control. El ciclo encontró dos fallas de medición que "
+         "las cifras altas ocultaban. El 17 de septiembre, la fase de análisis mostró que el "
+         "modelo de junio recibía en el servicio características calculadas con un código "
+         "distinto al del entrenamiento; su exactitud real había bajado a 0.81, y se reentrenó "
+         "como modelo 1.1.0. El 27 de septiembre, una evaluación extendida mostró que el "
+         "conjunto de datos repite archivos: sus 927 imágenes son 490 electrocardiogramas "
+         "distintos, y los 239 de infarto son 30 copiados hasta ocho veces.")
     para(doc,
-         "El diseño de las interfaces siguió las cinco fases del enfoque, con especial peso en "
-         "la empatía con el cardiólogo, cuyo tiempo es el recurso más escaso del sistema:")
-    table(doc,
-          ["Fase", "Aplicación concreta en CardioDetect"],
-          [
-              ["Empatizar", "Análisis del flujo de trabajo real del especialista y del "
-                            "paciente; identificación del cuello de botella de la revisión "
-                            "manual y de la pérdida de indicaciones en papel."],
-              ["Definir", "Formulación del problema como un problema de priorización y "
-                          "confianza, no de sustitución del diagnóstico."],
-              ["Idear", "Exploración de alternativas para presentar el prediagnóstico: "
-                        "resaltado de anomalías sobre la imagen original frente a reportes "
-                        "textuales."],
-              ["Prototipar", "Maquetas de las pantallas críticas —panel del médico, detalle "
-                             "del estudio, receta y modal de firma— antes de escribir el "
-                             "código de la interfaz."],
-              ["Evaluar", "Validación de las maquetas y del prototipo funcional con "
-                          "especialistas y usuarios mediante encuestas y entrevista "
-                          "(secciones 20 a 24)."],
-          ],
-          widths=[2.8, 13.1])
-    caption(doc, "Tabla 8. Fases de Design Thinking aplicadas al proyecto.")
-
-    h2(doc, "14.7 Six Sigma (DMAIC) en el aseguramiento de la calidad del modelo")
-    para(doc,
-         "El módulo de inteligencia artificial es el componente donde un defecto tiene mayor "
-         "consecuencia, por lo que su calidad se gestionó con el ciclo DMAIC:")
-    table(doc,
-          ["Fase DMAIC", "Aplicación en el módulo de IA"],
-          [
-              ["**Definir**", "El defecto crítico se define como el **falso negativo**: "
-                              "clasificar como Normal un estudio con infarto. La variable "
-                              "objetivo de control es la sensibilidad por clase."],
-              ["**Medir**", "Validación cruzada repetida de 5×5 particiones con intervalos de "
-                            "confianza al 95 % para el recall de cada clase; medición de "
-                            "latencia, tamaño del modelo y calidad de imagen de entrada."],
-              ["**Analizar**", "Experimentos de control para descartar atajos de adquisición: "
-                               "un modelo entrenado únicamente con variables de calibración "
-                               "obtiene 0.315 (equivalente al azar), mientras que uno "
-                               "entrenado solo con morfología alcanza 0.974, prácticamente "
-                               "igual al modelo completo (0.975). Se concluye que existe señal "
-                               "diagnóstica genuina."],
-              ["**Mejorar**", "Adopción de la configuración de morfología como modelo de "
-                              "producción por ser igual de exacta y más robusta; "
-                              "entrenamiento con pesos balanceados por clase y ajuste de "
-                              "umbral para maximizar la sensibilidad de la clase crítica."],
-              ["**Controlar**", "Compuerta de validez de señal que rechaza entradas que no son "
-                                "ECG; umbral mínimo de exactitud como condición de "
-                                "entrenamiento; suite de pruebas automatizadas ejecutada en "
-                                "integración continua, incluida una prueba de humo del "
-                                "contenedor de IA."],
-          ],
-          widths=[2.8, 13.1])
-    caption(doc, "Tabla 9. Ciclo DMAIC aplicado al aseguramiento de la calidad del modelo.")
-    note(doc,
-         "Nota metodológica: el hallazgo de la fase Analizar es el resultado administrativo más "
-         "relevante del proyecto. Una exactitud alta en un conjunto de datos limpio no "
-         "constituye por sí misma evidencia de validez; fue el control estadístico el que "
-         "permitió afirmar que el modelo aprende morfología clínica y no artefactos del "
-         "proceso de digitalización.")
+         "Con la evaluación corregida, los controles de validez se sostienen. El modelo "
+         "entrenado sólo con las variables de calibración queda cerca del azar y la prueba de "
+         "permutación da p = 0.02, así que el clasificador aprende de la forma del trazo. Lo "
+         "que no se sostiene es la sensibilidad para infarto. Las mejoras pendientes son "
+         "reentrenar partiendo el conjunto por archivo, fijar el umbral de infarto con "
+         "validación anidada y conseguir más infartos distintos. Mientras no se decida el "
+         "reentrenamiento, el modelo desplegado sigue siendo el 1.2.0 (sección 17.4).")
 
 
 # ==========================================================================
@@ -297,15 +148,15 @@ def _enfoque(doc):
     para(doc, "El equipo se compromete a sostener las siguientes prácticas durante todo el "
               "ciclo de desarrollo:")
 
-    h3(doc, "15.1.1 Control de versiones y revisión de código")
+    h3(doc, "15.1.1 Control de versiones")
     bullets(doc, [
-        "**Ramificación disciplinada** con una rama principal de producción, una rama de "
-        "integración y ramas por funcionalidad o corrección urgente.",
-        "**Pull Requests obligatorios** para toda fusión hacia integración o producción, con "
-        "al menos una aprobación de otro integrante.",
-        "**Revisión en menos de 24 horas hábiles**, para que la revisión no se convierta en un "
-        "cuello de botella.",
-        "**Mensajes de commit descriptivos en español**, ligados a la tarea del backlog.",
+        "**Una sola rama principal.** El 12 de septiembre se fusionó en ella una rama de "
+        "documentación que había acumulado código, y el equipo decidió no volver a separar "
+        "código y documentación en ramas distintas.",
+        "**Integración continua** en cada envío a la rama principal y en cada solicitud de "
+        "integración: un cambio se integra cuando sus pruebas pasan.",
+        "**Mensajes de commit en español**, con el tipo de cambio al inicio (feat, fix, docs, "
+        "chore) para leer el historial por tipo.",
     ])
 
     h3(doc, "15.1.2 Convenciones de código")
@@ -325,24 +176,29 @@ def _enfoque(doc):
 
     h3(doc, "15.1.3 Estrategia de pruebas")
     bullets(doc, [
-        "**Módulo de IA:** pruebas unitarias por capa del pipeline, pruebas del contrato del "
-        "servicio y casos de robustez con imágenes degradadas y con entradas que no son ECG.",
-        "**Backend:** pruebas de integración por endpoint más escenarios de comportamiento "
-        "(BDD) que ejercitan el flujo clínico completo.",
-        "**Frontend:** pruebas de componentes sobre las pantallas críticas.",
-        "**Integración continua:** cada Pull Request ejecuta análisis estático y la suite "
-        "completa; adicionalmente se construyen las imágenes de contenedor y se realiza una "
-        "prueba de humo del servicio de IA exigiendo que el modelo cargue correctamente.",
+        "**Módulo de IA (150 pruebas):** pruebas unitarias del lector de fotografías y de las "
+        "mediciones, del contrato del servicio y de robustez con imágenes degradadas y con "
+        "entradas que no son ECG.",
+        "**Backend (222 pruebas):** pruebas de integración por endpoint, escenarios de "
+        "comportamiento (BDD) del flujo clínico completo y una colección de Postman que se "
+        "ejecuta contra la API.",
+        "**Web (69 pruebas) y móvil (71):** pruebas de componentes de las pantallas "
+        "críticas, más una prueba de punta a punta con Playwright del flujo de validación.",
+        "**Integración continua:** ocho trabajos en GitHub Actions; además de las suites, "
+        "construyen las imágenes de contenedor y prueban que el servicio de IA cargue el "
+        "modelo. Después de cada despliegue se corre una prueba de humo contra Azure.",
     ])
 
     h3(doc, "15.1.4 Seguridad desde el diseño")
     bullets(doc, [
-        "Nunca se versionan credenciales; los secretos se gestionan por variables de entorno y "
-        "almacén de secretos en la nube.",
+        "Nunca se versionan credenciales; los secretos se guardan como secretos de cada "
+        "contenedor en Azure y en una carpeta local fuera del repositorio.",
         "Validación estricta de entradas en todos los endpoints.",
         "Cifrado en tránsito obligatorio y cifrado en reposo del almacenamiento.",
-        "Autenticación mediante tokens con expiración corta y control de acceso basado en "
-        "roles.",
+        "Autenticación mediante tokens con expiración corta, control de acceso basado en "
+        "roles y verificación en dos pasos con códigos TOTP.",
+        "El servicio de IA no tiene acceso público: sólo lo alcanza el backend, por la red "
+        "interna del entorno de contenedores y con una clave de servicio.",
         "Verificación de configuración que impide arrancar en producción con valores de "
         "desarrollo, orígenes abiertos o credenciales de demostración.",
         "Las imágenes clínicas no se sirven como recursos públicos: requieren un enlace firmado "
@@ -376,7 +232,7 @@ def _enfoque(doc):
          "                 +------------------------------+\n"
          "                 |  API REST                    |\n"
          "                 |  Node.js + Express + TS      |\n"
-         "                 |  JWT · RBAC · auditoria      |\n"
+         "                 |  JWT · 2FA · RBAC · SSE      |\n"
          "                 +---+----------------------+---+\n"
          "                     |                      |\n"
          "        +------------+-----+        +-------+---------------+\n"
@@ -384,28 +240,34 @@ def _enfoque(doc):
          "  +------------------+     |  +--------------------------+  |\n"
          "  |  PostgreSQL      |     |  |  Microservicio de IA     |  |\n"
          "  |  (expedientes,   |     |  |  Python + FastAPI        |  |\n"
-         "  |   recetas, log)  |     |  |  pipeline + XGBoost      |  |\n"
+         "  |   recetas, log)  |     |  |  lector + XGBoost        |  |\n"
          "  +------------------+     |  +--------------------------+  |\n"
          "                           v                                v\n"
          "                 +--------------------------------------------+\n"
-         "                 |  Almacenamiento de imagenes de ECG         |\n"
+         "                 |  Blob Storage: imagenes de ECG y archivos  |\n"
          "                 |  (enlace firmado de vigencia corta)        |\n"
          "                 +--------------------------------------------+\n")
-    caption(doc, "Figura 1. Arquitectura distribuida de CardioDetect.")
+    caption(doc, "Figura 1. Arquitectura distribuida de CardioDetect. Los tres servicios corren "
+                 "en Azure Container Apps (México Central); el de IA sólo es accesible desde la "
+                 "red interna.")
 
     h3(doc, "15.2.1 Principios arquitectónicos adoptados")
     bullets(doc, [
         "**Separación de responsabilidades.** Cada componente tiene una responsabilidad única: "
         "el microservicio de IA solo procesa imágenes y devuelve predicciones, el backend "
         "orquesta la lógica de negocio y los clientes manejan presentación e interacción.",
-        "**API sin estado.** Todos los endpoints son stateless y el estado reside en la base de "
-        "datos, lo que permite el escalado horizontal del backend y del microservicio.",
+        "**Estado clínico fuera del proceso.** Expedientes, estudios, validaciones y recetas "
+        "viven en PostgreSQL, y las imágenes en Blob Storage. El backend guarda en memoria "
+        "sólo dos cosas: los intentos fallidos del segundo factor y las conexiones de las "
+        "alertas en tiempo real. Por eso corre con una réplica; escalarlo exige mover ambas a "
+        "un almacén compartido.",
         "**Microservicio independiente para la IA.** El módulo analítico está aislado en un "
         "contenedor separado, lo que permite actualizar el modelo sin afectar al resto del "
         "sistema y escalar la inferencia de forma independiente.",
-        "**Contrato primero.** Los contratos OpenAPI —el de la API y el del servicio de IA— se "
-        "congelan antes de la implementación y son la fuente de verdad: cualquier "
-        "implementación que los respete puede sustituir a otra sin tocar los clientes.",
+        "**Contrato primero (ADR-004).** Los contratos OpenAPI —el de la API y el del servicio "
+        "de IA— se congelan antes de la implementación y son la fuente de verdad: cualquier "
+        "implementación que los respete puede sustituir a otra sin tocar los clientes. Así el "
+        "cambio de Laravel a Node (ADR-006) no obligó a modificar la web ni la aplicación.",
         "**Abstracción de la persistencia y del almacenamiento.** Tanto el almacén de datos "
         "como el de imágenes se definen mediante interfaces con múltiples implementaciones "
         "(memoria para pruebas, base de datos y disco o almacenamiento de objetos para "
@@ -414,8 +276,8 @@ def _enfoque(doc):
         "infraestructura autogestionada, reduciendo el costo operativo y aumentando la "
         "confiabilidad.",
         "**Defensa en profundidad.** Múltiples capas de seguridad: transporte cifrado, "
-        "autenticación, autorización por roles, restricción de orígenes, validación de "
-        "entradas, cifrado en reposo y gestión de secretos.",
+        "autenticación con segundo factor, autorización por roles, restricción de orígenes, "
+        "validación de entradas, cifrado en reposo y secretos fuera del repositorio.",
         "**Observabilidad.** Registro estructurado de eventos y bitácora de auditoría "
         "persistente, incluidos los intentos fallidos de firma.",
     ])
@@ -443,3 +305,92 @@ def _enfoque(doc):
           ],
           widths=[2.0, 11.4, 2.5])
     caption(doc, "Tabla 10. Registro de decisiones de arquitectura vigentes.")
+
+
+# ==========================================================================
+# 15.3 NORMAS ISO DE CALIDAD DE REFERENCIA
+# ==========================================================================
+NORMAS = [
+    # norma, que toma el proyecto, donde se aplico, grado
+    ["**ISO 9001:2015**, sistemas de gestión de la calidad",
+     "Pensamiento basado en riesgos (cláusula 6.1), información documentada (7.5), diseño y "
+     "desarrollo (8.3), control de cambios (8.5.6), seguimiento y medición (9.1) y acción "
+     "correctiva (10.2)",
+     "Matriz de riesgos (sección 18.3), solicitudes de cambio (19.3), OKR (14.3), notas de cada "
+     "ronda en el repositorio y registro de defectos con su corrección",
+     "Referencia"],
+    ["**ISO/IEC 25010:2023**, modelo de calidad del producto de software",
+     "Sus nueve características: adecuación funcional, eficiencia de desempeño, compatibilidad, "
+     "capacidad de interacción, fiabilidad, seguridad, mantenibilidad, flexibilidad y protección",
+     "Clasificación y verificación de los requerimientos no funcionales (tabla siguiente)",
+     "Referencia"],
+    ["**ISO/IEC/IEEE 29119-3:2021**, documentación de pruebas",
+     "Campos de especificación de casos de prueba, plan y reporte de resultados",
+     "Documento de Pruebas del 17 de septiembre: 283 casos con su matriz de trazabilidad",
+     "Aplicada en la documentación"],
+    ["**ISO/IEC 27001:2022**, gestión de la seguridad de la información",
+     "Controles del anexo A: 5.15 control de acceso, 5.17 información de autenticación, 8.5 "
+     "autenticación segura, 8.15 registro de eventos, 8.24 uso de criptografía, 8.25 ciclo de "
+     "desarrollo seguro y 8.31 separación de entornos",
+     "Roles, verificación en dos pasos, bitácora de auditoría, TLS y cifrado AES-256-GCM de los "
+     "secretos del segundo factor, revisión de configuración al arrancar y entorno local "
+     "separado del de Azure",
+     "Referencia; 28 brechas abiertas"],
+    ["**ISO 14971:2019**, gestión de riesgos de dispositivos médicos",
+     "Identificar peligros clínicos, estimar el riesgo, controlarlo y evaluar el riesgo residual",
+     "El falso negativo de infarto como defecto crítico, compuertas de validez, validación "
+     "humana obligatoria, alerta de riesgo alto y riesgo R-13",
+     "Referencia parcial; sin expediente formal de riesgos"],
+    ["**IEC 62304:2006+AMD1:2015**, ciclo de vida del software de dispositivos médicos",
+     "Clasificación del software por su riesgo (clases A, B y C), gestión de configuración y "
+     "resolución de problemas",
+     "No se aplicó. Sería obligatoria para registrar el sistema como dispositivo médico (SC-11)",
+     "Trabajo posterior"],
+    ["**ISO 13485:2016**, sistemas de gestión de la calidad para dispositivos médicos",
+     "Requisitos del sistema de calidad que exige el registro sanitario",
+     "No se aplicó; condición de la ruta de certificación (SC-11)",
+     "Trabajo posterior"],
+]
+
+CARACTERISTICAS = [
+    ["Adecuación funcional", "RF-M01 a RF-B05", "Pruebas por endpoint, de componentes y de punta "
+                                                "a punta"],
+    ["Eficiencia de desempeño", "RNF-05", "3.1 s por fotografía, por debajo de 5 s"],
+    ["Compatibilidad", "RNF-01", "Contrato OpenAPI compartido por la web, la app y el backend"],
+    ["Capacidad de interacción", "Sección 20.5.5", "Flujo de validación aprendible en menos de "
+                                                   "30 minutos; validación con usuarios pendiente"],
+    ["Fiabilidad", "RF-B03, RF-B05", "Compuertas de validez, persistencia en PostgreSQL y prueba "
+                                     "de humo en cada despliegue"],
+    ["Seguridad", "RNF-02, RNF-03, RNF-06", "Roles, segundo factor, secretos fuera del "
+                                            "repositorio y bitácora"],
+    ["Mantenibilidad", "RNF-07", "512 pruebas automatizadas e integración continua"],
+    ["Flexibilidad", "RNF-04", "Contenedores y contratos que permitieron cambiar Laravel por "
+                               "Node sin tocar los clientes"],
+    ["Protección (safety)", "RF-W04", "Validación humana obligatoria; el paciente no ve el "
+                                      "prediagnóstico sin revisión médica"],
+]
+
+
+def _normas_iso(doc):
+    h2(doc, "15.3 Normas ISO de calidad de referencia")
+    para(doc,
+         "La calidad del proyecto se organizó tomando como referencia normas internacionales "
+         "(International Organization for Standardization [ISO], 2015, 2016, 2019, 2021, 2022, "
+         "2023; International Electrotechnical Commission, 2015). Ninguna se certificó ni se "
+         "auditó: se usaron como marco para decidir qué controlar y cómo documentarlo. La tabla "
+         "separa las que guiaron el trabajo de las que harían falta para usar el sistema en la "
+         "práctica clínica.")
+    table(doc, ["Norma", "Qué toma el proyecto", "Dónde se aplicó", "Grado"], NORMAS,
+          widths=[3.4, 5.0, 5.1, 2.4], size=8)
+    caption(doc, "Tabla 101. Normas ISO e IEC de calidad que el proyecto tomó como referencia.")
+    para(doc,
+         "El modelo de ISO/IEC 25010 sirvió para comprobar que cada atributo de calidad tuviera "
+         "un requerimiento y una evidencia:")
+    table(doc, ["Característica (ISO/IEC 25010:2023)", "Requerimiento", "Evidencia"],
+          CARACTERISTICAS, widths=[4.2, 3.4, 8.3], size=8.5)
+    caption(doc, "Tabla 102. Características de calidad del producto y su evidencia.")
+    para(doc,
+         "Las dos últimas filas de la primera tabla son la brecha principal hacia un producto "
+         "clínico. IEC 62304 e ISO 13485 exigen un sistema de calidad y un expediente técnico que "
+         "un prototipo académico no tiene, y son la base de la ruta de certificación que registra "
+         "la solicitud SC-11.")

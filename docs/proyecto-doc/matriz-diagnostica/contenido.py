@@ -19,7 +19,8 @@ DATOS = [
                      "Roman Armando Cruz Melendrez (plataforma web y aplicación móvil)"],
      "Asesores del proyecto", ["Aldo Maciel Ruiz Arévalo", "Jorge Luis Baca Bravo",
                                "Dayri Alejandra Cruz Melendrez"]),
-    ("Fecha", FECHA, "Documento", "Matriz diagnóstica-CardioDetect"),
+    ("Fecha", [FECHA + " (diagnóstico)", "29 de septiembre de 2026 (primer avance)"],
+     "Documento", "Matriz diagnóstica-CardioDetect"),
 ]
 
 ESCALA = {1: "No existe", 2: "Incipiente", 3: "Parcial", 4: "Adecuado con ajustes",
@@ -29,7 +30,8 @@ LEYENDA = ("**Escala de valoración:** 1 = no existe · 2 = incipiente · 3 = pa
            "4 = adecuado con ajustes menores · 5 = completo y verificado. La evidencia citada "
            "corresponde al Project Charter v2.4, al Documento Técnico, al documento de "
            "Necesidades del Proyecto, a la memoria recepcional y al sistema desplegado al "
-           + FECHA + ".")
+           + FECHA + ". Las columnas de evidencia a acción conservan el diagnóstico de esa fecha; "
+           "cada corte de seguimiento agrega una columna de avance con la valoración vigente.")
 
 FILAS = [
     {"n": 1, "elemento": "Propósito y contexto",

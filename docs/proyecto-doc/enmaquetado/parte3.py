@@ -357,4 +357,49 @@ def _correccion():
          "configurables con IA_TIMEOUT_MS, y marca el estudio como no procesado sin perder la "
          "foto. Y el servidor ya no envía el encabezado X-Powered-By. La prueba que documentaba "
          "el primero con it.fails pasó a ser una prueba normal, y el segundo tiene una prueba "
-         "nueva. Las correcciones están en docs/cambios/ y falta redesplegarlas en Azure.")
+         "nueva. Las correcciones están en docs/cambios/ y se desplegaron en Azure el 24 de "
+         "septiembre.")
+
+    h2("14.5 El conjunto de datos repetía archivos")
+    para("El 27 de septiembre, al ampliar la evaluación del modelo, dos imágenes distintas "
+         "dieron probabilidades idénticas. Al comparar los archivos byte por byte se encontró que "
+         "el conjunto de datos repite archivos: sus 927 imágenes son 490 electrocardiogramas "
+         "distintos, y los 239 infartos son 30 archivos copiados hasta ocho veces. La partición "
+         "se hacía por imagen, así que 119 de las 186 imágenes de prueba tenían su copia en el "
+         "entrenamiento.")
+    table(
+        ["Evaluación", "Exactitud", "Sensibilidad para infarto"],
+        [
+            ["Partición por imagen (con copias)", "0.968", "1.000"],
+            ["Electrocardiogramas distintos, validación cruzada 5 × 5", "0.903", "0.60"],
+        ],
+        widths=[6.0, 2.6, 3.0],
+    )
+    para("El defecto no estaba en el código del sistema sino en el método de evaluación. Se "
+         "corrigieron las cifras en los documentos y quedó la regla de partir siempre por "
+         "archivo o por paciente. El modelo desplegado no cambió; su reentrenamiento está "
+         "pendiente de decisión.")
+
+    h2("14.6 Normas de calidad de referencia")
+    para("La calidad del proyecto se organizó tomando como referencia normas internacionales. "
+         "Ninguna se certificó ni se auditó: se usaron para decidir qué controlar y cómo "
+         "documentarlo. La sección 15.3 del Project Charter detalla la relación de cada "
+         "requerimiento con el modelo de calidad de ISO/IEC 25010.")
+    table(
+        ["Norma", "Para qué se usó", "Grado"],
+        [
+            ["ISO 9001:2015, gestión de la calidad", "Riesgos, información documentada, control "
+             "de cambios, medición y acción correctiva (este capítulo)", "Referencia"],
+            ["ISO/IEC 25010:2023, calidad del producto", "Clasificar y verificar los "
+             "requerimientos no funcionales", "Referencia"],
+            ["ISO/IEC/IEEE 29119-3:2021, documentación de pruebas", "Plantilla de casos y "
+             "reportes del Documento de Pruebas (capítulo 11)", "Aplicada"],
+            ["ISO/IEC 27001:2022, seguridad de la información", "Controles de acceso, "
+             "autenticación, registro y criptografía (capítulo 12)", "Referencia"],
+            ["ISO 14971:2019, riesgos de dispositivos médicos", "Falso negativo como defecto "
+             "crítico, compuertas de validez y validación humana", "Parcial"],
+            ["IEC 62304 e ISO 13485, software y calidad de dispositivos médicos", "No se "
+             "aplicaron; las exige la certificación sanitaria", "Pendiente"],
+        ],
+        widths=[5.2, 7.0, 2.0],
+    )

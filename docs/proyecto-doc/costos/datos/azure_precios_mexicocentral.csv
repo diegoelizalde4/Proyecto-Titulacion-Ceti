@@ -1,0 +1,24 @@
+servicio,producto,sku,medidor,precio_usd,unidad,desde_unidades,vigente_desde
+Azure Container Apps,Azure Container Apps,Standard,Standard vCPU Active Usage,2.6e-05,1 Second,0.0,2026-02-01
+Azure Container Apps,Azure Container Apps,Standard,Standard Memory Active Usage,3e-06,1 GiB Second,0.0,2026-02-01
+Azure Container Apps,Azure Container Apps,Standard,Standard Requests,0.44,1M,0.0,2026-02-01
+Azure Container Apps,Azure Container Apps,Standard,Standard Memory Idle Usage,3e-06,1 GiB Second,0.0,2026-02-01
+Azure Container Apps,Azure Container Apps,Standard,Standard vCPU Idle Usage,3e-06,1 Second,0.0,2026-02-01
+Container Registry,Container Registry,Basic,Data Stored,0.1,1 GB/Month,0.0,2024-02-01
+Container Registry,Container Registry,Basic,Basic Registry Unit,0.1666,1/Day,0.0,2024-02-01
+Azure Database for PostgreSQL,Azure Database for PostgreSQL Flexible Server Burstable BS Series Compute,B1MS,B1MS,0.0187,1 Hour,0.0,2024-02-01
+Azure Database for PostgreSQL,Azure Database for PostgreSQL Flexible Server Burstable BS Series Compute,B2S,B2S,0.0748,1 Hour,0.0,2024-02-01
+Storage,General Block Blob v2,Hot LRS,Hot LRS Data Stored,0.02288,1 GB/Month,0.0,2024-02-01
+Storage,General Block Blob v2,Hot LRS,Hot Read Operations,0.0044,10K,0.0,2024-02-01
+Storage,General Block Blob v2,Hot LRS,All Other Operations,0.0044,10K,0.0,2024-02-01
+Storage,General Block Blob v2,Hot LRS,Hot LRS Write Operations,0.055,10K,0.0,2024-02-01
+Log Analytics,Log Analytics,Analytics Logs,Analytics Logs Data Ingestion,0.0,1 GB,0.0,2024-02-01
+Log Analytics,Log Analytics,Analytics Logs,Analytics Logs Data Ingestion,2.53,1 GB,5.0,2024-02-01
+Log Analytics,Log Analytics,Analytics Logs,Analytics Logs Data Retention,0.11,1 GB/Month,0.0,2024-02-01
+Bandwidth,Bandwidth - Routing Preference: Internet,Standard,Standard Data Transfer Out,0.0,1 GB,0.0,2024-02-01
+Bandwidth,Bandwidth - Routing Preference: Internet,Standard,Standard Data Transfer Out,0.08,1 GB,100.0,2024-02-01
+Bandwidth,Bandwidth - Routing Preference: Internet,Standard,Standard Data Transfer Out,0.065,1 GB,10100.0,2024-02-01
+Bandwidth,Bandwidth - Routing Preference: Internet,Standard,Standard Data Transfer Out,0.04,1 GB,150100.0,2024-02-01
+Bandwidth,Bandwidth - Routing Preference: Internet,Standard,Standard Data Transfer Out,0.06,1 GB,50100.0,2024-02-01
+Azure Database for PostgreSQL,Azure Database for PostgreSQL Flex Server Storage,Storage,Storage Data Stored,0.1265,1 GB/Month,0.0,2024-02-01
+Azure Database for PostgreSQL,Azure Database for PostgreSQL Flexible Server Backup Storage,Backup Storage LRS,Backup Storage LRS Data Stored,0.1045,1 GB/Month,0.0,2024-02-01

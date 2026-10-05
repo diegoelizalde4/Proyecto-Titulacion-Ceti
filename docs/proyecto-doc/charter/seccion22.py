@@ -161,7 +161,7 @@ def _hallazgos(doc):
 
     h3(doc, "22.6.3 El costo se decide también por médico")
     para(doc,
-         "Hasta ahora el proyecto estimó su costo por institución: entre 56 y 150 dólares "
+         "Hasta ahora el proyecto estimó su costo por institución: entre 57 y 152 dólares "
          "mensuales de infraestructura (sección 24), y la señal de precio de la sección 21 "
          "también se expresó por institución (E3). La informante introdujo otra unidad de "
          "análisis. En la práctica privada el médico decide y paga, y compara el costo de la "
@@ -283,7 +283,9 @@ def _solicitudes(doc):
             "**Diferida** (trabajo futuro)"],
            ["SC-17", "Acercar al médico, junto a la predicción, los criterios que la sostienen, "
                      "además del recuadro sobre la derivación.",
-            "R5", "Medio", "Responsable del componente", "**Propuesta**"]],
+            "R5", "Medio", "Responsable del componente",
+            "**Parcial:** el estudio muestra las mediciones del trazo y, por derivación, el "
+            "valor que se aparta de lo normal; no explica la decisión del clasificador"]],
           widths=[1.2, 5.6, 1.5, 1.4, 3.2, 3.0], size=8.5)
     caption(doc, "Tabla 42. Solicitudes de cambio derivadas de la segunda entrevista.")
 

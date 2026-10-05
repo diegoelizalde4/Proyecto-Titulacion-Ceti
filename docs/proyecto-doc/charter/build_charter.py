@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Genera el Project Charter actualizado de CardioDetect (v2.0).
+"""Genera el Project Charter actualizado de CardioDetect.
 
 Uso:  python build_charter.py [ruta_salida.docx]
 """
@@ -26,6 +26,7 @@ def main():
     part3.build(doc)
     part4.build(doc)
     part5.build(doc)
+    charter_lib.renumerar_referencias(doc)
     doc.save(OUT)
     print("OK ->", OUT)
     print("parrafos:", len(doc.paragraphs), "| tablas:", len(doc.tables))

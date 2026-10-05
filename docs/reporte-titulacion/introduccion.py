@@ -88,8 +88,9 @@ def justificacion(doc):
       "ubica en ese hueco: parte de la fotografía, explica su propuesta y la integra al flujo "
       "clínico completo.")
     p(doc, "El proyecto es **viable** porque usa componentes de bajo costo. El modelo corre en "
-      "procesador común, sin tarjeta gráfica, y la infraestructura desplegada cuesta entre 56 y "
-      "150 dólares al mes (sección 1.4). Es **relevante** porque el equipo lo contrastó con quienes "
+      "procesador común, sin tarjeta gráfica, y la infraestructura desplegada gasta unos 40 "
+      "dólares al mes, que cubre el crédito de estudiante; a precio de lista costaría entre 57 "
+      "y 152 (sección 1.4). Es **relevante** porque el equipo lo contrastó con quienes "
       "viven el problema: en la encuesta a 26 médicos, el 61.5 % dijo no usar ningún software "
       "para los expedientes de sus pacientes cardiológicos, el 69.2 % consideró útil que el "
       "sistema marque las zonas anómalas del trazado y el 92.3 % pidió poder compartir el "

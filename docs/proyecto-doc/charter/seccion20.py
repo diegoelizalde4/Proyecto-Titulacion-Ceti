@@ -176,8 +176,9 @@ def _medicos(doc):
               ["**Sensibilidad ante el infarto**",
                "Que sea extremadamente sensible para detectar infartos; se prefiere una falsa "
                "alarma a que se escape un caso crítico.",
-               "**Implementado.** Es la decisión ADR-005: prioridad al recall. La "
-               "sensibilidad medida para Infarto de Miocardio es de 1.000."],
+               "**Priorizado, sin alcanzarse.** Es la decisión ADR-005, pero con "
+               "electrocardiogramas distintos la sensibilidad medida para Infarto de "
+               "Miocardio es de 0.60 (sección 17.3)."],
               ["**Confidencialidad y cifrado**",
                "Seguridad y privacidad en el uso de los datos; que la información de los "
                "pacientes esté totalmente cifrada y nadie más pueda verla.",
@@ -193,8 +194,8 @@ def _medicos(doc):
                "Que se solicite una segunda contraseña o código dinámico antes de firmar una "
                "receta basada en el estudio.",
                "**Parcial.** La firma electrónica simple con segunda contraseña está "
-               "implementada en el servidor; el código dinámico (TOTP) está diseñado y "
-               "documentado, pero no implementado."],
+               "implementada. El código dinámico (TOTP) se pide al iniciar sesión en el panel "
+               "web, pero no al firmar cada receta."],
               ["**Cumplimiento normativo**",
                "Que la plataforma cumpla con la NOM-024 de expedientes clínicos electrónicos.",
                "**En curso.** Es un requisito estructural del proyecto: firma electrónica "
@@ -203,9 +204,9 @@ def _medicos(doc):
                "implementa (sección 11.1)."],
               ["**Umbral de exactitud**",
                "Que el modelo tenga al menos un 95 % de certeza.",
-               "**Cumplido sobre el conjunto de datos** (0.949 en validación cruzada, 0.978 en "
-               "prueba retenida), con la advertencia de validez de la sección 18.2: aún no se "
-               "valida con fotografías reales de teléfono."],
+               "**No cumplido.** Con electrocardiogramas distintos la exactitud es de 0.903 "
+               "(sección 17.3); el 0.978 que se reportaba antes incluía copias de las imágenes "
+               "de prueba en el entrenamiento. Aún no se mide con fotografías reales."],
               ["**Actualización clínica del criterio**",
                "Que el diagnóstico se emita conforme a los manuales clínicos más recientes.",
                "**Fuera de alcance.** El clasificador aprende del conjunto de datos y se "
@@ -426,7 +427,7 @@ def _hallazgos(doc):
                "de alcance.", "Sección 11.3"],
               ["69.2 % no dedicaría más de 30 minutos a capacitarse.",
                "Restricción de usabilidad: el flujo de validación debe aprenderse en una sola "
-               "sesión corta.", "Secciones 13.2, 14.6"],
+               "sesión corta.", "Secciones 13.2, 14.1"],
               ["13.3 % de la población general no dispone de teléfono inteligente.",
                "El supuesto de acceso se cumple parcialmente: debe conservarse una vía de "
                "carga del estudio asistida por la clínica.", "Sección 18.1"],
@@ -441,23 +442,30 @@ def _hallazgos(doc):
     para(doc,
          "Conforme al proceso de control de cambios de la sección 19.3, las funcionalidades "
          "demandadas que exceden el alcance vigente se registran como solicitudes formales. "
-         "Ninguna se incorpora al alcance sin la aprobación correspondiente.")
+         "SC-01, SC-03 y parte de SC-05 se implementaron en septiembre a pedido del Product "
+         "Owner, antes de esa aprobación; quedan pendientes de que los asesores las ratifiquen "
+         "(sección 17.4).")
     table(doc,
           ["ID", "Solicitud", "Tipo", "Aprobación requerida", "Estado"],
           [
               ["SC-01", "Acceso compartido al expediente para interconsulta entre "
                         "especialistas, con registro en la bitácora de auditoría.",
-               "Mayor", "Asesores académicos", "**Propuesta**"],
+               "Mayor", "Asesores académicos",
+               "**Implementada** el 17 de septiembre, con transferencia y bitácora; falta su "
+               "aprobación"],
               ["SC-02", "Exportación del informe y del ECG analizado en PDF y JSON.",
                "Medio", "Acuerdo del equipo", "**Propuesta**"],
               ["SC-03", "Presentación de la confianza del modelo como probabilidad porcentual "
                         "explícita en la pantalla del estudio.",
-               "Menor", "Responsable del componente", "**Propuesta**"],
+               "Menor", "Responsable del componente",
+               "**Implementada:** el estudio muestra la confianza de cada clase en porcentaje"],
               ["SC-04", "Vista tabular como presentación primaria de los datos del expediente.",
                "Menor", "Responsable del componente", "**Propuesta**"],
               ["SC-05", "Notificaciones de recordatorio de medicación en la aplicación del "
                         "paciente.",
-               "Mayor", "Asesores académicos", "**Propuesta** (hoy excluida en la sección 11.3)"],
+               "Mayor", "Asesores académicos",
+               "**Parcial:** alarma en el reloj de Android desde la receta y avisos locales; "
+               "sin recordatorio programado de cada toma (sección 11.3)"],
               ["SC-06", "Reaplicación del reactivo 4 de la encuesta B con las opciones "
                         "correctamente etiquetadas.",
                "Menor", "Project Manager", "**Propuesta**"],

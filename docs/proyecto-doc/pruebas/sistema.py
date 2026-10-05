@@ -112,40 +112,48 @@ def _sistema(doc):
 def _modelo(doc):
     h2(doc, "6.1 Desempeño del clasificador")
     para(doc,
-         "El modelo XGBoost se entrenó con 928 imágenes del conjunto de Khan y Hussain (2021), con "
-         "299 características por imagen y pesos de clase balanceados. La evaluación usó tres "
-         "esquemas: validación cruzada de 5 particiones, un conjunto de prueba reservado del 20 % "
-         "(186 imágenes) y validación cruzada repetida 5 × 5, que produce 25 estimaciones y "
-         "permite calcular intervalos de confianza.")
+         "El modelo XGBoost se entrenó con las imágenes del conjunto de Khan y Hussain (2021), "
+         "con 299 características por imagen y pesos de clase balanceados. La evaluación original "
+         "partió las imágenes al azar y dio una exactitud de 0.949 en validación cruzada y de "
+         "0.978 en un conjunto reservado, con sensibilidad de 1.000 para infarto. El 27 de "
+         "septiembre se encontró que el conjunto repite archivos: 927 imágenes son 490 "
+         "electrocardiogramas distintos, y los infartos son 30 archivos copiados hasta ocho "
+         "veces. Esas particiones ponían copias de la prueba en el entrenamiento. Las tablas "
+         "siguientes repiten la evaluación con cada electrocardiograma una sola vez: validación "
+         "cruzada repetida 5 × 5, que produce 25 estimaciones, y una predicción fuera de pliegue "
+         "de los 490 para los intervalos de confianza.")
     table(doc,
           ["Métrica", "Valor", "Esquema"],
-          [["Exactitud", "0.949 ± 0.023", "Validación cruzada, 5 particiones"],
-           ["F1 macro", "0.944 ± 0.026", "Validación cruzada, 5 particiones"],
-           ["Exactitud", "0.978", "Conjunto reservado (186 imágenes)"],
-           ["F1 macro", "0.979", "Conjunto reservado"],
-           ["ROC-AUC (uno contra el resto)", "0.9996", "Conjunto reservado"]],
+          [["Exactitud", "0.903 ± 0.019", "Validación cruzada 5 × 5, ECG distintos"],
+           ["F1 macro", "0.842 ± 0.041", "Validación cruzada 5 × 5, ECG distintos"],
+           ["Exactitud", "0.904 (IC 95 %: 0.875 a 0.927)", "Fuera de pliegue, 490 ECG"],
+           ["F1 macro", "0.854", "Fuera de pliegue, 490 ECG"],
+           ["ROC-AUC (uno contra el resto)", "0.987", "Fuera de pliegue, 490 ECG"]],
           widths=[5.0, 3.4, 7.5], size=9)
-    caption(doc, "Tabla 14. Métricas globales del clasificador (ai/outputs/model/metrics.json).")
+    caption(doc, "Tabla 14. Métricas globales del clasificador sin fuga "
+                 "(ai/outputs/model/evaluacion/dedup.json).")
     table(doc,
-          ["Clase", "Sensibilidad media", "IC 95 %", "Peor partición"],
-          [["Infarto de miocardio (MI)", "**1.000**", "± 0.000", "1.000"],
-           ["Normal", "0.989", "± 0.010", "0.893"],
-           ["Historial de infarto (PMI)", "0.965", "± 0.019", "0.882"],
-           ["Latidos anormales (HB)", "0.921", "± 0.018", "0.826"]],
+          ["Clase", "ECG distintos", "Sensibilidad fuera de pliegue (IC 95 %)",
+           "Media 5 × 5 y peor partición"],
+          [["Infarto de miocardio (MI)", "30", "**0.600** (0.406 a 0.773)", "0.547 · 0.167"],
+           ["Normal", "142", "0.951 (0.901 a 0.980)", "0.962 · 0.893"],
+           ["Historial de infarto (PMI)", "86", "0.814 (0.716 a 0.890)", "0.832 · 0.647"],
+           ["Latidos anormales (HB)", "232", "0.948 (0.911 a 0.973)", "0.939 · 0.848"]],
           widths=[5.4, 3.6, 3.2, 3.7], size=9)
-    caption(doc, "Tabla 15. Sensibilidad por clase en validación cruzada repetida 5 × 5 "
-                 "(recall_repeated_cv.csv).")
+    caption(doc, "Tabla 15. Sensibilidad por clase sin fuga (intervalo de Clopper-Pearson).")
     para(doc,
          "La métrica que se priorizó fue la sensibilidad para infarto, siguiendo la decisión "
-         "ADR-005: en triaje, un infarto que pasa como normal cuesta más que una falsa alarma. Se "
-         "cumplió en las 25 particiones. La clase más débil es HB. En el conjunto reservado, 3 de "
-         "47 latidos anormales se clasificaron como normales y 1 como historial de infarto. Ese "
-         "error es el que el médico debe vigilar al validar.")
+         "ADR-005: en triaje, un infarto que pasa como normal cuesta más que una falsa alarma. "
+         "Sin copias **no se cumple**: de los 30 infartos distintos se reconocieron 18; ocho se "
+         "clasificaron como latido anormal, dos como normales y dos como historial de infarto. "
+         "Con tan pocos casos el intervalo es ancho. Es el error que el médico debe vigilar al "
+         "validar, y el motivo del reentrenamiento pendiente.")
     para(doc,
          "Hicimos además pruebas de control para descartar que el modelo aprendiera un atajo. Un "
-         "modelo entrenado sólo con variables de calibración quedó en 0.31 de exactitud, cerca del "
-         "azar para cuatro clases. Un modelo sólo con morfología de la onda alcanzó 0.974, casi "
-         "igual que el completo (0.975). La señal diagnóstica está en la forma de la onda.")
+         "modelo entrenado sólo con variables de calibración quedó en 0.333 de exactitud, cerca "
+         "del azar para cuatro clases. Un modelo sólo con morfología de la onda alcanzó 0.906, "
+         "igual que el completo (0.903), y una prueba de permutación de etiquetas dio p = 0.02. "
+         "Las tres cifras son sin copias. La señal diagnóstica está en la forma de la onda.")
     note(doc,
          "Límite de esta evidencia: todas las cifras provienen de un único conjunto de datos, "
          "escaneado en condiciones controladas. La validación externa con PTB-XL y con fotografías "

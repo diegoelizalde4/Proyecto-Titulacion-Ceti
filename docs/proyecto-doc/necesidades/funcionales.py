@@ -141,9 +141,9 @@ def _datos(doc):
          "de recolección están en la sección 3, para no duplicarlas.")
     para(doc,
          "Es la categoría donde el proyecto está más expuesto en su parte cuantitativa. Las "
-         "métricas del modelo —0.949 de exactitud en validación cruzada y sensibilidad de 1.000 "
-         "para infarto— proceden de un conjunto de datos homogéneo y de alta calidad de "
-         "digitalización. Los experimentos de control descartan que el desempeño venga de "
+         "métricas del modelo proceden de un conjunto de datos homogéneo que repite archivos: "
+         "evaluado con cada electrocardiograma una sola vez, da 0.903 de exactitud y 0.60 de "
+         "sensibilidad para infarto, porque sólo tiene 30 infartos distintos. Los experimentos de control descartan que el desempeño venga de "
          "artefactos de calibración, pero **el modelo sigue sin validarse con fotografías reales "
          "tomadas con teléfono**.")
     table(doc, HDR, [

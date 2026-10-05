@@ -5,7 +5,10 @@ Uso (desde la raíz del repo):
     ai/.venv/Scripts/python.exe docs/proyecto-doc/matriz-diagnostica/build.py
 
 La plantilla no se modifica. Si Word tiene abierto el archivo de salida, escribe *_NUEVO.docx.
+Cada corte de seguimiento de avances.py se agrega como una columna más a la derecha de la matriz;
+las columnas de la plantilla conservan el diagnóstico original.
 """
+import copy
 import re
 import sys
 from pathlib import Path
@@ -18,6 +21,7 @@ from docx.oxml.ns import qn
 from docx.shared import Pt, Twips
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from avances import AVANCES  # noqa: E402
 from contenido import DATOS, ESCALA, FILAS, LEYENDA, PRIORIDADES  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
@@ -29,8 +33,17 @@ TAM = 8
 AZUL = "95DCF7"          # relleno del encabezado de la plantilla
 ANCHO = 19273            # ancho de la tabla de la plantilla (twips)
 MARGEN_LATERAL = 425     # 0.75 cm: deja caber la tabla sin posicionarla fuera de margen
-# Nº, Elemento, Pregunta, Evidencia, Valoración, Hallazgo, Brecha, Acción
-ANCHOS_MATRIZ = [450, 1500, 2450, 2900, 1100, 4150, 3223, 3500]
+# Nº, Elemento, Pregunta, Evidencia, Valoración, Hallazgo, Brecha, Acción, un avance por corte.
+# La clave es el número de cortes; un corte nuevo necesita su propio reparto de anchos.
+ANCHOS_MATRIZ = {
+    0: [450, 1500, 2450, 2900, 1100, 4150, 3223, 3500],
+    1: [400, 1450, 1700, 2150, 1000, 2950, 2400, 2623, 4600],
+}[len(AVANCES)]
+# Prioridad, Acción, Elementos, un avance por corte.
+ANCHOS_PRIORIDADES = {
+    0: [1300, 15173, 2800],
+    1: [1100, 8600, 1900, 7673],
+}[len(AVANCES)]
 
 
 # --------------------------------------------------------------------------
@@ -149,6 +162,8 @@ def _matriz(tabla):
     if flotante is not None:        # la plantilla la ancla a la página; se deja en el flujo
         tblPr.remove(flotante)
     _margen_celdas(tblPr)
+    for av in AVANCES:
+        _agrega_columna(tabla, av["titulo"])
     # Mismas columnas y encabezados; se reparte el ancho según el volumen de texto de cada una.
     assert sum(ANCHOS_MATRIZ) == ANCHO
     for col, w in zip(tabla._tbl.tblGrid.findall(qn("w:gridCol")), ANCHOS_MATRIZ):
@@ -170,6 +185,31 @@ def _matriz(tabla):
         _escribe(c[5], fila["hallazgo"])
         _escribe(c[6], fila["brecha"])
         _escribe(c[7], fila["accion"])
+        previo = fila["valor"]
+        for k, av in enumerate(AVANCES):
+            valor, texto = av["filas"][fila["n"]]
+            cambio = "sin cambio" if valor == previo else f"antes {previo}"
+            _escribe(c[8 + k], [f"**Valoración: {valor}** ({cambio})", texto])
+            previo = valor
+
+
+def _agrega_columna(tabla, titulo):
+    """Copia la última columna de la plantilla (formato incluido) y cambia su encabezado."""
+    grid = tabla._tbl.tblGrid
+    grid.append(copy.deepcopy(grid.findall(qn("w:gridCol"))[-1]))
+    for row in tabla.rows:
+        ultima = row._tr.findall(qn("w:tc"))[-1]
+        nueva = copy.deepcopy(ultima)
+        for p in nueva.findall(qn("w:p"))[1:]:
+            nueva.remove(p)
+        for el in nueva.iter():         # Word exige identificadores de párrafo únicos
+            for att in [a for a in el.attrib if a.endswith("}paraId") or a.endswith("}textId")]:
+                del el.attrib[att]
+        ultima.addnext(nueva)
+    textos = list(tabla.rows[0]._tr.findall(qn("w:tc"))[-1].iter(qn("w:t")))
+    textos[0].text = titulo
+    for t in textos[1:]:
+        t.text = ""
 
 
 def _parrafo(doc, texto, size=TAM + 1, after=4, bold=False):
@@ -199,17 +239,51 @@ def _sintesis(doc):
              "sistema construido, probado y desplegado, cuya documentación de investigación y de "
              "gestión no avanzó al mismo ritmo. Las acciones siguientes se ordenaron por prioridad "
              "para el segundo parcial.")
-    t = _tabla(doc, PRIORIDADES, [1300, 15173, 2800], encabezado=True)
-    for i, txt in enumerate(["Prioridad", "Acción", "Elementos que atiende (Nº)"]):
+    t = _tabla(doc, PRIORIDADES, ANCHOS_PRIORIDADES, encabezado=True)
+    encabezados = ["Prioridad", "Acción", "Elementos que atiende (Nº)"]
+    for i, txt in enumerate(encabezados + [av["titulo"] for av in AVANCES]):
         c = t.rows[0].cells[i]
         _relleno(c)
         _escribe(c, txt, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER)
-    for fila, (pri, accion, elems) in zip(t.rows[1:], PRIORIDADES):
+    for j, (fila, (pri, accion, elems)) in enumerate(zip(t.rows[1:], PRIORIDADES)):
         _escribe(fila.cells[0], pri, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER)
         _escribe(fila.cells[1], accion)
         _escribe(fila.cells[2], elems, align=WD_ALIGN_PARAGRAPH.CENTER)
+        for k, av in enumerate(AVANCES):
+            _escribe(fila.cells[3 + k], av["prioridades"][j])
         for c in fila.cells:
             c.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+    antes = {f["n"]: f["valor"] for f in FILAS}
+    for av in AVANCES:
+        ahora = {n: v for n, (v, _) in av["filas"].items()}
+        _seguimiento(doc, av, antes, ahora)
+        antes = ahora
+
+
+def _seguimiento(doc, av, antes, ahora):
+    """Párrafo de síntesis de un corte; las cifras salen de las valoraciones."""
+    nombres = {f["n"]: f["elemento"] for f in FILAS}
+    media_antes = sum(antes.values()) / len(antes)
+    media = sum(ahora.values()) / len(ahora)
+    subieron = [n for n in ahora if ahora[n] > antes[n]]
+    criticos = [n for n in subieron if antes[n] <= 2]
+    otros = [n for n in subieron if antes[n] > 2]
+
+    def lista(ns, con_valor=False):
+        xs = [f"«{nombres[n]}»" + (f" ({antes[n]} a {ahora[n]})" if con_valor else "")
+              for n in ns]
+        return ", ".join(xs[:-1]) + " y " + xs[-1] if len(xs) > 1 else xs[0]
+
+    _parrafo(doc, "")
+    _parrafo(doc, "Seguimiento al " + av["fecha"], size=10, bold=True)
+    texto = (f"La valoración media pasó de **{media_antes:.1f} a {media:.1f} sobre 5**. ")
+    if criticos:
+        texto += f"Los elementos críticos del diagnóstico subieron: {lista(criticos, True)}. "
+    if otros:
+        texto += f"También mejoraron {lista(otros)}. "
+    minimo = min(ahora.values())
+    texto += (f"La valoración más baja es ahora {minimo}. " + av["pendientes"])
+    _parrafo(doc, texto)
 
 
 # --------------------------------------------------------------------------

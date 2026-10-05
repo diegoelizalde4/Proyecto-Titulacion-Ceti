@@ -41,10 +41,14 @@ def _descripcion(doc):
          "carga de la imagen: todo el procesamiento ocurre en el servidor, lo que garantiza "
          "consistencia y permite actualizar el modelo sin republicar la aplicación.")
     para(doc,
-         "El prototipo funcional se implementó en **React Native con Expo (TypeScript)**, lo "
-         "que permite ejecutarlo y verificarlo sobre Android, iOS y web desde una sola base "
-         "de código. La versión nativa en Kotlin, prevista originalmente, se mantiene como "
-         "trabajo posterior (véanse las secciones 15 y 17).")
+         "La aplicación se construyó con **React Native y Expo (TypeScript)** y se distribuye "
+         "como APK de Android; la versión 1.4.0 está publicada en el repositorio. La foto se "
+         "toma con un escáner de documentos que detecta y recorta la hoja. Además, el paciente "
+         "solicita citas, escribe a su médico y recibe avisos. No ve el prediagnóstico de la "
+         "IA: recibe el resultado cuando el médico lo valida y, si el estudio parece de riesgo "
+         "alto, un aviso a pantalla completa con las precauciones que debe tomar. La versión "
+         "nativa en Kotlin, prevista originalmente, quedó como trabajo posterior (secciones 15 "
+         "y 17).")
 
     h2(doc, "6.2 Plataforma web para médicos y flujo de recetas (NOM-024-SSA3-2012)")
     para(doc,
@@ -59,45 +63,52 @@ def _descripcion(doc):
          "oficiales de medicamentos, dosis y vías de administración, evitando el texto libre. "
          "La norma pide firma electrónica avanzada del profesional de la salud (numeral "
          "6.6.2), que el prototipo académico no implementa.")
-
-    h2(doc, "6.3 Módulo de inteligencia artificial (pipeline en Python)")
     para(doc,
-         "El componente analítico central sustituye tanto a las redes convolucionales "
-         "monolíticas como a las arquitecturas Transformer de gran escala —descartadas en una "
-         "iteración previa del proyecto por su elevado costo computacional y baja "
-         "interpretabilidad— por un pipeline híbrido por capas que separa la extracción de la "
-         "señal del proceso de clasificación. Opera de la siguiente manera:")
+         "Además del flujo de validación y de recetas, la plataforma tiene un panel con la "
+         "cola de estudios ordenada por riesgo, alertas en tiempo real cuando llega un estudio "
+         "de riesgo alto, calendario de citas, mensajes con el paciente, un expediente con "
+         "notas y archivos, la transferencia y el acceso compartido de pacientes entre médicos, "
+         "y un panel de administración desde el que se da de alta al personal médico.")
+
+    h2(doc, "6.3 Módulo de inteligencia artificial (lector y clasificador en Python)")
+    para(doc,
+         "El componente analítico sustituye a las redes convolucionales monolíticas y a las "
+         "arquitecturas Transformer de gran escala —descartadas en una iteración previa por su "
+         "costo computacional y su baja interpretabilidad— por un lector de fotografías con "
+         "visión por computadora clásica, seguido de un clasificador supervisado. Desde el 24 "
+         "de septiembre el servicio usa un lector nuevo, que reemplazó al pipeline de nueve "
+         "capas construido en junio. Opera de la siguiente manera:")
     bullets(doc, [
-        "**Capas de detección estructural (1–9).** Cargan la imagen, identifican el recuadro "
-        "del cuadriculado, detectan las líneas base horizontales y los divisores de columna, "
-        "y extraen los píxeles oscuros correspondientes a las 12 derivaciones estándar (I, "
-        "II, III, aVR, aVL, aVF, V1 a V6) más una eventual fila de ritmo.",
-        "**Capa de calibración física.** Detecta el pulso de calibración estándar (10 mm × "
-        "5 mm = 1 mV × 200 ms) presente al inicio de cada fila y calcula la conversión de "
-        "píxeles a milivoltios y segundos, independientemente del tamaño o la resolución de "
-        "la imagen.",
-        "**Capas de transformación a representación unidimensional.** Convierten los píxeles "
-        "oscuros de cada celda en una serie temporal normalizada (centroide por columna, "
-        "centrado en la línea base, escalado y remuestreado a 500 muestras fijas). Cada "
-        "imagen queda representada como una matriz fija de 13 derivaciones × 500 muestras.",
-        "**Capa de ingeniería de características clínicas.** Mediante neurokit2 se extraen "
-        "alrededor de 300 características por imagen: frecuencia cardíaca, variabilidad RR "
-        "(SDNN, RMSSD), intervalos PR y QT, duración del QRS, amplitudes R y S, desnivel del "
-        "segmento ST y entropía de la señal, entre otras.",
-        "**Compuerta de validez de señal.** Antes de clasificar, el servicio evalúa si la "
-        "imagen contiene realmente un ECG legible (número de derivaciones válidas y amplitud "
-        "pico a pico dentro de rangos fisiológicos). Si no lo es, devuelve un error explícito "
-        "en lugar de una predicción sin fundamento.",
-        "**Clasificador supervisado.** Un modelo XGBoost entrenado sobre las características "
-        "clínicas devuelve la clasificación preliminar en cuatro categorías —Infarto de "
-        "Miocardio, Latidos Anormales, Historial de Infarto y Normal— junto con un puntaje de "
-        "confianza por clase. El modelo de producción se entrena con pesos balanceados por "
-        "clase para priorizar la sensibilidad.",
-        "**Localizador de anomalías.** Calcula una puntuación z por derivación y muestra "
-        "comparando la señal del paciente contra la media y la desviación estándar de la "
-        "población normal del conjunto de datos. Las regiones con desviación significativa se "
-        "mapean de regreso a coordenadas de píxel sobre la imagen original, lo que permite "
-        "resaltar visualmente al médico dónde están las anomalías detectadas.",
+        "**Cuadrícula.** Busca el papel milimétrico por autocorrelación de bloques de la "
+        "imagen. Si no lo encuentra, rechaza la foto; así se descartan rostros, capturas de "
+        "pantalla y otras imágenes que no son un electrocardiograma.",
+        "**Filas de trazo y formato.** Sigue cada fila de trazo con programación dinámica "
+        "(algoritmo de Viterbi) y reconoce el formato por el número de filas: 3×4 con hasta "
+        "tres tiras de ritmo o 6×2 con hasta dos. Una fila partida por un doblez toma los "
+        "extremos de la fila completa más cercana; si ninguna está completa, pide otra foto.",
+        "**Calibración física.** Mide la ganancia con el pulso de calibración, que puede "
+        "imprimirse a 10, 5, 20 o 2.5 mm/mV, y convierte el trazo a milivoltios y segundos "
+        "sin depender del tamaño ni de la resolución de la imagen. El electrocardiógrafo del "
+        "hospital donde se tomaron las fotografías reales imprime a 2.5 mm/mV.",
+        "**Mediciones.** Calcula frecuencia cardiaca, PR, QRS, QT, QTc y los ejes P, QRS y T, "
+        "los mismos valores que un electrocardiógrafo imprime en el encabezado del reporte.",
+        "**Características clínicas.** Con NeuroKit2 extrae 23 características por cada una "
+        "de las 13 señales (12 derivaciones y la tira de ritmo), 299 en total: frecuencia, "
+        "variabilidad RR, intervalos, amplitudes, desnivel del segmento ST y entropía, entre "
+        "otras.",
+        "**Compuertas de validez.** En cada paso el servicio revisa la entrada y, cuando algo "
+        "no cuadra, responde con el motivo en lugar de una predicción: sin cuadrícula, filas "
+        "cortadas, formato desconocido, menos de 12 derivaciones, sin latidos medibles o "
+        "amplitud fuera de rango fisiológico.",
+        "**Clasificador supervisado.** Un modelo XGBoost entrenado con pesos balanceados por "
+        "clase devuelve la clasificación preliminar en cuatro categorías —Infarto de "
+        "Miocardio, Latidos Anormales, Historial de Infarto y Normal— y la confianza de cada "
+        "una. El modelo desplegado es la versión 1.2.0.",
+        "**Localizador de anomalías.** En cada una de las 12 derivaciones compara cuatro "
+        "medidas (desnivel ST y amplitudes de R, T y QRS) con la media y la desviación "
+        "estándar de la población normal del conjunto de datos. Cuando una medida se aleja "
+        "tres desviaciones o más, la reporta con su valor y el recuadro de la derivación "
+        "sobre la foto original, para que el médico vea dónde mirar.",
     ])
     para(doc,
          "Gracias a este enfoque, el médico recibe un prediagnóstico claro, explicable y "
@@ -112,13 +123,16 @@ def _descripcion(doc):
          "que implementa el contrato OpenAPI congelado del proyecto. El microservicio de IA se "
          "expone como un endpoint HTTP independiente construido con FastAPI y se comunica con "
          "el backend mediante peticiones autenticadas. La persistencia se realiza en "
-         "PostgreSQL y las imágenes de ECG se almacenan fuera de la base de datos, "
-         "recuperables únicamente mediante enlaces firmados de vigencia corta ligados al "
-         "estudio correspondiente.")
+         "PostgreSQL y las imágenes de ECG se almacenan en Blob Storage, fuera de la base de "
+         "datos, recuperables únicamente mediante enlaces firmados de vigencia corta ligados al "
+         "estudio correspondiente. Los tres servicios corren en Azure Container Apps, en la "
+         "región México Central; el de IA no tiene acceso público y sólo lo alcanza el "
+         "backend por la red interna del entorno.")
     para(doc,
          "Dado que el sistema maneja datos personales sensibles e intercambia recetas "
          "médicas, se adopta una arquitectura de seguridad desde el diseño: control de acceso "
-         "basado en roles, autenticación mediante tokens JWT, restricción explícita de "
+         "basado en roles, autenticación mediante tokens JWT con verificación en dos pasos, "
+         "restricción explícita de "
          "orígenes permitidos, validación estricta de entradas y una verificación de "
          "configuración que impide arrancar en producción con secretos de desarrollo o "
          "credenciales de demostración. Toda transmisión de datos incorpora cifrado simétrico "
@@ -243,9 +257,10 @@ def _alineacion(doc):
     para(doc,
          "La separación de responsabilidades entre cliente móvil, cliente web, servidor de API "
          "y microservicio de IA, desplegada en su totalidad en Microsoft Azure, responde a la "
-         "estrategia de crear sistemas de alta disponibilidad, seguros y elásticos. El uso de "
-         "contenedores con escalado a cero para el microservicio de IA optimiza los costos "
-         "operativos sin sacrificar disponibilidad.")
+         "estrategia de crear sistemas seguros y elásticos. Los contenedores se cobran por "
+         "segundo de uso y el frontend se apaga cuando no tiene tráfico; el backend y la IA "
+         "corren con una réplica fija. Con esa configuración el gasto real de septiembre fue "
+         "de unos 40 USD al mes (sección 26.2).")
 
     h2(doc, "9.4 Objetivos de Desarrollo Sostenible")
     para(doc,
@@ -284,8 +299,8 @@ def _alcance(doc):
 
     h2(doc, "10.2 Aplicación móvil para pacientes")
     bullets(doc, [
-        "Aplicación móvil multiplataforma construida con React Native y Expo, ejecutable en "
-        "Android, iOS y web desde una sola base de código.",
+        "Aplicación móvil construida con React Native y Expo, distribuida como APK de "
+        "Android.",
         "Módulos para el registro del paciente y la captura fotográfica o carga de estudios de "
         "ECG en formatos de imagen estándar (JPG/PNG).",
         "Visualizador de recetas médicas electrónicas que permite al paciente consultar dietas, "
@@ -313,9 +328,10 @@ def _alcance(doc):
         "catálogo de medicamentos.",
         "Almacenamiento de imágenes de ECG fuera de la base de datos, servido mediante enlaces "
         "firmados de vigencia corta ligados al estudio.",
-        "Despliegue del ecosistema en Microsoft Azure: contenedores para el microservicio de "
-        "IA y el backend, PostgreSQL Flexible Server, almacenamiento de objetos para las "
-        "imágenes y gestión de secretos.",
+        "Despliegue del ecosistema en Microsoft Azure: Container Apps para el microservicio "
+        "de IA, el backend y el frontend, PostgreSQL Flexible Server, Blob Storage para las "
+        "imágenes y secretos guardados en la configuración de los contenedores, fuera del "
+        "repositorio.",
         "Cifrado simétrico con longitudes de llave de al menos 128 bits para la transmisión de "
         "datos personales y recetas electrónicas.",
         "Integración continua con ejecución automática de pruebas y construcción de imágenes "
@@ -360,10 +376,10 @@ def _limites(doc):
         "de la fotografía; imágenes con desenfoque extremo, mala iluminación o recortes de las "
         "derivaciones pueden generar resultados inexactos o ser rechazadas por la compuerta de "
         "validez.",
-        "**Disposición del ECG.** El pipeline físico está optimizado para la disposición "
-        "estándar de 12 derivaciones en 3 filas × 4 columnas, más una fila opcional de ritmo. "
-        "Disposiciones alternativas requieren adaptaciones futuras; en esos casos el sistema "
-        "recurre a un extractor genérico de trazo que no garantiza calibración física.",
+        "**Disposición del ECG.** El lector reconoce las disposiciones de 3 filas × 4 "
+        "columnas, con hasta tres tiras de ritmo, y de 6 filas × 2 columnas, con hasta dos. "
+        "Otras disposiciones, o una hoja con filas cortadas, se rechazan con un motivo "
+        "explícito para que se tome otra foto.",
         "**Interoperabilidad externa.** El sistema opera de forma aislada con su propia base de "
         "datos. En esta fase no se desarrollan conexiones HL7 o FHIR hacia sistemas de "
         "información hospitalaria o expedientes clínicos electrónicos de terceros.",
@@ -371,16 +387,20 @@ def _limites(doc):
 
     h2(doc, "11.3 Limitaciones funcionales de las interfaces")
     bullets(doc, [
-        "**Aplicación móvil.** El prototipo se entrega como aplicación multiplataforma "
-        "construida con Expo; la compilación nativa en Kotlin queda como trabajo posterior. El "
+        "**Aplicación móvil.** La aplicación del paciente se construyó con React Native y Expo "
+        "y se distribuye como APK de Android (versión 1.4.0); no se publicó en tiendas ni se "
+        "compiló para iOS. La compilación nativa en Kotlin queda como trabajo posterior. El "
         "módulo para médicos es exclusivamente web.",
-        "**Seguimiento activo de medicación.** La aplicación funciona como visor informativo: "
-        "no incluye notificaciones push programadas, alarmas ni confirmación de la toma de "
-        "medicamentos en tiempo real.",
-        "**Autenticación avanzada.** El modelo de identidad federada con segundo factor está "
-        "documentado y diseñado, pero su implementación queda fuera del alcance de esta fase; "
-        "la versión entregable utiliza autenticación propia con JWT y control de acceso basado "
-        "en roles.",
+        "**Seguimiento de medicación.** Desde una receta, la aplicación abre el reloj de "
+        "Android para que el paciente cree una alarma, y avisa de novedades con notificaciones "
+        "locales que consultan el servidor cada 15 minutos o más. No programa las tomas por sí "
+        "sola ni registra su confirmación, y no hay avisos inmediatos con la aplicación cerrada "
+        "porque no se usa un servicio de notificaciones push.",
+        "**Autenticación.** El sistema usa autenticación propia con JWT, control de acceso por "
+        "roles y verificación en dos pasos con códigos TOTP compatibles con Google "
+        "Authenticator: el personal médico y el administrador la usan al entrar al panel web, y "
+        "el paciente al entrar desde un teléfono nuevo. La identidad federada con un proveedor "
+        "institucional queda fuera del alcance de esta fase.",
     ])
 
 
@@ -549,7 +569,7 @@ def _requerimientos(doc):
               ["RNF-04", "**Infraestructura y despliegue.** Todos los componentes deben "
                          "desplegarse en Microsoft Azure, con base de datos administrada, "
                          "contenedores para el backend y la IA, almacenamiento de objetos y "
-                         "gestión centralizada de secretos."],
+                         "secretos fuera del repositorio."],
               ["RNF-05", "**Disponibilidad y rendimiento.** El tiempo de respuesta de la "
                          "inferencia, desde la recepción de la imagen hasta la devolución de "
                          "la clasificación, no debe exceder 5 segundos en CPU."],

@@ -7,8 +7,8 @@ from charter_lib import (COVER_PNG, bullets, caption, code, h1, h1_sin_indice,
                          h2, h3, h4,
                          note, page_break, para, table, toc)
 
-FECHA = "13 de septiembre de 2026"
-VERSION = "Versión 2.5"
+FECHA = "5 de octubre de 2026"
+VERSION = "Versión 2.8"
 
 
 def build(doc):
@@ -90,35 +90,37 @@ def _resumen(doc):
          "especialista gestiona expedientes, valida el prediagnóstico y emite recetas "
          "electrónicas tomando como referencia la NOM-024-SSA3-2012.")
     para(doc,
-         "El núcleo analítico es un **pipeline híbrido por capas** desarrollado en Python "
-         "que detecta el cuadriculado y las 12 derivaciones del ECG, identifica el pulso de "
-         "calibración para convertir píxeles a unidades físicas reales (milivoltios y "
-         "segundos), extrae características clínicas con neurokit2 y clasifica mediante "
-         "**XGBoost** en cuatro categorías: Infarto de Miocardio, Latidos Anormales, "
-         "Historial de Infarto y Casos Normales. Este enfoque, seleccionado deliberadamente "
-         "en lugar de arquitecturas tipo Vision Transformer para reducir el costo en la nube "
-         "y mejorar la interpretabilidad clínica, alcanza una exactitud de **0.949 ± 0.023** "
-         "en validación cruzada de cinco particiones y una **sensibilidad de 1.000 para "
-         "Infarto de Miocardio**, métrica priorizada por el costo clínico del falso negativo. "
-         "El sistema incorpora además una compuerta de validez que rechaza imágenes que no "
-         "son electrocardiogramas antes de emitir cualquier predicción.")
+         "El núcleo analítico es un **lector de fotografías** desarrollado en Python con "
+         "visión por computadora clásica. Ubica el papel milimétrico, sigue cada fila de trazo, "
+         "reconoce el formato de la hoja y mide la ganancia con el pulso de calibración para "
+         "convertir el trazo a milivoltios y segundos. Sobre esa señal mide frecuencia, "
+         "intervalos y ejes, extrae características clínicas con NeuroKit2 y clasifica con "
+         "**XGBoost** en cuatro categorías: Infarto de Miocardio, Latidos Anormales, Historial "
+         "de Infarto y Normal. El enfoque se eligió en lugar de arquitecturas tipo Vision "
+         "Transformer para reducir el costo en la nube y mejorar la interpretabilidad. "
+         "Evaluado con 490 electrocardiogramas distintos, el modelo alcanza una exactitud de "
+         "**0.903 ± 0.019** en validación cruzada repetida, pero su sensibilidad para infarto "
+         "es de **0.60**: el conjunto de datos sólo tiene 30 infartos distintos, y ése es el "
+         "punto débil declarado del proyecto. Antes de clasificar, el servicio rechaza las "
+         "fotografías que no muestran un electrocardiograma legible.")
     para(doc,
          "La predicción nunca es definitiva: el médico la autoriza, deniega o corrige antes "
-         "de que forme parte del expediente. La infraestructura se despliega en **Microsoft "
-         "Azure** con persistencia en PostgreSQL, almacenamiento de imágenes con acceso "
-         "controlado por enlaces firmados y cifrado de la información en tránsito. "
-         "La gestión del proyecto combina **Scrum** como marco central, **Kanban/Lean** para "
-         "la operación diaria, **OKR** para la definición de metas medibles, **Design "
-         "Thinking** en el diseño de las interfaces y **Six Sigma (DMAIC)** como marco de "
-         "calidad del modelo de inteligencia artificial.")
+         "de que forme parte del expediente. El paciente no ve el prediagnóstico de la IA; "
+         "recibe el resultado validado y, si el estudio parece grave, un aviso con las "
+         "precauciones que debe tomar. El sistema está desplegado en **Microsoft Azure**, con "
+         "Container Apps, PostgreSQL y Blob Storage, y la aplicación del paciente se distribuye "
+         "como APK de Android. La gestión combina **Scrum** como marco central, **Kanban** para "
+         "el flujo de trabajo, **OKR** para las metas medibles, **Design Thinking** en las "
+         "interfaces y el ciclo **DMAIC** de Six Sigma para la calidad del modelo.")
     para(doc,
-         "La pertinencia de la solución se contrastó mediante dos encuestas: una dirigida a "
-         "personal médico (n = 26) y otra a población general (n = 30). Los resultados "
-         "confirman la brecha tecnológica —el 61.5 % del personal médico no utiliza software "
-         "alguno para gestionar expedientes cardiológicos— y la fragmentación del seguimiento "
-         "clínico, respaldan la explicabilidad como factor de aceptación (el 69.2 % valora el "
-         "resaltado automático de anomalías) y revelan una demanda no contemplada en el "
-         "alcance original: el 92.3 % necesita compartir el expediente para interconsulta.")
+         "La pertinencia de la solución se contrastó con tres encuestas, dos a personal médico "
+         "(n = 26 y n = 6) y una a población general (n = 30), y con dos entrevistas a "
+         "médicos. Los resultados confirman la brecha tecnológica —el 61.5 % del personal "
+         "médico no utiliza software alguno para gestionar expedientes cardiológicos— y la "
+         "fragmentación del seguimiento clínico, respaldan la explicabilidad como factor de "
+         "aceptación (el 69.2 % valora el resaltado automático de anomalías) y revelaron una "
+         "demanda no contemplada en el alcance original: el 92.3 % necesita compartir el "
+         "expediente para interconsulta, función que se añadió en septiembre.")
     para(doc,
          "**Palabras clave:** electrocardiograma, aprendizaje supervisado, extracción de "
          "señal, triaje médico, telemedicina, recetas electrónicas, Human-in-the-Loop, "
@@ -138,34 +140,37 @@ def _abstract(doc):
          "specialists manage clinical records, validate the preliminary assessment and issue "
          "electronic prescriptions using the Mexican NOM-024-SSA3-2012 standard as a reference.")
     para(doc,
-         "The analytical core is a **layered hybrid pipeline** implemented in Python that "
-         "detects the ECG grid and the 12 standard leads, identifies the calibration pulse to "
-         "convert pixel data into real physical units (millivolts and seconds), extracts "
-         "clinically meaningful features with neurokit2, and classifies the signal with "
+         "The analytical core is a **photo reader** implemented in Python with classical "
+         "computer vision. It locates the ECG grid paper, tracks each trace row, recognizes the "
+         "sheet layout and measures the gain from the calibration pulse to convert the trace "
+         "into millivolts and seconds. On that signal it measures heart rate, intervals and "
+         "axes, extracts clinical features with NeuroKit2 and classifies the record with "
          "**XGBoost** into four categories: Myocardial Infarction, Abnormal Heartbeat, History "
-         "of Myocardial Infarction, and Normal. This computationally efficient approach "
-         "—deliberately chosen over Vision Transformer architectures to reduce cloud cost and "
-         "improve clinical interpretability— reaches an accuracy of **0.949 ± 0.023** under "
-         "five-fold cross-validation and a **recall of 1.000 for Myocardial Infarction**, the "
-         "metric prioritized because of the clinical cost of a false negative. A signal "
-         "validity gate rejects images that are not electrocardiograms before any prediction "
-         "is issued.")
+         "of Myocardial Infarction, and Normal. This approach was chosen over Vision "
+         "Transformer architectures to reduce cloud cost and improve interpretability. "
+         "Evaluated on 490 distinct electrocardiograms, the model reaches an accuracy of "
+         "**0.903 ± 0.019** under repeated cross-validation, but its recall for myocardial "
+         "infarction is **0.60**: the dataset holds only 30 distinct infarction records, and "
+         "this is the project's declared weak point. Before classifying, the service rejects "
+         "photographs that do not show a readable electrocardiogram.")
     para(doc,
          "The prediction is never final: the physician authorizes, rejects or corrects it "
-         "before it becomes part of the clinical record. The infrastructure is deployed on "
-         "**Microsoft Azure**, with PostgreSQL persistence, image storage protected by signed "
-         "access links, and encryption of data in transit. Project management combines "
-         "**Scrum** as the central framework, **Kanban/Lean** for daily operations, **OKRs** "
-         "for measurable goal setting, **Design Thinking** for interface design, and **Six "
-         "Sigma (DMAIC)** as the quality framework for the artificial intelligence module.")
+         "before it becomes part of the clinical record. Patients do not see the AI "
+         "pre-assessment; they receive the validated result and, when a study looks serious, a "
+         "warning with the precautions to take. The system is deployed on **Microsoft Azure** "
+         "with Container Apps, PostgreSQL and Blob Storage, and the patient app is distributed "
+         "as an Android APK. Project management combines **Scrum** as the central framework, "
+         "**Kanban** for the flow of work, **OKRs** for measurable goals, **Design Thinking** "
+         "for the interfaces, and the Six Sigma **DMAIC** cycle for model quality.")
     para(doc,
-         "The relevance of the solution was assessed through two surveys: one addressed to "
-         "medical practitioners (n = 26) and one to the general population (n = 30). The "
-         "results confirm the technology gap —61.5 % of the medical respondents use no "
-         "software at all to manage cardiology records— and the fragmentation of clinical "
-         "follow-up; they support explainability as the key driver of acceptance (69.2 % value "
-         "the automatic highlighting of anomalies); and they reveal a demand not contemplated "
-         "in the original scope: 92.3 % need to share the patient record for peer consultation.")
+         "The relevance of the solution was assessed through three surveys, two addressed to "
+         "medical practitioners (n = 26 and n = 6) and one to the general population (n = 30), "
+         "and through two interviews with physicians. The results confirm the technology gap "
+         "—61.5 % of the medical respondents use no software at all to manage cardiology "
+         "records— and the fragmentation of clinical follow-up; they support explainability as "
+         "the key driver of acceptance (69.2 % value the automatic highlighting of anomalies); "
+         "and they revealed a demand not contemplated in the original scope: 92.3 % need to "
+         "share the patient record for peer consultation, a feature added in September.")
     para(doc,
          "**Keywords:** electrocardiogram, supervised learning, signal extraction, medical "
          "triage, telemedicine, electronic prescriptions, human-in-the-loop, software "
@@ -279,24 +284,24 @@ def _estado_arte(doc):
          "gestión integral en la nube a través de una plataforma web para el médico. Los "
          "diferenciadores clave son los siguientes:")
     bullets(doc, [
-        "**Pipeline híbrido por capas con extracción a unidades físicas.** A diferencia de "
-        "las soluciones que tratan al ECG como una imagen genérica (clasificación visual de "
-        "extremo a extremo), CardioDetect detecta primero el cuadriculado y las 12 "
-        "derivaciones, identifica el pulso de calibración estándar (10 mm × 5 mm = 1 mV × "
-        "200 ms) y convierte las coordenadas de píxeles a señales en unidades físicas "
-        "reales. Esta representación es invariante al tamaño, formato y resolución de la "
-        "imagen original, lo que garantiza comparabilidad entre cualquier ECG procesado.",
+        "**Lectura de la foto con extracción a unidades físicas.** A diferencia de las "
+        "soluciones que tratan al ECG como una imagen genérica (clasificación visual de "
+        "extremo a extremo), CardioDetect ubica primero el papel milimétrico y las filas de "
+        "trazo, reconoce el formato de la hoja (3×4 o 6×2, con o sin tiras de ritmo) y mide la "
+        "ganancia con el pulso de calibración, que puede venir a 10, 5, 20 o 2.5 mm/mV. Con "
+        "esas escalas convierte el trazo a milivoltios y segundos, una representación que no "
+        "depende del tamaño ni de la resolución de la fotografía.",
         "**Clasificador supervisado eficiente y explicable.** Sobre la representación física "
         "se entrena un clasificador XGBoost alimentado con características clínicamente "
         "significativas extraídas con neurokit2 (frecuencia cardíaca, intervalos PR, QRS y "
         "QT, amplitudes R, desnivel del segmento ST, entre otras). Esto proporciona alta "
         "interpretabilidad mediante valores SHAP y no requiere hardware especializado en "
         "producción.",
-        "**Compuerta de validez de señal.** Antes de emitir cualquier predicción, el "
-        "servicio verifica que la imagen contenga efectivamente un electrocardiograma "
-        "legible; si no lo es, responde con un error explícito en lugar de una predicción "
-        "sin fundamento. Es un control de seguridad clínica que las soluciones revisadas no "
-        "documentan.",
+        "**Compuertas de validez.** Antes de emitir cualquier predicción, el servicio "
+        "verifica en cada paso que la imagen contenga un electrocardiograma legible: papel "
+        "milimétrico, filas completas, 12 derivaciones y latidos medibles. Si algo falla, "
+        "responde con el motivo en lugar de una predicción sin fundamento. Es un control de "
+        "seguridad clínica que las soluciones revisadas no documentan.",
         "**Paradigma Human-in-the-Loop.** Mientras otras herramientas actúan casi como "
         "oráculos, CardioDetect utiliza la IA estrictamente como soporte: el especialista "
         "mantiene siempre la autoridad y la responsabilidad final para autorizar, denegar o "
@@ -311,9 +316,9 @@ def _estado_arte(doc):
         "en la sección 11.1.",
         "**Costo-efectividad.** Frente a los costos de suscripción de las plataformas "
         "empresariales, la solución plantea una inversión inicial accesible y costos "
-        "operativos mensuales bajos: entre 56 y 150 USD para hospedar la API, la base de datos "
-        "PostgreSQL, el microservicio de IA y el almacenamiento de imágenes, según el cálculo "
-        "de la sección 24 sobre la configuración desplegada.",
+        "operativos mensuales bajos. En septiembre, la configuración desplegada gastó unos 40 "
+        "USD al mes; a precio de lista, sin los servicios gratuitos de la suscripción de "
+        "estudiante, el cálculo de la sección 24 da entre 57 y 152 USD.",
     ])
 
     h2(doc, "4.4 Comparativa de las plataformas de referencia")
@@ -333,7 +338,7 @@ def _estado_arte(doc):
               ["Expediente y receta", "No", "Integración con sistemas externos",
                "Sí, con referencia a la NOM-024-SSA3-2012"],
               ["Costo", "Suscripción comercial", "Suscripción empresarial",
-               "56–150 USD/mes (sección 24)"],
+               "40 USD/mes medidos; 57–152 USD/mes a precio de lista (secciones 24 y 26)"],
           ],
           widths=[3.3, 4.0, 4.3, 4.3])
     caption(doc, "Tabla 1. Comparativa de CardioDetect frente al estado del arte.")

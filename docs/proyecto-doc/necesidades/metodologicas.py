@@ -268,9 +268,9 @@ def _reproducibilidad(doc):
          "quedar escritos de forma que un tercero reproduzca las cifras.",
          "§8.14 del Documento Técnico", "Importante"],
         ["**N-M31**", "Los experimentos de control presentados como diseño, no como anécdota",
-         "El contraste entre el modelo de sólo calibración (0.315), el de sólo morfología (0.974) "
-         "y el completo (0.975) es un control metodológico bien planteado. Merece exponerse como "
-         "tal.", "§8.15 del Documento Técnico", "Importante"],
+         "El contraste entre el modelo de sólo calibración (0.333), el de sólo morfología (0.906) "
+         "y el completo (0.903), repetido sin copias el 27 de septiembre, es un control "
+         "metodológico bien planteado. Merece exponerse como tal.", "§8.15 del Documento Técnico", "Importante"],
         ["**N-M32**", "Declaración de amenazas a la validez",
          "La brecha de dominio entre el conjunto de datos y una fotografía real es una amenaza a "
          "la validez externa y está identificada. Falta enunciarla con ese nombre, junto a las de "

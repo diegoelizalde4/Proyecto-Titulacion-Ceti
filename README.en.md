@@ -143,14 +143,21 @@ repository for reference.
 
 ### Results (model 1.2.0)
 
-Dataset: *ECG Images Dataset of Cardiac Patients* (Khan and Hussain, 2021), 927 images read.
+Dataset: *ECG Images Dataset of Cardiac Patients* (Khan and Hussain, 2021): 927 images that are
+490 distinct electrocardiograms, because the dataset repeats files (acute infarctions are 30 files
+copied up to eight times). The numbers count each electrocardiogram only once:
 
 | Metric | Value |
 |---|---|
-| Accuracy, held-out test set (20 %) | 0.968 |
-| Macro F1, test set | 0.965 |
-| ROC-AUC (one-vs-rest) | 0.999 |
-| Sensitivity for acute infarction (MI) | 1.00 |
+| Accuracy, 5 × 5 cross-validation | 0.903 ± 0.019 |
+| Macro F1 | 0.85 |
+| ROC-AUC (one-vs-rest) | 0.987 |
+| Sensitivity for acute infarction (MI) | 0.60 (95 % CI: 0.41 to 0.77) |
+
+Until September 24 this README reported 0.968 accuracy and 1.00 MI sensitivity. Those numbers came
+from a per-image split that put copies of the test images in the training set; I found it on
+September 27 with [`ai/evaluate_model.py`](ai/evaluate_model.py). MI sensitivity is the model's weak
+point, which is why the physician's validation is mandatory.
 
 Of the 20 real photos uploaded from the app, the 2 that were not electrocardiograms were rejected
 and 14 of the 18 sheets were read in their correct layout, a folded sheet included. Against the
@@ -161,8 +168,9 @@ measurements printed by the electrocardiograph, heart rate is within about 3 bpm
 Two findings that matter as much as the numbers:
 
 - **Signal validity.** Control experiments showed the model is not learning a shortcut from the
-  calibration (calibration features alone drop accuracy to chance, 0.31) and that morphology alone
-  performs as well as the full model. There is real diagnostic signal.
+  calibration (calibration features alone stay near chance, 0.33) and that morphology alone
+  performs as well as the full model (0.906 vs 0.903, without copies). There is real diagnostic
+  signal.
 - **Train/serve skew.** The June model was receiving, in production, features computed by newer
   code than the one it was trained with, and its real accuracy had fallen to 0.81. I caught it
   with [`compare_features.py`](ai/compare_features.py) and retrained version 1.1.0. Version 1.2.0
@@ -178,8 +186,8 @@ PTB-XL) is still pending.
 
 ## Quality
 
-- 489 automated tests (September 2026): 150 pytest for the AI, 209 Vitest for the backend, 65
-  Vitest and Testing Library for the web and 65 Jest for the mobile app. On top of that, Cucumber
+- 512 automated tests (October 5, 2026): 150 pytest for the AI, 222 Vitest for the backend, 69
+  Vitest and Testing Library for the web and 71 Jest for the mobile app. On top of that, Cucumber
   (BDD) scenarios against PostgreSQL 16 and Azurite and Playwright end-to-end.
 - A bench of synthetic photographed sheets with known answers to measure the photo reader
   ([`ai/validate_photo_reader.py`](ai/validate_photo_reader.py)).

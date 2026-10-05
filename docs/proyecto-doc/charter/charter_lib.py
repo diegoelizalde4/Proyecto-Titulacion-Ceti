@@ -339,11 +339,52 @@ def table(doc, headers, rows, widths, size=9, header_fill="E8EEF4"):
     return t
 
 
+# Numero escrito en el codigo -> numero final, por tipo de leyenda. Las leyendas se numeran en
+# orden de aparicion, asi que quitar o agregar una tabla no obliga a renumerar a mano.
+_LEYENDAS = {"Tabla": {}, "Figura": {}}
+_LEYENDA_RE = re.compile(r"^(Tabla|Figura) (\d+)\.")
+
+
 def caption(doc, text):
+    m = _LEYENDA_RE.match(text)
+    if m:
+        tipo, escrito = m.group(1), int(m.group(2))
+        final = len(_LEYENDAS[tipo]) + 1
+        _LEYENDAS[tipo][escrito] = final
+        text = "%s %d.%s" % (tipo, final, text[m.end():])
     p = doc.add_paragraph()
     _runs(p, text, size=9, italic=True, color=RGBColor(0x66, 0x66, 0x66))
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     return p
+
+
+def renumerar_referencias(doc):
+    """Corrige en el texto las menciones «tabla N» y «figura N» con la numeracion final.
+
+    Se llama al terminar el documento, porque hay menciones que preceden a su leyenda.
+    """
+    ref = re.compile(r"\b([Tt]abla|[Ff]igura) (\d+)(?!\.\d)")
+
+    def cambia(m):
+        mapa = _LEYENDAS[m.group(1).capitalize()]
+        n = int(m.group(2))
+        return "%s %d" % (m.group(1), mapa.get(n, n))
+
+    def parrafos():
+        for p in doc.paragraphs:
+            yield p
+        for t in doc.tables:
+            for row in t.rows:
+                for c in row.cells:
+                    for p in c.paragraphs:
+                        yield p
+
+    for p in parrafos():
+        if _LEYENDA_RE.match(p.text):
+            continue
+        for r in p.runs:
+            if ref.search(r.text):
+                r.text = ref.sub(cambia, r.text)
 
 
 def page_break(doc):

@@ -1,8 +1,8 @@
 # Contexto para continuar — CardioDetect
 
-> Estado al **2026-09-24**. Léelo al empezar una sesión nueva.
+> Estado al **2026-10-05**. Léelo al empezar una sesión nueva.
 > Los cambios de cada ronda se describen en [`cambios/`](cambios/).
-> **Aquí no hay contraseñas:** están en `C:\Users\diego\.cardiodetect\` (fuera del repo, que es público).
+> **Aquí no hay contraseñas:** están en `C:\Users\diego\.cardiodetect\` (fuera del repo, que es privado).
 > `azure-secrets.env` guarda los secretos que usa Azure; `credenciales.txt`, los accesos en claro;
 > `android-firma.keystore`, la clave con la que se firma el APK (sin ella no se puede publicar una
 > actualización que se instale encima de la app ya instalada).
@@ -150,6 +150,27 @@ Seguridad de Claude Docs y en `docs/SEGURIDAD.md` sección 0.2) y se escribió
 
 **Reporte de titulación (2026-09-24):** `docs/reporte-titulacion/` genera el reporte de proyecto o prototipo (sección 4.1 de la guía de titulación del CETI): `python build.py` y después `actualizar_indice_y_pdf.ps1` (Word actualiza índice y exporta PDF). 69 páginas.
 
+### Del 27 de septiembre al 5 de octubre (sólo documentación; Azure sin cambios)
+
+- **27-sep — fuga en la evaluación del modelo.** El dataset repite archivos (927 imágenes = 490 ECG; MI = 30
+  archivos copiados hasta ocho veces). Sin fuga: exactitud 0.903 ± 0.019 y sensibilidad MI 0.60. Script
+  `ai/evaluate_model.py`, resultados en `ai/outputs/model/evaluacion/` (fuera de git), explicación en
+  `docs/ia/CardioDetect_Modulo_IA.md`. El modelo desplegado (1.2.0) no se reentrenó.
+- **27-sep — documentos de estudio** en [`estudio/`](estudio/README.md) y corrección del e2e de Playwright
+  (`f7e3742`).
+- **29-sep — Charter 2.6** (interesados, RACI, cronograma, presupuesto) y corte 1 de la matriz diagnóstica.
+- **5-oct — Charter 2.7 y 2.8, Reporte de titulación, Enmaquetado, Pruebas 1.2, Necesidades, Documento
+  Técnico y README** al día: cifras sin fuga, sistema desplegado, sección 14 reducida, normas ISO de calidad
+  (Charter 15.3, Reporte 2.2.8, Enmaquetado 14.6) y **gastos del proyecto** con el gasto real de Azure por
+  medidor (Charter sección 26, Reporte 1.4.2). Cifras de costos: [`proyecto-doc/costos/`](proyecto-doc/costos/README.md).
+  Gasto real: 26.60 USD del 12-sep al 4-oct, unos 40 USD al mes; el crédito alcanza hasta el 25-29 de
+  noviembre. El 5-oct seguían en Azure IA `v4`, backend `v7` y frontend `v8`.
+- **5-oct — CI en verde.** Se subió `f7e3742` (e2e) con `0a5773b` (`ai/evaluate_model.py`); la corrida
+  37360187790 pasó los ocho trabajos. Suites locales: IA 150, backend 222 (+2 omitidas) y 3 escenarios
+  BDD, web 69, móvil 71 (dos se vencen a 5 s con la máquina cargada; solas pasan), Playwright 2.
+- **5-oct — documentos técnicos nuevos:** [`estudio/07-vision-artificial.md`](estudio/07-vision-artificial.md)
+  (lector de fotos y pulso de calibración) y [`estudio/08-base-de-datos.md`](estudio/08-base-de-datos.md).
+
 **Ramas:** sólo existe `master`. La rama `docs/documento-tecnico-expandido` tenía código (PostgreSQL,
 imagen del ECG, cámara) y se fusionó el 2026-09-12. **No volver a trabajar código en ramas de documentación.**
 
@@ -165,12 +186,12 @@ Región **Mexico Central** (`mexicocentral`); la directiva de la suscripción s�
 | Container Registry | `crcardiodetect2026` (Basic) | usuario admin desactivado; las apps descargan con identidad administrada |
 | Entorno Container Apps | `cae-cardio` | **modo WorkloadProfiles** (perfil `Consumption`). Dominio `bluerock-fffacad9.mexicocentral.azurecontainerapps.io` |
 | IA | `ca-cardio-ia` | ingress **interno** :8000, 1 réplica fija, imagen `cardio-ia:v4` (revisión `ca-cardio-ia--0000004`, 2026-09-24; **modelo 1.2.0**, lector de fotos `ecg_photo.py`) |
-| Backend | `ca-cardio-back` | externo :4000, 1 réplica, imagen `cardio-back:v6` (revisión `ca-cardio-back--0000006`, 2026-09-24) |
-| Frontend | `ca-cardio-front` | externo :80, 0-2 réplicas, imagen `cardio-front:v7` (revisión `ca-cardio-front--0000007`, 2026-09-24) |
+| Backend | `ca-cardio-back` | externo :4000, 1 réplica, imagen `cardio-back:v7` (revisión `ca-cardio-back--0000007`, 2026-09-24) |
+| Frontend | `ca-cardio-front` | externo :80, 0-2 réplicas, imagen `cardio-front:v8` (revisión `ca-cardio-front--0000008`, 2026-09-24) |
 | PostgreSQL | `psql-cardiodetect` | Flexible Server B1ms, PG 16, base `cardiodetect`, usuario `cardioadmin`, `azure.extensions=PGCRYPTO,CITEXT` |
 | Storage | `stcardiodetect2026` | contenedores privados `ecg` (se borran a los 90 días) y `expedientes` (sin caducidad) |
 | Log Analytics | `workspace-rgcardiodetectKHOz` | |
-| Presupuesto | `presupuesto-cardiodetect` | 30 USD/mes, alertas 50 %, 90 % y previsto 100 % |
+| Presupuesto | `presupuesto-cardiodetect` | 30 USD/mes, alertas 50 %, 90 % y previsto 100 %. El gasto real es de ~40 USD/mes: conviene subirlo a 45 |
 
 **URLs**
 - Web (médico): https://ca-cardio-front.bluerock-fffacad9.mexicocentral.azurecontainerapps.io
@@ -310,7 +331,7 @@ Tras la ronda del 2026-09-13: backend 63 + 3 BDD · frontend 13 · móvil 10 · 
 6. **Móvil:** la sesión no persiste al cerrar la app (P0-M3); el paciente no ve la foto de su ECG (P1-M4).
 6b. **Correo del paciente:** si el médico cambia el correo de un paciente con cuenta activa, cambia el dato del
    expediente pero no el correo con el que el paciente entra a la app.
-7. **IA en Azure** corre `cardio-ia:v1` (modelo entrenado en el build, mismas métricas). El `ai/Dockerfile` actual usa el modelo versionado; redesplegar la IA es opcional.
+7. **Modelo:** decidir si se reentrena partiendo por archivo (MD5) y con umbral de MI por validación anidada; la IA en Azure corre `cardio-ia:v4` (modelo 1.2.0).
 8. **Documentación pendiente** del equipo en [`Agregar.txt`](../Agregar.txt) (escalamiento 7PM-7AM, SLA, Docker, fuentes APA, manuales).
 9. `web/backend/data/` y `FALTANTES.txt` están sin versionar (datos locales y la lista de pedidos de Diego, ya atendida).
 10. Contenedor Docker detenido `cd-pgcheck-100330` (PostgreSQL 16 usado para probar el store): se puede borrar.

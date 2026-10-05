@@ -406,8 +406,8 @@ def _hallazgos(doc):
     para(doc,
          "El informante señala el **costo** como principal obstáculo para la adopción (B4) y "
          "sitúa el precio mensual razonable **por debajo de $1 000 MXN por institución** (E3). "
-         "Confrontada con el costo de infraestructura calculado en la sección 24 —entre $1 036 y "
-         "$2 778 MXN mensuales—, esa cifra no cubriría ni la operación de una sola instalación. Sin embargo, **la respuesta no puede sostener esa conclusión**: procede de "
+         "Confrontada con el costo de infraestructura calculado en la sección 24 —entre $1 059 y "
+         "$2 819 MXN mensuales a precio de lista—, esa cifra no cubriría ni la operación de una sola instalación. Sin embargo, **la respuesta no puede sostener esa conclusión**: procede de "
          "un médico en formación sin participación en las decisiones presupuestales de su "
          "institución (véase 21.5).")
     para(doc,
@@ -485,7 +485,9 @@ def _solicitudes(doc):
             "D2", "Medio", "Acuerdo del equipo", "**Propuesta**"],
            ["SC-09", "Mostrar el resultado también como categoría de riesgo, junto a la "
                      "probabilidad porcentual pedida en la encuesta (SC-03).",
-            "D5", "Menor", "Responsable del componente", "**Propuesta**"],
+            "D5", "Menor", "Responsable del componente",
+            "**Implementada:** la cola del panel clasifica cada estudio en riesgo alto, medio o "
+            "bajo"],
            ["SC-10", "Contrastar el modelo de sostenimiento económico con un responsable "
                      "presupuestal, dado que la señal de precio de E3 no procede de quien decide.",
             "B4, E3", "Mayor", "Asesores académicos", "**Propuesta**"],

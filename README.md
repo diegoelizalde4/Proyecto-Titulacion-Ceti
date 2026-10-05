@@ -142,14 +142,21 @@ repositorio como referencia.
 
 ### Resultados (modelo 1.2.0)
 
-Dataset: *ECG Images Dataset of Cardiac Patients* (Khan y Hussain, 2021), 927 imágenes leídas.
+Dataset: *ECG Images Dataset of Cardiac Patients* (Khan y Hussain, 2021): 927 imágenes que son
+490 electrocardiogramas distintos, porque el dataset repite archivos (los infartos agudos son 30
+archivos copiados hasta ocho veces). Las cifras son con cada electrocardiograma una sola vez:
 
 | Métrica | Valor |
 |---|---|
-| Exactitud, conjunto de prueba (20 %) | 0.968 |
-| F1 macro, conjunto de prueba | 0.965 |
-| ROC-AUC (uno contra el resto) | 0.999 |
-| Sensibilidad para infarto agudo (MI) | 1.00 |
+| Exactitud, validación cruzada 5 × 5 | 0.903 ± 0.019 |
+| F1 macro | 0.85 |
+| ROC-AUC (uno contra el resto) | 0.987 |
+| Sensibilidad para infarto agudo (MI) | 0.60 (IC 95 %: 0.41 a 0.77) |
+
+Hasta el 24 de septiembre este README publicaba 0.968 de exactitud y 1.00 de sensibilidad para MI.
+Esas cifras salían de una partición por imagen que ponía copias de la prueba en el entrenamiento;
+lo encontré el 27 de septiembre con [`ai/evaluate_model.py`](ai/evaluate_model.py). La sensibilidad
+para infarto es el punto débil del modelo, y por eso la validación del médico es obligatoria.
 
 Con las 20 fotos reales que se subieron desde la app, las 2 que no eran electrocardiogramas se
 rechazaron y 14 de las 18 hojas se leyeron en su formato correcto, incluida una hoja
@@ -160,8 +167,9 @@ doblada. Frente a las mediciones que imprimió el electrocardiógrafo, la frecue
 Dos hallazgos que cuentan tanto como las cifras:
 
 - **Validez de la señal.** Con experimentos de control comprobé que el modelo no aprende un atajo
-  de la calibración (sólo con ella la exactitud cae al azar, 0.31) y que la morfología sola rinde
-  igual que el modelo completo. Hay señal diagnóstica real.
+  de la calibración (sólo con ella la exactitud queda cerca del azar, 0.33) y que la morfología
+  sola rinde igual que el modelo completo (0.906 frente a 0.903, sin copias). Hay señal
+  diagnóstica real.
 - **Desfase entre entrenamiento e inferencia.** El modelo de junio recibía en producción
   características calculadas con código más nuevo que el de su entrenamiento y su exactitud real
   había bajado a 0.81. Lo detecté con [`compare_features.py`](ai/compare_features.py) y reentrené
@@ -169,7 +177,9 @@ Dos hallazgos que cuentan tanto como las cifras:
 
 El análisis completo, con comparación contra otros cinco algoritmos, está en el notebook
 [`ai/notebooks/CardioDetect_Modelo_IA.ipynb`](ai/notebooks/) y en
-[`docs/ia/CardioDetect_Modelo_IA.pdf`](docs/ia/CardioDetect_Modelo_IA.pdf) (modelo 1.1.0).
+[`docs/ia/CardioDetect_Modelo_IA.pdf`](docs/ia/CardioDetect_Modelo_IA.pdf) (modelo 1.1.0). La
+evaluación sin copias, la comparación de modelos sin fuga y las preguntas de un evaluador están en
+[`docs/ia/CardioDetect_Modulo_IA.md`](docs/ia/CardioDetect_Modulo_IA.md).
 
 **Limitaciones.** El dataset proviene de un solo hospital y un solo formato de impresión. En fotos
 con poca luz el lector a veces pierde una fila y pide otra foto. Falta validación externa (por
@@ -177,8 +187,8 @@ ejemplo, PTB-XL).
 
 ## Calidad
 
-- 489 pruebas automatizadas (septiembre de 2026): 150 de pytest en la IA, 209 de Vitest en el
-  backend, 65 de Vitest y Testing Library en la web y 65 de Jest en la app. Además, escenarios
+- 512 pruebas automatizadas (5 de octubre de 2026): 150 de pytest en la IA, 222 de Vitest en el
+  backend, 69 de Vitest y Testing Library en la web y 71 de Jest en la app. Además, escenarios
   Cucumber (BDD) contra PostgreSQL 16 y Azurite y Playwright de extremo a extremo.
 - Banco de hojas sintéticas fotografiadas con respuesta conocida para medir el lector de fotos
   ([`ai/validate_photo_reader.py`](ai/validate_photo_reader.py)).

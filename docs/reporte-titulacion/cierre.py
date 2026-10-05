@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """Referencias, glosario y anexos."""
+import unicodedata
+
 from doclib import figura, h1, h2, p, referencias, tabla
 
 REFERENCIAS = [
@@ -45,9 +47,53 @@ REFERENCIAS = [
     "& Chen, S. H. A. (2021). NeuroKit2: A Python toolbox for neurophysiological signal "
     "processing. *Behavior Research Methods, 53*(4), 1689–1696. "
     "https://doi.org/10.3758/s13428-020-01516-y",
-    "Microsoft. (2026). *Azure Retail Prices API* [Precios de Container Apps, Azure Database for "
-    "PostgreSQL y Container Registry, región México Central; consultado el 21 de septiembre de "
-    "2026]. https://prices.azure.com/api/retail/prices",
+    "Microsoft. (2026a). *About the Azure for Students program* [Azure Education Hub]. Microsoft "
+    "Learn. https://learn.microsoft.com/en-us/azure/education-hub/azure-dev-tools-teaching/"
+    "azure-students-program",
+    "Microsoft. (2026b). *Azure Retail Prices API* [Precios de Container Apps, Azure Database for "
+    "PostgreSQL, Container Registry, Blob Storage y Log Analytics, región México Central; "
+    "consultado el 21 de septiembre y el 5 de octubre de 2026]. "
+    "https://prices.azure.com/api/retail/prices",
+    "Microsoft. (2026c). *Billing in Azure Container Apps*. Microsoft Learn. "
+    "https://learn.microsoft.com/en-us/azure/container-apps/billing",
+    "Anthropic. (2026). *Plans & pricing* [Precios de Claude; consultado el 5 de octubre de "
+    "2026]. https://claude.com/pricing",
+    "Cámara de Diputados del H. Congreso de la Unión. (2024). *Ley del Impuesto sobre la Renta* "
+    "(última reforma publicada en el DOF el 1 de abril de 2024). "
+    "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf",
+    "El Imparcial. (2026, 7 de marzo). *Telmex aumenta velocidades de internet Infinitum en "
+    "México sin subir precios: así cambian los paquetes de fibra óptica*. "
+    "https://www.elimparcial.com/dinero/2026/03/07/telmex-aumenta-velocidades-de-internet-"
+    "infinitum-en-mexico-sin-subir-precios-asi-cambian-los-paquetes-de-fibra-optica/",
+    "HP. (2026). *Laptops con procesador AMD Ryzen 5* [Tienda HP México; consultado el 5 de "
+    "octubre de 2026]. https://www.hp.com/mx-es/shop/laptops.html",
+    "Instituto Mexicano para la Competitividad. (2025). *Compara Carreras 2025*. IMCO. "
+    "https://imco.org.mx/wp-content/uploads/2025/11/Documento_Compara-Carreras-2025.pdf",
+    "MIT Sloan Management Review México. (2025, 25 de noviembre). *Estas son las 10 carreras "
+    "mejor pagadas de México en 2025*. https://www.mitsloanreview.mx/universitarios/"
+    "estas-son-las-10-carreras-mejor-pagadas-de-mexico-en-2025/",
+    "UnoTV. (2026, 10 de junio). *CFE confirma que las tarifas domésticas de junio de 2026 van de "
+    "1 a 4 pesos por kWh según tu consumo registrado*. https://www.unotv.com/nacional/"
+    "las-tarifas-domesticas-de-cfe-van-de-1-a-4-pesos-por-kwh-en-junio-de-2026/",
+    "Xataka México. (2024, 13 de agosto). *Samsung Galaxy M35: triple cámara de 50 MP, 128 GB y "
+    "un súper precio de solo 3,499 pesos en Amazon México*. https://www.xataka.com.mx/seleccion/"
+    "samsung-galaxy-m35-triple-camara-50-mp-128-gb-super-precio-solo-3-499-pesos-amazon-mexico",
+    "International Electrotechnical Commission. (2015). *IEC 62304:2006+AMD1:2015. Medical device "
+    "software — Software life cycle processes*. IEC.",
+    "International Organization for Standardization. (2015). *ISO 9001:2015. Quality management "
+    "systems — Requirements*. ISO.",
+    "International Organization for Standardization. (2016). *ISO 13485:2016. Medical devices — "
+    "Quality management systems — Requirements for regulatory purposes*. ISO.",
+    "International Organization for Standardization. (2019). *ISO 14971:2019. Medical devices — "
+    "Application of risk management to medical devices*. ISO.",
+    "International Organization for Standardization. (2021). *ISO/IEC/IEEE 29119-3:2021. "
+    "Software and systems engineering — Software testing — Part 3: Test documentation*. ISO.",
+    "International Organization for Standardization. (2022). *ISO/IEC 27001:2022. Information "
+    "security, cybersecurity and privacy protection — Information security management systems — "
+    "Requirements*. ISO.",
+    "International Organization for Standardization. (2023). *ISO/IEC 25010:2023. Systems and "
+    "software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — "
+    "Product quality model*. ISO.",
     "Mosqueira-Rey, E., Hernández-Pereira, E., Alonso-Ríos, D., Bobes-Bascarán, J., & "
     "Fernández-Leal, Á. (2023). Human-in-the-loop machine learning: A state of the art. "
     "*Artificial Intelligence Review, 56*(4), 3005–3054. https://doi.org/10.1007/s10462-022-10246-w",
@@ -118,9 +164,14 @@ GLOSARIO = [
 ]
 
 
+def _orden(ref):
+    """Orden alfabético APA: sin acentos ni mayúsculas."""
+    return unicodedata.normalize("NFD", ref).encode("ascii", "ignore").decode().lower()
+
+
 def build(doc):
     h1(doc, "Referencias")
-    referencias(doc, REFERENCIAS)
+    referencias(doc, sorted(REFERENCIAS, key=_orden))
     h1(doc, "Glosario de términos")
     tabla(doc, "Glosario", ["Término", "Definición"], [[f"**{t}**", d] for t, d in GLOSARIO],
           [4.5, 12.0])

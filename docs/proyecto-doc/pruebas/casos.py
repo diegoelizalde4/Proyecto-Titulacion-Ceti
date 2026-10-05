@@ -62,8 +62,8 @@ CASOS = {
          "Resultados idénticos", "I", "Aprobado"],
         ["CP-27", "RF-B01", "Trazo sintético con un pico hacia arriba", "Voltaje positivo y "
          "proporcional", "U", "Aprobado"],
-        ["CP-28", "RF-B01", "Validación cruzada 5 × 5 sobre 928 imágenes", "Sensibilidad MI "
-         "≥ 0.95 (obtenida: 1.000)", "S", "Aprobado"],
+        ["CP-28", "RF-B01", "Validación cruzada 5 × 5 sobre 490 ECG distintos", "Sensibilidad "
+         "MI ≥ 0.95 (obtenida: 0.60; con copias daba 1.000)", "S", "**Fallido**"],
         ["CP-29", "RNF-05", "Extracción sobre 150 imágenes", "p95 < 5 s (obtenido: 534 ms)",
          "S", "Aprobado"],
         ["CP-30", "RF-B01", "12 imágenes rotadas 12°", "Calibración detectada", "S",
@@ -178,10 +178,12 @@ def _casos(doc):
     assert total == 51, total
     para(doc,
          "De los %d casos, %d están aprobados, %d pendiente de ejecución y %d fallidos. Los "
-         "fallidos son defectos reales y se conservan con ese estado: CP-30, la calibración con "
+         "fallidos son defectos reales y se conservan con ese estado: CP-28, la sensibilidad para "
+         "infarto, que sin copias en la evaluación es de 0.60; CP-30, la calibración con "
          "rotación extrema; CP-37b, la app no muestra el nombre del fármaco ni la vía; CP-45, el "
          "backend espera sin límite a una IA colgada; y CP-50, el backend revela que usa Express. "
-         "Los tres últimos los encontraron las pruebas implementadas el 17 de septiembre."
+         "CP-37b, CP-45 y CP-50 los encontraron las pruebas implementadas el 17 de septiembre, y "
+         "CP-28, la evaluación extendida del 27."
          % (total, estados["Aprobado"], estados["Pendiente"], estados["Fallido"]))
 
 

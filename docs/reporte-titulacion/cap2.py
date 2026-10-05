@@ -73,7 +73,7 @@ def estado_del_arte(doc):
             "Expediente, citas, recetas y mensajes"],
            ["Decisión", "Resultado al usuario", "Resultado o apoyo",
             "Validación médica obligatoria"],
-           ["Costo", "Suscripción", "Empresarial", "56 a 150 USD al mes, sin GPU"]],
+           ["Costo", "Suscripción", "Empresarial", "40 USD al mes medidos; 57 a 152 a precio de lista; sin GPU"]],
           [3.0, 3.8, 4.2, 5.5])
     p(doc, "La brecha que deja la revisión es la de una plataforma que parta de la fotografía, "
       "explique su propuesta, la integre al expediente y deje la decisión al médico, con un costo "
@@ -241,6 +241,56 @@ def teoria(doc):
       "control de acceso por rol, bitácora de auditoría y cifrado en tránsito. La norma pide "
       "firma electrónica avanzada para documentos como la receta; el prototipo usa una firma "
       "simple con segunda contraseña, y esa diferencia se declara como limitación.")
+    h3(doc, "2.2.8 Normas de calidad de referencia")
+    p(doc, "La calidad del proyecto se organizó tomando como referencia normas internacionales "
+      "de la Organización Internacional de Normalización y de la Comisión Electrotécnica "
+      "Internacional. Ninguna se certificó ni se auditó: se usaron como marco para decidir qué "
+      "controlar y cómo documentarlo. ISO 9001 aportó el pensamiento basado en riesgos, la "
+      "información documentada, el control de cambios y la acción correctiva (International "
+      "Organization for Standardization [ISO], 2015). ISO/IEC 25010 dio el modelo de calidad "
+      "del producto con el que se clasificaron y verificaron los requerimientos no funcionales "
+      "(ISO, 2023). ISO/IEC/IEEE 29119-3 fijó los campos de la documentación de pruebas (ISO, "
+      "2021), e ISO/IEC 27001 orientó los controles de seguridad (ISO, 2022). Las normas de "
+      "dispositivos médicos, ISO 14971 para la gestión de riesgos (ISO, 2019), IEC 62304 para el "
+      "ciclo de vida del software (International Electrotechnical Commission, 2015) e ISO 13485 "
+      "para el sistema de calidad (ISO, 2016), marcan lo que faltaría para usar el sistema en la "
+      "práctica clínica.")
+    tabla(doc, "Normas ISO e IEC que el proyecto tomó como referencia",
+          ["Norma", "Qué toma el proyecto", "Dónde se aplicó", "Grado"],
+          [["ISO 9001:2015", "Riesgos (6.1), información documentada (7.5), diseño (8.3), "
+                             "cambios (8.5.6), medición (9.1), acción correctiva (10.2)",
+            "Matriz de riesgos, solicitudes de cambio, OKR, notas de cada ronda y registro de "
+            "defectos", "Referencia"],
+           ["ISO/IEC 25010:2023", "Nueve características de calidad del producto",
+            "Requerimientos no funcionales y su evidencia (tabla siguiente)", "Referencia"],
+           ["ISO/IEC/IEEE 29119-3:2021", "Especificación de casos, plan y reporte de pruebas",
+            "Documento de Pruebas: 283 casos con matriz de trazabilidad", "Aplicada"],
+           ["ISO/IEC 27001:2022", "Controles 5.15, 5.17, 8.5, 8.15, 8.24, 8.25 y 8.31 del "
+                                  "anexo A", "Roles, segundo factor, bitácora, cifrado y "
+                                             "entornos separados", "Referencia"],
+           ["ISO 14971:2019", "Peligros clínicos, control y riesgo residual",
+            "Falso negativo de infarto, compuertas de validez, validación humana y alerta de "
+            "riesgo alto", "Parcial"],
+           ["IEC 62304:2006+AMD1:2015", "Clases de seguridad del software y su ciclo de vida",
+            "No se aplicó; la exige el registro como dispositivo médico", "Pendiente"],
+           ["ISO 13485:2016", "Sistema de calidad de dispositivos médicos",
+            "No se aplicó; condición de la certificación sanitaria", "Pendiente"]],
+          [3.6, 5.0, 5.6, 2.3], tam=8.5)
+    tabla(doc, "Características de ISO/IEC 25010:2023 y su evidencia en el proyecto",
+          ["Característica", "Evidencia"],
+          [["Adecuación funcional", "Pruebas por endpoint, de componentes y de punta a punta"],
+           ["Eficiencia de desempeño", "3.1 s por fotografía, por debajo de los 5 s pedidos"],
+           ["Compatibilidad", "Contrato OpenAPI compartido por la web, la app y el backend"],
+           ["Capacidad de interacción", "Flujo de validación pensado para aprenderse en menos "
+                                        "de 30 minutos"],
+           ["Fiabilidad", "Compuertas de validez, persistencia en PostgreSQL y prueba de humo"],
+           ["Seguridad", "Roles, segundo factor, secretos fuera del repositorio y bitácora"],
+           ["Mantenibilidad", "512 pruebas automatizadas e integración continua"],
+           ["Flexibilidad", "Contenedores y contratos: Laravel se cambió por Node sin tocar los "
+                            "clientes"],
+           ["Protección", "Validación humana obligatoria; el paciente no ve el prediagnóstico "
+                          "sin revisión"]],
+          [5.0, 11.5], tam=9)
 
 
 def tecnologias(doc):
