@@ -1,13 +1,34 @@
 # CardioDetect: módulo de inteligencia artificial
 
-Documento técnico del módulo de IA al 24 de septiembre de 2026. Describe el modelo **1.2.0**, que ese
-día se desplegó en Azure como la imagen `cardio-ia:v4`. Responsable del módulo: Diego Elizalde.
+Documento técnico del módulo de IA al 27 de septiembre de 2026. Describe el modelo **1.2.0**, que el 24
+de septiembre se desplegó en Azure como la imagen `cardio-ia:v4` y que sigue en servicio. Responsable
+del módulo: Diego Elizalde.
 
 El código está en la carpeta `ai/` del repositorio. Las rutas de archivo de este documento son
 relativas a esa carpeta, salvo que digan otra cosa. Las cifras salen de los artefactos del propio
 repositorio (`outputs/model/metrics.json`, los registros de `outputs/` y los documentos de
-`docs/cambios/`) o de corridas hechas el 24 de septiembre para este documento; cuando una cifra viene
-de una versión anterior del modelo, se dice cuál.
+`docs/cambios/`), de corridas hechas el 24 de septiembre y de la evaluación extendida del 27
+(`evaluate_model.py`, resultados en `outputs/model/evaluacion/`); cuando una cifra viene de una versión
+anterior del modelo o de una partición con fuga, se dice.
+
+**Lo que cambió el 27 de septiembre.** La evaluación extendida encontró que el dataset repite archivos
+(927 imágenes, 490 distintas) y que la partición del entrenamiento metía copias de las imágenes de
+prueba en el entrenamiento. Las cifras publicadas hasta el 24 (96.8 % de exactitud, sensibilidad de 1.0
+para infarto) estaban infladas. El modelo no cambió; cambió lo que se sabe de él. Las secciones 4.1,
+10.2, 11 y 12 tienen las cifras sin fuga, y la sección 19 responde las preguntas que un evaluador
+experto puede hacer.
+
+| Pregunta | Respuesta corta |
+|---|---|
+| ¿Qué hace? | Lee la foto de un ECG de 12 derivaciones impreso y lo clasifica en MI, HB, PMI o Normal, con mediciones (FC, PR, QRS, QT, QTc, ejes) y hallazgos por derivación |
+| ¿Con qué datos? | *ECG Images of Cardiac Patients* (Khan et al., 2021): 927 imágenes, 490 ECG distintos (232 HB, 30 MI, 142 Normal, 86 PMI) |
+| ¿Cómo lee la foto? | Visión clásica: cuadrícula por autocorrelación, seguimiento del trazo con programación dinámica, formato por número de filas, ganancia por el pulso de calibración |
+| ¿Qué modelo? | XGBoost multiclase sobre 299 características (23 por cada una de 13 señales): 1 600 árboles de profundidad 4, η = 0.05, pesos de clase balanceados |
+| ¿Qué tan bueno es, sin fuga? | Exactitud 0.903 ± 0.019 (validación cruzada 5 × 5 con ECG únicos); ROC-AUC macro 0.987 |
+| ¿Por clase? | Sensibilidad HB 0.95, MI 0.60 (IC 95 % 0.41 a 0.77), Normal 0.95, PMI 0.81 |
+| ¿Punto débil? | El infarto agudo: sólo 30 ECG distintos; con umbral de MI de 0.2 la sensibilidad sería 0.83 (sección 11.3) |
+| ¿Cuánto tarda? | 3.1 s por foto de media; el clasificador, 13 ms |
+| ¿Qué no se sabe? | Su exactitud en fotos reales con diagnóstico confirmado: ese conjunto no existe todavía |
 
 ## Contenido
 
@@ -29,7 +50,8 @@ de una versión anterior del modelo, se dice cuál.
 16. Proceso de desarrollo y cronología
 17. Limitaciones y trabajo pendiente
 18. Cómo reproducir el modelo
-19. Referencias
+19. Preguntas de un evaluador experto, con sus respuestas
+20. Referencias
 
 ---
 
@@ -202,6 +224,10 @@ ocurre de todos modos. El equipo fijó como métrica de gobierno la sensibilidad
 el F1 macro, no la exactitud, y entrenó con pesos de clase balanceados (ADR-005, con base en la
 revisión de Araf, Idri y Chairi, 2024, sobre aprendizaje sensible al costo).
 
+Medida sin la fuga de los archivos repetidos, la sensibilidad para infarto agudo es la cifra más
+débil del modelo: 0.60 (IC 95 % de 0.41 a 0.77) con la regla de la clase más probable. La sección 11.3
+explica por qué y qué se puede hacer con el umbral de decisión.
+
 ### 2.7 Desconfiar de los números altos
 
 Una exactitud de 0.97 sobre escaneos limpios es un techo de laboratorio. El equipo la revisó con tres
@@ -209,6 +235,12 @@ herramientas: modelos de control que buscan atajos de adquisición (*shortcut le
 degrada las imágenes y mide cuánto cae la lectura, y un banco de hojas sintéticas fotografiadas con
 respuesta conocida. Al final se probó con las fotos reales que subieron los usuarios a la app
 (secciones 12 y 15).
+
+Esa desconfianza no bastó. El 27 de septiembre, dos imágenes de prueba con probabilidades idénticas
+llevaron a descubrir que el dataset repite archivos y que la partición metía copias de las imágenes de
+prueba en el entrenamiento. La exactitud sin esa fuga es de 0.90, no de 0.97 (sección 11). La
+lección para el siguiente conjunto de datos es revisar duplicados por hash antes de partir, y partir
+por paciente o por archivo, nunca por imagen.
 
 ### 2.8 Reproducibilidad
 
@@ -333,8 +365,26 @@ un pulso de calibración al inicio de cada fila. Las imágenes miden 2 213 × 1 
 ocupa siempre el mismo lugar (x de 68 a 2 176, y de 283 a 1 517). El lector nuevo identificó 916 como
 3×4 + 1 ritmo y 11 como 3×4 sin ritmo, porque en esas 11 no encontró la tira de abajo.
 
-El desbalance es moderado (284 imágenes Normal contra 172 PMI). Se controló con particiones
+El desbalance aparente es moderado (284 imágenes Normal contra 172 PMI). Se controló con particiones
 estratificadas, métricas macro (cada clase pesa igual) y pesos de clase balanceados.
+
+**El dataset repite archivos.** El 27 de septiembre se calculó el MD5 de cada imagen y resultó que
+muchas son copias idénticas de otras, con otro nombre:
+
+| Clase | Imágenes usadas | Archivos distintos | Copias por archivo | Patrón de la numeración |
+|---|---|---|---|---|
+| HB | 232 | 232 | 1 | — |
+| MI | 239 | 30 | 8 (uno tiene 7) | `MI(n)` = `MI(n+30)` = `MI(n+60)` … hasta ocho |
+| Normal | 284 | 142 | 2 | `Normal(n)` = `Normal(n+142)` |
+| PMI | 172 | 86 | 2 | `PMI(n)` = `PMI(n+86)` |
+| Total | 927 | 490 | | |
+
+Ningún archivo aparece en dos clases, así que las etiquetas no se contradicen, y no hay casi
+duplicados fuera de las copias exactas (sección 11.1). El desbalance real es mucho mayor que el
+aparente: 232 latidos anormales contra 30 infartos agudos distintos, casi 8 a 1. Como la partición del
+entrenamiento se hizo por imagen, esta repetición metió copias de las imágenes de prueba en el
+entrenamiento e infló las métricas publicadas hasta el 24 de septiembre. La sección 11 da las cifras
+recalculadas sin esa fuga.
 
 ### 4.2 La limitación principal: escaneos limpios
 
@@ -349,7 +399,7 @@ venga.
 
 | Fuente | Qué es | Para qué se usó |
 |---|---|---|
-| Fotos reales de la app | 20 fotos que subieron usuarios entre el 13 y el 23 de septiembre; 18 son hojas de ECG, 2 no (una cara y la captura de un video) | Validar el lector y las mediciones contra lo que imprimió el equipo (sección 11.4). Viven en `ai/data/fotos_reales/`, fuera de git: traen el nombre del paciente en el encabezado |
+| Fotos reales de la app | 20 fotos que subieron usuarios entre el 13 y el 23 de septiembre; 18 son hojas de ECG, 2 no (una cara y la captura de un video) | Validar el lector y las mediciones contra lo que imprimió el equipo (sección 11.8). Viven en `ai/data/fotos_reales/`, fuera de git: traen el nombre del paciente en el encabezado |
 | Hojas sintéticas | `synth_ecg_paper.py` dibuja hojas con señal conocida y simula la foto | Medir la lectura con respuesta conocida (sección 15.2) |
 | ECG de la web | 8 imágenes de Wikimedia Commons con licencia abierta (`download_web_ecg.py`) | Probar el pipeline anterior en layouts y calidades distintas (junio) |
 | PTB-XL (Wagner et al., 2020) | 21 799 registros de señal digital | Se descartó para entrenar: no son fotos. Quedó como validación externa futura de las características |
@@ -887,6 +937,11 @@ que el médico comprueba que la IA leyó la hoja que él ve.
 
 ### 5.17 Parámetros del lector
 
+Los valores de esta tabla se compararon el 27 de septiembre con las constantes y el código de
+`ecg_photo.py` (`TILE_MIN_SCORE`, `MIN_GRID_TILES`, `MIN_GRID_FRACTION`, `GAINS_MM_PER_MV`, `MIN_ROW_MM`,
+`MIN_CONTINUITY` y las demás) y coinciden. Un detalle que no está en la tabla: al buscar los picos de
+la autocorrelación de un bloque, sólo cuentan los que superan 0.8 veces la calidad mínima (0.176).
+
 | Parámetro | Valor | Origen |
 |---|---|---|
 | Lado mayor de la imagen de trabajo | 2 000 px | Deja la línea fina en ~7 px y la gruesa en ~35 px |
@@ -1074,6 +1129,11 @@ idea del detector clásico de Pan y Tompkins (1985):
    240 lpm).
 4. El pico R es la deflexión dominante a ±60 ms del máximo de energía, positiva o negativa.
 
+El umbral de 30 % es el valor por omisión de `detect_qrs`. Cuando una derivación busca sus propios
+latidos porque los de la tira de ritmo no le sirven (sin tira, o sin latidos completos en su ventana),
+se llama con 25 % (`_lead_beats`), un poco más permisivo porque la derivación dura sólo 2.5 s. Las
+constantes de esta sección se compararon con `ecg_measure.py` el 27 de septiembre.
+
 Para contar latidos se usa la señal de los extremos del trazo (`v_top` y `v_bot`, sección 5.13): en
 cada columna, el extremo que más se aleja de la línea base, porque el centro de un trazo grueso recorta
 los QRS. Para ubicar los puntos del latido (8.3) se usa el centro del trazo, que es más estable; para
@@ -1253,6 +1313,29 @@ mediana `v_c = v − mediana(v)`:
 | `zero_cross` | Cruces de `v_c` por cero | Actividad y ruido |
 | `n_peaks` | Picos con prominencia de 0.1 mV o más | Densidad de ondas |
 
+Las definiciones exactas, como están en `statistical_features`, son estas (N = 500 muestras):
+
+| Descriptor | Cálculo en el código |
+|---|---|
+| `mean`, `std`, `min`, `max` | `np.mean(v)`, `np.std(v)` (divide entre N, no entre N − 1), `np.min(v)`, `np.max(v)` |
+| `ptp` | `np.ptp(v)` = `max − min` |
+| `rms`, `energy` | `sqrt(mean(v²))` y `sum(v²)`; como N es fijo, `energy = 500 · rms²` |
+| `median`, `iqr` | `np.median(v)`; `P75(v) − P25(v)` con interpolación lineal |
+| `skew`, `kurt` | `scipy.stats.skew(v)` y `scipy.stats.kurtosis(v)`: estimadores sesgados, curtosis de Fisher (exceso, 0 para una normal) |
+| `mean_abs` | `mean(|v − mediana(v)|)` |
+| `zero_cross` | Número de cambios de signo de `v − mediana(v)` entre muestras consecutivas |
+| `n_peaks` | `len(find_peaks(v, prominence=0.1)[0])`, sobre `v` sin centrar |
+
+Tres de estos descriptores son redundantes o casi constantes, y conviene decirlo antes de que lo
+pregunten. `median` vale prácticamente cero en todas las derivaciones (media de 0.0001 mV y desviación
+de 0.0009 mV en las 13 columnas), porque el lector ya centra cada derivación en su mediana (sección
+5.13) y el remuestreo a 500 puntos apenas la mueve: son 13 columnas de ruido numérico. `energy` es una
+función exacta de `rms`, y `ptp` es la resta de `max` y `min`. A un árbol de decisión esto no le
+estorba para predecir (una transformación monótona da los mismos cortes), pero reparte la importancia
+entre columnas equivalentes, así que la importancia de `rms` y de `energy` debe leerse junta. Por la
+misma razón, `mean` no mide un nivel de la línea base sino la asimetría de la onda alrededor de su
+mediana: con el trazo centrado, una derivación con QRS positivos grandes tiene media positiva.
+
 ### 9.2 Descriptores clínicos (9)
 
 Parten de los picos R. Se buscan con NeuroKit2 (`ecg_clean` y `ecg_peaks`) sobre la señal limpia; si no
@@ -1272,6 +1355,37 @@ paso entre muestras (200 Hz en una derivación de 3×4, 50 Hz en la tira de ritm
 | `n_beats` | Número de R encontrados | Frecuencia y calidad de la lectura |
 
 Cada valor es la mediana sobre todos los latidos de la derivación y se mide contra su línea base.
+
+**Detalles exactos del cálculo** (`clinical_features` y `detect_rpeaks`):
+
+- La frecuencia de muestreo sale del paso mediano entre muestras: `fs = 1 / mediana(diff(t))`. En
+  una derivación de 3×4 son 500 muestras en 2.5 s, así que `fs` = 200 Hz; en la tira de ritmo, 50 Hz.
+  Si no se puede estimar, se usa 160 Hz.
+- NeuroKit2 se llama con sus métodos por omisión, verificados en el código instalado (versión 0.2.13).
+  `ecg_clean(method="neurokit")` aplica un pasa altas Butterworth de orden 5 con corte en 0.5 Hz, en
+  fase cero (`sosfiltfilt`), y después un promedio móvil de `fs/50` muestras, también en fase cero
+  (4 muestras a 200 Hz; 2 a 50 Hz), que es su filtro de 50 Hz de la red eléctrica.
+  `ecg_peaks(method="neurokit")` calcula el valor absoluto del gradiente, lo suaviza con una ventana
+  rectangular de 100 ms, marca como QRS las zonas donde supera 1.5 veces su propio promedio en 750 ms,
+  descarta las zonas más cortas que 0.4 veces la duración media y exige 300 ms entre picos; el pico R es
+  el máximo de cada zona.
+- Si NeuroKit2 falla o encuentra menos de dos picos, se usa `scipy.signal.find_peaks` sobre la señal
+  centrada, con distancia de 250 ms y prominencia de `max(0.05 mV, 0.3 · std)`.
+- Las ventanas se convierten a muestras truncando: a 200 Hz, el ST se mide 20 muestras después del R
+  (8 del punto J más 12), la S se busca en las 10 siguientes y la T entre la 20 y la 60; a 50 Hz, el
+  ST cae 5 muestras después del R.
+- `rr_std` usa la desviación poblacional de los R-R; con 2 latidos vale 0.
+
+Las derivaciones son cortas, y eso limita a los descriptores de ritmo. Una derivación de 3×4 dura
+2.5 s: DII tuvo una mediana de 3 latidos detectados (de 2 a 7), así que `hr`, `rr_mean` y `rr_std`
+salen de uno a tres intervalos. La tira de ritmo tuvo una mediana de 12 (de 2 a 36), pero se muestrea a
+50 Hz y su `rhythm_hr` fue de 6.6 a 217 lpm en el dataset: los extremos son detecciones fallidas, no
+frecuencias reales. En las 927 imágenes, NeuroKit2 encontró los picos R en el 93.2 % de las
+derivaciones (10 368 de 11 124) y en el 93.1 % de las tiras de ritmo (853 de 916); en el resto trabajó
+el respaldo de SciPy, y en 6 derivaciones ninguno encontró picos (sus descriptores clínicos quedan
+vacíos). La frecuencia de muestreo estimada fue de 200 Hz en las derivaciones y de 49.9 Hz en las
+tiras de ritmo. Las mediciones clínicas del servicio (sección 8) no usan estos descriptores; usan
+su propio detector sobre la señal remuestreada a 500 Hz.
 
 ### 9.3 Morfología y nivel absoluto
 
@@ -1341,6 +1455,23 @@ documentadas.
 La validación cruzada de `train_model.py` entrena sus cinco modelos sin pesos de clase; el modelo final
 sí los usa. Las dos cifras miden cosas ligeramente distintas y así se reportan.
 
+**El error de esta partición.** `train_test_split` y `StratifiedKFold` reparten imágenes, no ECG. Con
+el dataset lleno de copias (sección 4.1), las copias de un mismo archivo caen a ambos lados: 119 de las
+186 imágenes de prueba tenían su gemela en entrenamiento, y lo mismo pasa entre los pliegues de la
+validación cruzada. Ninguna de las dos cifras de esta tabla mide generalización. La corrección, que usa
+`evaluate_model.py` desde el 27 de septiembre, es cualquiera de estos tres protocolos:
+
+| Protocolo | Herramienta | Qué garantiza |
+|---|---|---|
+| A. Una imagen por archivo | `drop_duplicates("md5")` y `RepeatedStratifiedKFold(5, 5, random_state=42)` | Cada ECG existe una sola vez |
+| B. Pliegues por archivo | `StratifiedGroupKFold(5, shuffle=True)` con el MD5 como grupo, repetido con semillas 42 a 46 | Las copias de un archivo nunca se separan; se entrena con ellas, como el modelo desplegado |
+| C. Partición 80/20 de las únicas | `train_test_split` estratificado sobre las 490 únicas, semilla 42 | Un conjunto de prueba de 98 ECG inéditos |
+
+En todos, los pesos de clase se calculan dentro de cada pliegue con las imágenes de entrenamiento de ese
+pliegue, y la imputación y el escalado de los modelos que los necesitan se ajustan también dentro del
+pliegue. `train_model.py` no se cambió todavía: el modelo desplegado sigue siendo el del 23 de
+septiembre.
+
 ### 10.3 Cómo funciona XGBoost
 
 XGBoost (Chen y Guestrin, 2016) es una implementación de *gradient boosting* sobre árboles de decisión.
@@ -1367,9 +1498,119 @@ $$
 donde `T` es el número de hojas del árbol y `w` sus pesos. El modelo 1.2.0 tiene 400 rondas y 4 clases:
 1 600 árboles de profundidad máxima 4.
 
+**Cómo se construye cada árbol.** En la ronda `t`, para cada imagen `i` y clase `k`, XGBoost calcula
+el gradiente y la hessiana de la entropía cruzada respecto al puntaje de esa clase, multiplicados por el
+peso de la imagen `s_i` (el peso de su clase, más abajo):
+
+$$
+g_{ik} = s_i\,(p_{ik} - y_{ik}), \qquad h_{ik} = \max\big(2\,s_i\,p_{ik}(1 - p_{ik}),\ \varepsilon\big)
+$$
+
+La hessiana exacta de la softmax es `p(1 − p)`; XGBoost usa el doble como cota superior, que hace los
+pasos más conservadores. Con la aproximación de Taylor de segundo orden, el mejor peso de una hoja `j`
+y la ganancia de partir un nodo en izquierda y derecha tienen forma cerrada, con `G` y `H` como sumas de
+`g` y `h` de las imágenes que caen ahí:
+
+$$
+w_j^{*} = -\frac{G_j}{H_j + \lambda}, \qquad
+\text{Ganancia} = \frac12\left[\frac{G_L^2}{H_L+\lambda} + \frac{G_R^2}{H_R+\lambda}
+ - \frac{(G_L+G_R)^2}{H_L+H_R+\lambda}\right] - \gamma
+$$
+
+El árbol crece nivel por nivel (`grow_policy = depthwise`) hasta profundidad 4 y sólo parte un nodo si
+la ganancia es positiva y cada hijo conserva una suma de hessianas de al menos 1 (`min_child_weight`).
+Después, el puntaje de cada clase se actualiza con la contracción η:
+
+$$
+F_k^{(t)}(x) = F_k^{(t-1)}(x) + \eta\, f_{t,k}(x), \qquad \eta = 0.05
+$$
+
+Tres mecanismos más importan para este modelo:
+
+- **Histogramas.** Con `tree_method = hist`, cada característica se divide en a lo sumo 256 intervalos
+  por cuantiles (`max_bin = 256`) y los cortes sólo se buscan en sus bordes.
+- **Valores faltantes.** En cada corte, XGBoost prueba mandar los faltantes a la izquierda y a la
+  derecha y se queda con la dirección que da más ganancia (*sparsity-aware split finding*). Esa
+  dirección por omisión queda guardada en el nodo; por eso no hace falta imputar.
+- **Submuestreo.** Cada árbol ve el 80 % de las imágenes, elegidas al azar sin reemplazo, y el 80 % de
+  las columnas (`colsample_bytree`); los niveles y los nodos ven todas las columnas de su árbol.
+
+**Configuración efectiva.** Lo que el modelo guardado dice de sí mismo (`booster.save_config()`),
+incluidos los valores por omisión que el código no fija:
+
+| Parámetro | Valor | Origen |
+|---|---|---|
+| `eta` | 0.05 | Fijado |
+| `max_depth` | 4 | Fijado |
+| `n_estimators` | 400 rondas × 4 clases = 1 600 árboles | Fijado |
+| `subsample`, `colsample_bytree` | 0.8, 0.8 | Fijado |
+| `colsample_bylevel`, `colsample_bynode` | 1, 1 | Por omisión |
+| `lambda` (L2), `alpha` (L1), `gamma` | 1, 0, 0 | Por omisión |
+| `min_child_weight` | 1 | Por omisión |
+| `max_bin`, `grow_policy`, `max_delta_step` | 256, `depthwise`, 0 | Por omisión |
+| `base_score` | Cerca de 0 en las cuatro clases (del orden de 10⁻⁶) | Estimado por XGBoost (`boost_from_average`); el modelo arranca con probabilidad 0.25 para cada clase |
+| `objective`, `num_class` | `multi:softprob`, 4 | Fijado |
+
+**Estructura del modelo entrenado** (contada el 27 de septiembre con `trees_to_dataframe`):
+
+| Medida | Valor |
+|---|---|
+| Árboles | 1 600 |
+| Nodos | 13 446, de ellos 7 523 hojas |
+| Hojas por árbol | 4.7 en promedio, 14 como máximo (el límite teórico a profundidad 4 es 16) |
+| Árboles de una sola hoja | 116 (rondas tardías en que ningún corte superó la regularización) |
+| Profundidad alcanzada | 4 |
+| Características usadas en algún corte | 291 de 299 |
+| Tamaño de `model.pkl` | 1 533 972 bytes |
+
+Que los árboles tengan 4.7 hojas en promedio, lejos de 16, se explica con la hessiana: cuando el modelo
+ya clasifica bien una imagen, `p(1 − p)` se acerca a cero y sus hessianas dejan de sumar el mínimo de 1
+por hijo. En las rondas tardías sólo quedan por partir las imágenes difíciles.
+
 **Hiperparámetros.** No se buscaron con una exploración de rejilla. Se fijaron en junio en valores
 conservadores para un conjunto chico y no se han tocado desde entonces, para que las comparaciones
 entre versiones del modelo midan sólo el cambio en los datos.
+
+El 27 de septiembre se midió cuánto importa esa elección. Se movió un hiperparámetro a la vez alrededor
+de la configuración desplegada y se evaluó cada variante sin fuga, con validación cruzada de 5 pliegues
+sobre las 490 imágenes únicas y los mismos pesos de clase:
+
+| Hiperparámetro | Valores probados (exactitud) | Desplegado | Rango de exactitud |
+|---|---|---|---|
+| Profundidad máxima | 2: 0.908, 3: 0.914, 4: 0.904, 6: 0.908, 8: 0.908 | 4 | 0.904 a 0.914 |
+| Tasa de aprendizaje η | 0.01: 0.900, 0.03: 0.912, 0.05: 0.904, 0.1: 0.904, 0.3: 0.902 | 0.05 | 0.900 a 0.912 |
+| Rondas | 50: 0.902, 100: 0.908, 200: 0.910, 400: 0.904, 800: 0.908 | 400 | 0.902 a 0.910 |
+| Submuestreo de filas | 0.5: 0.906, 0.8: 0.904, 1.0: 0.902 | 0.8 | 0.902 a 0.906 |
+| Columnas por árbol | 0.3: 0.906, 0.5: 0.912, 0.8: 0.904, 1.0: 0.908 | 0.8 | 0.904 a 0.912 |
+| `min_child_weight` | 1: 0.904, 3: 0.912, 5: 0.910 | 1 | 0.904 a 0.912 |
+| λ (L2) | 0: 0.904, 1: 0.904, 10: 0.910 | 1 | 0.904 a 0.910 |
+
+Ningún cambio mueve la exactitud más de 1 punto (de 0.900 a 0.914), menos que la desviación entre
+pliegues del propio modelo (0.019). La sensibilidad de MI varía entre 0.50 y 0.67, pero con 30 infartos
+cada infarto vale 0.033, así que esa banda son cinco infartos y está dentro del ruido. El modelo es
+insensible a sus hiperparámetros en este rango; buscarlos con una rejilla sobre 490 ECG sólo ajustaría el
+ruido de los pliegues.
+
+**Cuántas rondas.** En 5 pliegues de las imágenes únicas se entrenó hasta 1 600 rondas registrando la
+pérdida y el error de validación en cada una:
+
+| Rondas | Pérdida logarítmica de validación | Exactitud de validación |
+|---|---|---|
+| 50 | 0.391 | 0.902 |
+| 100 | 0.272 | 0.908 |
+| 200 | 0.241 | 0.910 |
+| 300 | 0.240 | 0.906 |
+| 400 | 0.242 | 0.904 |
+| 600 | 0.247 | 0.904 |
+| 800 | 0.249 | 0.908 |
+| 1200 | 0.249 | 0.906 |
+| 1600 | 0.249 | 0.906 |
+
+La pérdida de validación toca su mínimo en la ronda 262 (0.240) y el error en la 176 (exactitud 0.912).
+A 400 rondas la pérdida es 0.242: el modelo está pasado del óptimo, pero la diferencia es de milésimas y
+no crece después, porque con η = 0.05 y la regularización las rondas tardías casi no cambian nada (116
+árboles de una sola hoja). Una parada temprana en la ronda 260 daría el mismo modelo en la práctica, con
+un tercio menos de árboles.
 
 | Parámetro | Valor | Motivo |
 |---|---|---|
@@ -1410,11 +1651,37 @@ mismo orden; si falta una columna, va como vacía.
 
 ### 10.4 Por qué XGBoost
 
-La elección se hizo en junio (ADR-001) y se confirmó el 21 de septiembre con una comparación de seis
-familias de modelos en el notebook. Las seis se entrenaron sobre las mismas 247 características de
+La elección se hizo en junio (ADR-001). El 27 de septiembre se repitió la comparación de seis familias
+sin la fuga de los archivos repetidos: 490 imágenes únicas, la misma validación cruzada 5 × 5 (las 25
+particiones idénticas para los seis modelos), pesos de clase en todos y, para los que lo necesitan,
+imputación por mediana y escalado ajustados dentro de cada pliegue. La columna p es la prueba t de
+remuestreo corregida de Nadeau y Bengio (2003), que corrige la varianza por el traslape entre los
+conjuntos de entrenamiento de los pliegues (con 25 pliegues y una relación prueba/entrenamiento de 1/4):
+
+$$
+t = \frac{\bar d}{\sqrt{\left(\frac{1}{J} + \frac{n_{\text{prueba}}}{n_{\text{entrenamiento}}}\right)\hat\sigma_d^2}}, \qquad J = 25
+$$
+
+| Modelo | Exactitud | F1 macro | Sens. MI | Sens. HB | Sens. PMI | Diferencia con XGBoost | p (t corregida) | Tiempo de las 25 corridas |
+|---|---|---|---|---|---|---|---|---|
+| **XGBoost** | 0.903 ± 0.019 | 0.842 | 0.547 | 0.939 | 0.832 | — | — | 159 s |
+| Regresión logística | 0.890 ± 0.035 | 0.842 | 0.687 | 0.934 | 0.776 | -0.013 | 0.481 | 1 s |
+| MLP | 0.890 ± 0.029 | 0.829 | 0.627 | 0.953 | 0.734 | -0.013 | 0.402 | 11 s |
+| SVM RBF | 0.890 ± 0.030 | 0.819 | 0.500 | 0.952 | 0.799 | -0.013 | 0.330 | 1 s |
+| Random Forest | 0.879 ± 0.023 | 0.762 | 0.280 | 0.968 | 0.720 | -0.024 | 0.033 | 30 s |
+| k-NN (k=5) | 0.787 ± 0.020 | 0.615 | 0.247 | 0.931 | 0.267 | -0.116 | < 0.001 | 2 s |
+
+XGBoost queda primero en exactitud, pero la diferencia con la regresión logística, la MLP y la SVM (1.3
+puntos) no es significativa (p de 0.33 a 0.48). Sí lo es contra Random Forest (2.4 puntos, p = 0.033)
+y contra k-NN. Sin la fuga, Random Forest dejó de ganar: con la partición por imagen memorizaba mejor
+las copias. Hay un dato que conviene decir antes de que lo pregunten: la regresión logística detecta
+más infartos (0.687 contra 0.547) con el mismo F1 macro. Con 30 infartos la diferencia no alcanza para
+concluir, pero es una razón más para revisar el umbral de MI (sección 11.3) antes de cambiar de modelo.
+
+La comparación original, del 21 de septiembre en el notebook, se hizo con partición por imagen: Las seis se entrenaron sobre las mismas 247 características de
 morfología y con la misma validación cruzada de 5 pliegues, y se midió también su costo de cómputo,
 porque el requisito RNF-05 exige responder en menos de 5 s en CPU. Las cifras son del pipeline de
-capas; la comparación no se ha repetido con el lector de fotos.
+capas y tienen la fuga de la sección 11.1; se conservan por sus tiempos y tamaños.
 
 | Modelo | Exactitud (CV) | F1 macro | Entrenamiento (ms) | Inferencia (µs por muestra) | Tamaño (KB) |
 |---|---|---|---|---|---|
@@ -1425,8 +1692,8 @@ capas; la comparación no se ha repetido con el lector de fotos.
 | Regresión logística | 0.941 ± 0.022 | 0.939 | 109 | 17.6 | 20 |
 | k-NN | 0.773 ± 0.038 | 0.747 | 28 | 42.4 | 1 810 |
 
-Random Forest sacó 0.007 más de exactitud, una diferencia menor que la desviación de los dos. Se eligió
-XGBoost por cuatro razones:
+En junio Random Forest sacó 0.007 más de exactitud, una diferencia menor que la desviación de los dos,
+y sin fuga queda por debajo. Se eligió XGBoost por cuatro razones:
 
 1. Acepta valores faltantes sin imputar. Una derivación ilegible no obliga a inventar números.
 2. Infiere 3.7 veces más rápido que Random Forest y su modelo ocupa menos de un tercio.
@@ -1464,7 +1731,9 @@ Lo que decide si CardioDetect sirve en un consultorio es leer bien una foto de c
 proyecto), y ahí se concentró el trabajo de septiembre.
 
 Dentro del modelo, la prioridad fue no perder infartos: la sensibilidad por clase manda sobre la
-exactitud, y la de MI debe ser 1.0 (ADR-005). Después del desfase de septiembre se agregó otra: que el
+exactitud, y la de MI debe ser 1.0 (ADR-005). Ese objetivo parecía cumplido con la partición por
+imagen; sin la fuga de los archivos repetidos no lo está (0.60, sección 11.3), y es lo primero que hay
+que corregir. Después del desfase de septiembre se agregó otra: que el
 modelo vea lo mismo al entrenar y al predecir. Cada cambio del lector se acompañó de un
 reentrenamiento, y desde 1.2.0 los dos caminos son el mismo código.
 
@@ -1481,6 +1750,10 @@ una exactitud de 0.97 en escaneos limpios dice poco sobre fotos.
 | 1.1.0 | 17 de septiembre | Capas con filas por trazos (3b) | 0.924 ± 0.038 | 0.968 | Reentrenado tras descubrir el desfase entre entrenamiento y servicio; desplegado el 18 como `cardio-ia:v3` |
 | 1.2.0 | 23 de septiembre | `ecg_photo` | 0.970 ± 0.010 | 0.968 | Dataset leído con el lector de fotos; desplegado el 24 como `cardio-ia:v4` |
 
+Las cifras de CV y prueba de las tres versiones se calcularon con partición por imagen y tienen la
+fuga de los archivos repetidos. Sirven para comparar versiones entre sí; la del modelo 1.2.0 sin fuga
+es 0.903 ± 0.019 (sección 11.2).
+
 Los respaldos de los modelos anteriores están en `outputs/model_2026-06_respaldo/` y
 `outputs/model_1.1.0_respaldo/`.
 
@@ -1488,7 +1761,7 @@ Los respaldos de los modelos anteriores están en `outputs/model_2026-06_respald
 
 El servicio elige la clase de mayor probabilidad. El notebook midió qué pasaría si se bajara el umbral
 de MI para no perder ningún infarto, aceptando más falsos positivos (cifras del 21 de septiembre,
-pipeline de capas):
+pipeline de capas, con la fuga de los archivos repetidos):
 
 | Umbral de MI | Sensibilidad MI | Precisión MI | Falsos positivos |
 |---|---|---|---|
@@ -1498,26 +1771,167 @@ pipeline de capas):
 | 0.2 | 1.000 | 0.972 | 7 |
 | 0.1 | 1.000 | 0.948 | 13 |
 
-Con el umbral normal la sensibilidad de MI ya fue 1.0, así que el servicio lo conserva. Bajar el umbral
-sólo habría sumado falsos positivos.
+Con esas cifras, bajar el umbral sólo habría sumado falsos positivos, y el servicio conservó la clase
+más probable. Sin la fuga la conclusión se invierte: la sensibilidad de MI es 0.60 con la clase más
+probable y 0.83 con umbral 0.2, con 6 falsos positivos en 460 ECG (sección 11.3). El umbral está
+pendiente de fijarse con una validación anidada.
 
 ---
 
 ## 11. Resultados del modelo 1.2.0
 
-El modelo 1.2.0 se entrenó el 23 de septiembre de 2026 a las 20:12. Acertó el 96.8 % de las 186
-imágenes de prueba y detectó los 48 infartos agudos. Esas imágenes no se usaron para entrenar.
+El modelo 1.2.0 se entrenó el 23 de septiembre de 2026 a las 20:12. Hasta el 24 de septiembre se
+reportó que acertaba el 96.8 % de 186 imágenes de prueba y que detectaba los 48 infartos agudos. El 27
+de septiembre se descubrió que esas cifras están infladas: el dataset repite archivos (sección 4.1) y
+119 de las 186 imágenes de prueba eran copias exactas de imágenes de entrenamiento. Medido sin esa
+fuga, el mismo método de entrenamiento acierta alrededor del **90 %** de los ECG que no vio, y su
+sensibilidad para infarto agudo es de alrededor de **0.60**, con un intervalo muy ancho porque sólo hay
+30 infartos distintos. Esta sección da primero las cifras sin fuga, que son las que hay que defender, y
+después las publicadas, para saber de dónde salían.
 
-### 11.1 Métricas
+Todas las cifras nuevas salen de `ai/evaluate_model.py` (corrido el 27 de septiembre) y quedan en
+`ai/outputs/model/evaluacion/`. Los intervalos de confianza al 95 % son de Wilson para la exactitud y de
+Clopper-Pearson (exactos) para la sensibilidad y la especificidad.
 
-| Métrica | Valor |
+### 11.1 Cómo se descubrió la fuga
+
+Al revisar los errores del conjunto de prueba, dos imágenes distintas (`PMI(63).jpg` y
+`PMI(149).jpg`) tenían exactamente las mismas probabilidades hasta el cuarto decimal. Eso sólo pasa si
+las características son idénticas. El MD5 de cada archivo confirmó que son el mismo archivo con otro
+nombre, y que el patrón se repite en todo el dataset: 927 imágenes, 490 archivos distintos (sección
+4.1). La partición 80/20 de `train_model.py` se hizo por imagen, sin saber de las copias, así que una
+copia podía caer en entrenamiento y otra en prueba.
+
+| Imágenes de prueba | n | Aciertos | Exactitud (IC 95 %) |
+|---|---|---|---|
+| Con su copia exacta en entrenamiento | 119 (48 MI, 45 Normal, 26 PMI) | 119 | 1.000 (0.969 a 1.000) |
+| Sin copia en entrenamiento | 67 (47 HB, 12 Normal, 8 PMI) | 61 | 0.910 (0.818 a 0.958) |
+| Todas | 186 | 180 | 0.968 (0.931 a 0.985) |
+
+Los seis errores publicados están todos en las 67 imágenes que el modelo no había visto. Ninguno de los
+48 infartos de prueba era inédito: la sensibilidad de 1.0 para MI medía memoria, no generalización. El
+modelo desplegado, evaluado sólo en los 57 archivos distintos que nunca vio al entrenarse, acierta el
+91.2 % (0.811 a 0.962), pero entre ellos no hay ningún infarto.
+
+No hay otras fugas por casi duplicados: dos archivos distintos nunca se parecen como una copia (la
+correlación máxima de sus imágenes, sin la plantilla común de la hoja, fue 0.78, contra 1.0 de las
+copias), y las 119 imágenes de prueba con correlación de 0.95 o más con alguna de entrenamiento son
+exactamente las 119 copias.
+
+### 11.2 Métricas sin fuga
+
+Se usaron tres protocolos que no dejan que un mismo ECG esté a la vez en entrenamiento y en prueba. Los
+tres entrenan XGBoost con la misma configuración y los mismos pesos de clase que el modelo desplegado.
+
+| Protocolo | Qué se hace | Exactitud | F1 macro | Sens. HB | Sens. MI | Sens. Normal | Sens. PMI |
+|---|---|---|---|---|---|---|---|
+| A. Imágenes únicas, validación cruzada 5 × 5 | Una imagen por archivo (490); 5 pliegues estratificados repetidos 5 veces | 0.903 ± 0.019 | 0.842 ± 0.041 | 0.939 | 0.547 ± 0.170 | 0.962 | 0.832 |
+| B. Las 927 con pliegues por archivo, 5 × 5 | Todas las copias de un archivo caen en el mismo pliegue; la métrica cuenta un ECG por archivo | 0.911 ± 0.021 | 0.852 ± 0.036 | 0.959 | 0.553 ± 0.150 | 0.962 | 0.823 |
+| C. Partición 80/20 de las únicas | 392 para entrenar, 98 inéditas para probar (47 HB, 6 MI, 28 Normal, 17 PMI) | 0.888 (0.810 a 0.936) | 0.833 | 0.936 | 0.500 (3 de 6) | 0.929 | 0.824 |
+
+El protocolo B entrena como el modelo desplegado, con las copias dentro del entrenamiento (así un infarto
+repetido ocho veces pesa ocho veces), y da casi lo mismo que el A. Las copias no cambian lo que el modelo
+aprende; lo que cambiaban era la evaluación.
+
+Para las métricas que necesitan probabilidades se usó una corrida de 5 pliegues del protocolo A, en la
+que cada uno de los 490 ECG recibe una predicción de un modelo que no lo vio:
+
+| Métrica (490 ECG, fuera de pliegue) | Valor |
 |---|---|
-| Exactitud en validación cruzada (5 pliegues) | 0.970 ± 0.010 |
+| Exactitud | 0.904 (0.875 a 0.927) |
+| Exactitud balanceada | 0.828 |
+| F1 macro | 0.854 |
+| Coeficiente de correlación de Matthews | 0.853 |
+| ROC-AUC macro, uno contra el resto | 0.987 |
+| Pérdida logarítmica | 0.242 |
+| Puntaje de Brier multiclase | 0.136 |
+| Error de calibración esperado (10 intervalos) | 0.031 |
+
+| Clase | ECG distintos | Sensibilidad (IC 95 %) | Especificidad (IC 95 %) | VPP | ROC-AUC | PR-AUC |
+|---|---|---|---|---|---|---|
+| HB | 232 | 0.948 (0.911 a 0.973) | 0.911 (0.869 a 0.943) | 0.905 | 0.983 | 0.982 |
+| MI | 30 | 0.600 (0.406 a 0.773) | 0.996 (0.984 a 1.000) | 0.900 | 0.990 | 0.899 |
+| Normal | 142 | 0.951 (0.901 a 0.980) | 0.977 (0.955 a 0.990) | 0.944 | 0.997 | 0.993 |
+| PMI | 86 | 0.814 (0.716 a 0.890) | 0.965 (0.943 a 0.981) | 0.833 | 0.978 | 0.924 |
+
+El F1 por clase, que combina sensibilidad y VPP, queda en 0.93 para HB, 0.72 para MI, 0.95 para Normal
+y 0.82 para PMI; su promedio es el F1 macro de 0.854.
+
+Matriz de confusión fuera de pliegue (filas: clase real; columnas: predicha):
+
+| Real \ Predicha | HB | MI | Normal | PMI |
+|---|---|---|---|---|
+| HB | 220 | 1 | 3 | 8 |
+| MI | 8 | 18 | 2 | 2 |
+| Normal | 2 | 1 | 135 | 4 |
+| PMI | 13 | 0 | 3 | 70 |
+
+La línea base de adivinar la clase más frecuente es 0.47 (HB) sobre las 490 únicas; la del azar
+estratificado, 0.34. El modelo está muy por encima de las dos, y la prueba de permutación de la sección
+12.3 lo confirma.
+
+### 11.3 Infarto agudo: la cifra que más cambió
+
+La sensibilidad para MI pasó de 1.00 a 0.60. De los 30 infartos distintos, el modelo sin fuga clasificó
+18 como MI, 8 como HB, 2 como Normal y 2 como PMI. Pero su ROC-AUC para MI es 0.990: el modelo casi
+siempre le da a un infarto más probabilidad de MI que a lo que no es infarto. El problema es el punto de
+decisión. Con sólo 30 ECG de MI (6 % de los únicos), la probabilidad de MI de un infarto nuevo queda
+muchas veces entre 0.2 y 0.5, y la regla de la clase más probable elige otra.
+
+Si se bajara el umbral (MI si su probabilidad llega a `t`; si no, la más probable de las otras), estas
+serían las cifras fuera de pliegue:
+
+| Umbral de MI | Sensibilidad MI (IC 95 %) | VPP de MI | Falsos positivos | Exactitud global |
+|---|---|---|---|---|
+| 0.50 | 0.567 (0.374 a 0.745) | 0.944 | 1 | 0.904 |
+| 0.40 | 0.667 (0.472 a 0.827) | 0.870 | 3 | 0.906 |
+| 0.30 | 0.767 (0.577 a 0.901) | 0.852 | 4 | 0.910 |
+| 0.20 | 0.833 (0.653 a 0.944) | 0.806 | 6 | 0.910 |
+| 0.10 | 0.867 (0.693 a 0.962) | 0.684 | 12 | 0.900 |
+| 0.05 | 0.933 (0.779 a 0.992) | 0.596 | 19 | 0.892 |
+
+Con umbral 0.5 la sensibilidad es un poco menor que con la clase más probable (0.567 contra 0.600),
+porque con cuatro clases una clase puede ganar con menos de 0.5. Un umbral de 0.2 subiría la
+sensibilidad a 0.83 con 6 falsos positivos entre 460 ECG que no son infarto, sin bajar la exactitud
+global. Esta tabla se calculó sobre las mismas predicciones con que se elegiría el umbral, así que es
+optimista; para fijarlo haría falta una validación anidada. El servicio desplegado sigue usando la clase
+más probable, y la regla de alerta urgente del backend exige MI con 60 % o más (documento 02).
+
+Con 30 infartos distintos, cualquier sensibilidad de MI tiene un intervalo de ±0.18 alrededor. Que el
+infarto no se pierda es la prioridad del proyecto (ADR-005), y este es el punto débil real del modelo.
+
+### 11.4 Calibración y ajuste al entrenamiento
+
+La calibración es aceptable en promedio: el error de calibración esperado fuera de pliegue es 0.031 y
+el puntaje de Brier 0.136. En el conjunto de prueba publicado, la confianza media fue 0.987 en los
+aciertos y 0.842 en los errores, y el diagrama de fiabilidad fue este:
+
+| Confianza de la clase elegida | Imágenes | Confianza media | Exactitud real |
+|---|---|---|---|
+| 0.5 a 0.6 | 1 | 0.577 | 1.000 |
+| 0.7 a 0.8 | 2 | 0.727 | 0.000 |
+| 0.8 a 0.9 | 5 | 0.847 | 0.600 |
+| 0.9 a 1.0 | 178 | 0.991 | 0.989 |
+
+Una confianza de 0.99 en una foto de celular no significa 99 aciertos de cada 100: esta calibración es
+del dataset, sin la brecha de dominio de las fotos. En el entrenamiento, el modelo acierta el 100 % de
+las 741 imágenes con pérdida logarítmica de 0.0039: interpola sus datos de entrenamiento, algo esperable
+con 1 600 árboles y pocas imágenes. La distancia entre esa cifra y el 0.90 sin fuga es la medida de su
+sobreajuste.
+
+### 11.5 Las cifras publicadas hasta el 24 de septiembre
+
+Estas son las métricas que produjo `train_model.py` y que están en `outputs/model/metrics.json`. Son
+correctas como cálculo, pero la partición tiene la fuga de la sección 11.1.
+
+| Métrica (con fuga) | Valor |
+|---|---|
+| Exactitud en validación cruzada (5 pliegues, sin pesos) | 0.970 ± 0.010 |
 | F1 macro en validación cruzada | 0.967 ± 0.012 |
-| Exactitud en prueba (186 imágenes) | 0.968 |
-| F1 macro en prueba | 0.965 |
-| Sensibilidad macro en prueba | 0.964 |
-| ROC-AUC uno contra el resto (macro) | 0.999 |
+| Exactitud en prueba (186 imágenes) | 0.968 (0.931 a 0.985; bootstrap de 2 000 remuestreos: 0.941 a 0.989) |
+| F1 macro, exactitud balanceada, MCC, kappa de Cohen | 0.965, 0.964, 0.957, 0.957 |
+| ROC-AUC macro uno contra el resto | 0.999 |
+| Pérdida logarítmica, Brier, ECE | 0.098, 0.052, 0.019 |
 
 | Clase | Imágenes de prueba | Precisión | Sensibilidad | F1 |
 |---|---|---|---|---|
@@ -1526,8 +1940,6 @@ imágenes de prueba y detectó los 48 infartos agudos. Esas imágenes no se usar
 | PMI | 34 | 0.941 | 0.941 | 0.941 |
 | HB | 47 | 0.956 | 0.915 | 0.935 |
 
-Matriz de confusión (filas: clase real; columnas: clase predicha):
-
 | Real \ Predicha | HB | MI | Normal | PMI |
 |---|---|---|---|---|
 | HB | 43 | 0 | 2 | 2 |
@@ -1535,13 +1947,58 @@ Matriz de confusión (filas: clase real; columnas: clase predicha):
 | Normal | 0 | 0 | 57 | 0 |
 | PMI | 2 | 0 | 0 | 32 |
 
-Ningún infarto agudo se clasificó como otra cosa y ninguna otra clase se clasificó como infarto. Los
-errores están entre latidos anormales, historial de infarto y Normal: 2 latidos anormales pasaron por
-Normal, 2 por historial de infarto, y 2 historiales de infarto por latidos anormales. HB es la clase
-más débil desde junio. Tiene sentido clínico: una arritmia intermitente puede no aparecer en una
-derivación de 2.5 s, y la tira de ritmo de 10 s se muestrea a 50 Hz (sección 5.14).
+Los seis errores fueron `HB(189)` y `HB(10)` (predichas PMI con 0.92 y 0.84), `HB(60)` y `HB(99)`
+(predichas Normal con 0.84 y 0.99) y `PMI(63)` y `PMI(149)` (predichas HB con 0.73; son el mismo
+archivo). Las diez imágenes que el modelo falla en las cinco repeticiones de la validación cruzada son
+todas HB.
 
-### 11.2 Comparación con el modelo anterior
+Los pesos de clase no cambiaron nada en esta partición: el mismo modelo entrenado sin pesos dio la misma
+matriz de confusión. Con la fuga, el modelo no necesitaba compensar el desbalance para acertar las
+copias.
+
+La validación cruzada 5 × 5 sobre las 927 imágenes con partición por imagen da 0.981 ± 0.010. La misma
+validación con imágenes únicas da 0.903 ± 0.019: la fuga sumaba unos 8 puntos de exactitud y convertía
+una sensibilidad de MI de 0.55 en 1.00.
+
+### 11.6 Qué características usa el modelo
+
+La importancia se midió con SHAP (Lundberg y Lee, 2017) sobre el modelo desplegado, en las 490
+imágenes únicas. `shap.TreeExplainer` calcula, para cada imagen y cada clase, cuánto mueve cada
+característica el puntaje (en log-odds) respecto al valor esperado. La tabla da el promedio del valor
+absoluto por clase y el signo de la relación: una correlación positiva entre el valor de la
+característica y su SHAP significa que valores altos empujan hacia esa clase.
+
+| Clase | Características que más la mueven | Lectura |
+|---|---|---|
+| HB | `V6_hr` (1.00; correlación +0.85), `I_hr` (0.62; +0.82), `V6_rr_mean` (0.30; −0.84), `V2_st_level` (0.27; −0.61) | Frecuencia alta y R-R corto: taquicardia, coherente con «latido anormal» |
+| MI | `aVL_kurt` (0.90; −0.52), `aVF_zero_cross` (0.34; −0.71), `rhythm_st_level` (0.29; +0.23), `aVF_st_level` (0.26; +0.51) | QRS menos picudo en aVL y ST elevado en aVF y en la tira de ritmo: patrón de infarto inferior con cambio recíproco en aVL |
+| Normal | `V2_t_amp` (1.14; +0.79), `III_iqr` (0.48; −0.64), `aVL_hr` (0.41; −0.71), `III_mean_abs` (0.38; −0.68) | Onda T positiva en V2 y poca actividad en DIII |
+| PMI | `V3_mean` (0.60; −0.72), `V2_mean` (0.56; −0.78), `V4_t_amp` (0.46; −0.79), `V3_t_amp` (0.37; −0.71) | Deflexiones negativas y T baja o invertida en V2 a V4: secuela de infarto anterior |
+
+| Derivación | Parte del total de SHAP | Descriptor | Parte del total |
+|---|---|---|---|
+| V2 | 19.7 % | `hr` | 15.9 % |
+| V3 | 11.2 % | `t_amp` | 13.2 % |
+| V6 | 10.4 % | `mean` | 9.7 % |
+| aVL | 9.6 % | `kurt` | 8.1 % |
+| aVF | 8.5 % | `st_level` | 7.9 % |
+| DI | 7.6 % | `iqr` | 7.6 % |
+| DIII | 6.7 % | `mean_abs` | 6.2 % |
+| V4 | 5.7 % | `qrs_amp` | 3.6 % |
+| Ritmo | 5.4 % | `zero_cross` | 3.4 % |
+| V5, aVR, DII, V1 | 4.3 %, 3.8 %, 3.7 %, 3.5 % | Los 14 restantes | 24.6 % |
+
+El valor esperado (el puntaje de partida de cada clase) fue 0.35 para HB, −0.15 para MI, −0.30 para
+Normal y 0.12 para PMI. Por ganancia total de XGBoost, las diez primeras son `V2_t_amp`, `V6_hr`,
+`aVL_kurt`, `V2_skew`, `I_hr`, `V3_mean`, `III_iqr`, `V6_rr_mean`, `rhythm_st_level` y `V2_hr`, casi las
+mismas que por SHAP.
+
+Dos advertencias. La primera: SHAP explica al modelo, no a la fisiología; que `V6_hr` mueva HB dice que
+el modelo usa la frecuencia, no que toda arritmia sea taquicardia. La segunda: la columna `median`, que
+es ruido numérico (sección 9.1), recibe el 0.7 % del SHAP total: el modelo encontró algo que usar en
+ella, que es otra forma de sobreajuste pequeño.
+
+### 11.7 Comparación con el modelo anterior (con fuga)
 
 | | 1.1.0 | 1.2.0 |
 |---|---|---|
@@ -1552,36 +2009,12 @@ derivación de 2.5 s, y la tira de ritmo de 10 s se muestrea a 50 Hz (sección 5
 | Sensibilidad PMI | 1.00 | 0.94 |
 | ROC-AUC | 0.999 | 0.999 |
 
-Cambiar de lector no costó exactitud en el dataset. Mejoró HB y bajó PMI. La validación cruzada subió
+Las dos columnas tienen la fuga de la sección 11.1, así que sólo sirven para comparar versiones entre sí. Cambiar de lector no costó exactitud en el dataset. Mejoró HB y bajó PMI. La validación cruzada subió
 de 0.924 ± 0.038 a 0.970 ± 0.010, con cuatro veces menos dispersión entre pliegues. La ganancia real
 del lector nuevo no se ve en estas cifras, porque el dataset son escaneos limpios: se ve en las fotos
-(sección 11.4).
+(sección 11.8).
 
-### 11.3 Qué características pesan más
-
-Importancia por ganancia (cuánto mejora la pérdida cada vez que un árbol usa la característica), modelo
-1.2.0:
-
-| # | Característica | Importancia | Lectura |
-|---|---|---|---|
-| 1 | `V2_skew` | 0.031 | Asimetría de V2: forma del QRS y de la T en la pared anterior |
-| 2 | `V6_rr_mean` | 0.028 | Intervalo R-R en V6: frecuencia y ritmo |
-| 3 | `V2_iqr` | 0.023 | Dispersión de V2 |
-| 4 | `rhythm_st_level` | 0.021 | Desnivel ST en la tira de ritmo |
-| 5 | `V3_skew` | 0.017 | Asimetría de V3 |
-| 6 | `aVL_kurt` | 0.016 | Curtosis de aVL (pared lateral alta) |
-| 7 | `V2_hr` | 0.015 | Frecuencia medida en V2 |
-| 8 | `aVR_kurt` | 0.015 | Curtosis de aVR |
-| 9 | `I_hr` | 0.014 | Frecuencia medida en DI |
-| 10 | `V3_mean` | 0.013 | Nivel medio de V3 |
-
-La importancia está repartida: la característica más usada aporta el 3 % del total. Ninguna derivación
-ni ningún descriptor domina, lo que no es propio de un atajo trivial. Predominan la forma de las
-precordiales V2 y V3 y las medidas de ritmo, que es plausible para distinguir infarto anterior y
-arritmias. La importancia por ganancia no es causal; el análisis con SHAP del notebook, que reparte el
-peso por clase, se hizo con el modelo anterior y no se ha repetido con 1.2.0.
-
-### 11.4 Fotos reales
+### 11.8 Fotos reales
 
 Se bajaron del contenedor `ecg` de Azure las fotos subidas desde la app entre el 13 y el 23 de
 septiembre. De 20 fotos:
@@ -1593,10 +2026,9 @@ septiembre. De 20 fotos:
 | Hojas rechazadas | 4 | Una sombra tapaba el primer cuarto (`rows_cut`), en dos el seguimiento perdió filas y en una no se veían las filas |
 
 Estas fotos no tienen un diagnóstico confirmado, así que no miden la exactitud del clasificador en
-fotos reales: miden si la hoja se lee bien. La exactitud en fotos reales sigue sin medirse (sección
-17).
+fotos reales: miden si la hoja se lee bien. La exactitud en fotos reales sigue sin medirse (sección 17).
 
-### 11.5 Tres predicciones de ejemplo
+### 11.9 Tres predicciones de ejemplo
 
 Corridas el 24 de septiembre en la PC de desarrollo, con el modelo 1.2.0 y sin generar las imágenes del
 procesamiento:
@@ -1612,7 +2044,9 @@ porque no se encontró el pulso. El tiempo de la primera imagen puede incluir la
 algunas librerías. Los tres quedan dentro de los 5 s del requisito RNF-05, pero con menos margen que el
 pipeline anterior (unos 2.6 s por imagen del dataset).
 
-### 11.6 Cifras del notebook
+Las tres son imágenes que el modelo vio al entrenarse o copias de ellas: sirven para mostrar el tiempo y la forma de la respuesta, no la exactitud.
+
+### 11.10 Cifras del notebook (con fuga)
 
 El notebook de defensa se ejecutó por última vez el 21 de septiembre, con el pipeline de capas y la
 configuración de morfología (247 características). Su validación cruzada repetida 5 × 5 (25 corridas
@@ -1620,6 +2054,8 @@ sobre las 928 imágenes) dio una exactitud de 0.961 ± 0.007 y estas sensibilida
 confianza al 95 %: MI 1.000 ± 0.000, Normal 0.982 ± 0.010, PMI 0.951 ± 0.020 y HB 0.901 ± 0.022. El
 infarto no se perdió en ninguna de las 25 particiones. El notebook no se ha vuelto a ejecutar con el
 lector de fotos.
+
+Esas particiones también fueron por imagen, así que tienen la fuga de la sección 11.1: la sensibilidad de MI de 1.000 en las 25 particiones es la misma memoria. Las cifras sin fuga son las de la sección 11.2.
 
 ---
 
@@ -1647,7 +2083,45 @@ Los metadatos de calibración resultaron casi idénticos entre clases (la misma 
 cuatro). La forma de las ondas basta para clasificar, y el modelo no depende de cómo se adquirió la
 imagen. El notebook recomendó entrenar sólo con morfología, por ser igual de exacta y más robusta. El
 modelo 1.2.0 sigue usando las 299, porque `train_model.py` no tiene todavía la opción de excluir el
-nivel absoluto. Es una decisión pendiente (sección 17).
+nivel absoluto.
+
+Esas cifras tienen la fuga de la sección 11.1. El 27 de septiembre se repitió la ablación sin ella, con
+el lector de fotos: 490 imágenes únicas, validación cruzada 5 × 5 y pesos de clase. Cada fila entrena
+XGBoost sólo con ese grupo de características (el control de calibración no se pudo repetir porque el
+lector nuevo no guarda esos parámetros como características):
+
+| Grupo | Características | Exactitud | F1 macro | Sens. HB | Sens. MI | Sens. Normal | Sens. PMI |
+|---|---|---|---|---|---|---|---|
+| Todas | 299 | 0.903 ± 0.019 | 0.842 | 0.939 | 0.547 | 0.962 | 0.832 |
+| Morfología (sin nivel absoluto) | 247 | 0.906 ± 0.020 | 0.844 | 0.941 | 0.553 | 0.966 | 0.837 |
+| Sólo nivel absoluto (`mean`, `median`, `min`, `max`) | 52 | 0.771 ± 0.043 | 0.696 | 0.801 | 0.407 | 0.858 | 0.671 |
+| Sólo los 14 descriptores estadísticos | 182 | 0.865 ± 0.045 | 0.783 | 0.922 | 0.487 | 0.930 | 0.732 |
+| Sólo los 9 descriptores clínicos | 117 | 0.900 ± 0.024 | 0.831 | 0.933 | 0.507 | 0.972 | 0.832 |
+| Sin la tira de ritmo | 276 | 0.907 ± 0.023 | 0.848 | 0.946 | 0.560 | 0.956 | 0.841 |
+| Sólo la tira de ritmo | 23 | 0.715 ± 0.042 | 0.590 | 0.884 | 0.407 | 0.776 | 0.266 |
+| Sólo derivaciones de los miembros (DI a aVF) | 138 | 0.834 ± 0.036 | 0.744 | 0.922 | 0.487 | 0.911 | 0.590 |
+| Sólo precordiales (V1 a V6) | 138 | 0.886 ± 0.023 | 0.793 | 0.932 | 0.407 | 0.940 | 0.844 |
+| Sólo frecuencia y R-R (`hr`, `rr_mean`, `rr_std`, `n_beats`) | 52 | 0.724 ± 0.033 | 0.515 | 0.894 | 0.027 | 0.815 | 0.356 |
+| Sólo el desnivel ST (`st_level`) | 13 | 0.631 ± 0.040 | 0.592 | 0.700 | 0.613 | 0.707 | 0.326 |
+
+Cinco lecturas:
+
+1. **299 contra 247.** Quitar el nivel absoluto no cambia nada (0.906 contra 0.903, dentro de una
+   desviación). La pregunta que el notebook dejó abierta tiene respuesta: da igual para la exactitud, y
+   las 247 son preferibles por robustez, porque el nivel absoluto mezcla desnivel ST real con deriva de
+   la línea base.
+2. **El nivel absoluto solo ya no clasifica bien.** Con la fuga daba 0.925; sin ella, 0.771. Parte de
+   lo que parecía un atajo fuerte era memoria de copias.
+3. **Los 9 descriptores clínicos sostienen casi todo** (0.900 con 117 columnas). Los estadísticos solos
+   quedan en 0.865.
+4. **La tira de ritmo no aporta** (0.907 sin ella). Sola da 0.715, con PMI en 0.27: a 50 Hz la forma de
+   onda casi no sirve (secciones 5.14 y 9.2).
+5. **El desnivel ST, solo, detecta más infartos que el modelo completo** (0.613 contra 0.547), aunque
+   su exactitud global es la más baja (0.631). Las 13 columnas de ST llevan la señal del infarto, y en el
+   modelo completo se diluye entre 299. La frecuencia y los R-R solos distinguen HB (0.894) y casi nada
+   más (MI 0.027): el latido anormal del dataset es, sobre todo, un problema de frecuencia.
+
+Es una decisión pendiente usar las 247 al reentrenar (sección 17).
 
 ### 12.2 El desfase entre entrenamiento y servicio
 
@@ -1661,12 +2135,72 @@ las mismas 186 imágenes de prueba:
 | Junio con características actuales (lo que pasaba en producción) | 0.806 | 0.489 | 0.812 | 0.947 | 1.000 |
 | 1.1.0 con características actuales | 0.968 | 0.872 | 1.000 | 1.000 | 1.000 |
 
-El daño no fue parejo: la mitad de los latidos anormales y uno de cada cinco infartos cambiaban de
-clase. Nada lo había detectado, porque las pruebas revisaban el contrato del servicio y no la
+Las tres filas se midieron en la misma partición por imagen, con la fuga de los archivos repetidos
+(sección 11.1). Los valores absolutos están inflados, pero la comparación entre filas sigue valiendo
+porque la fuga es la misma para las tres. El daño no fue parejo: la mitad de los latidos anormales y
+uno de cada cinco infartos cambiaban de clase. Nada lo había detectado, porque las pruebas revisaban el contrato del servicio y no la
 coherencia del modelo con el código. La lección quedó como regla (sección 2.5) y, desde 1.2.0, como
 diseño: un solo lector para las dos rutas.
 
-### 12.3 La brecha de dominio
+**Un desfase menor que quedó en 1.2.0.** Un solo lector para las dos rutas evita el desfase sólo si el
+dataset se vuelve a leer después de cada cambio del lector. El dataset se leyó el 23 de septiembre entre
+las 19:51 y las 20:09, el modelo se entrenó a las 20:13 y `ecg_photo.py` se modificó otra vez el 24 a
+las 05:43, antes de desplegar. El servicio corre, entonces, una versión del lector un poco más nueva que
+la que produjo las señales de entrenamiento.
+
+El 27 de septiembre se midió el efecto (`evaluate_model.py parity`): 20 imágenes de prueba, 5 por
+clase, se leyeron con la ruta completa del servicio (`read_photo`, `to_model_signals`,
+`image_features`) y se compararon con su fila de `features.csv`.
+
+| Medida | Resultado |
+|---|---|
+| Imágenes con la misma clase predicha | 20 de 20 |
+| Mayor cambio de probabilidad de cualquier clase | 0.009 |
+| Características idénticas por imagen | De 36 a 48 de 299; el resto cambia poco (diferencia relativa mediana de 0 a 0.7 %), sobre todo las frecuencias por el eje de tiempo |
+| Caso extremo | `MI(206).jpg`: la lectura cambió de verdad (`aVF_energy` de 1.1 a 72.0, `aVF_hr` de 107 a 54 lpm); aun así la clase no cambió |
+| Tiempo de la ruta del servicio | 3.1 s por imagen en promedio |
+
+El efecto sobre las predicciones es despreciable en esta muestra, pero la regla se rompió y hay que
+restaurarla: releer el dataset con el lector actual y reentrenar, lo que conviene hacer junto con la
+corrección de los duplicados (sección 17).
+
+### 12.3 ¿Mejor que el azar? Prueba de permutación
+
+Si las características no tuvieran relación con el diagnóstico, un modelo entrenado con las etiquetas
+barajadas debería acertar tanto como uno con las etiquetas reales. Se barajaron las 490 etiquetas 50
+veces y se entrenó el mismo XGBoost con validación cruzada de 3 pliegues cada vez:
+
+| Medida | Valor |
+|---|---|
+| Exactitud con las etiquetas reales (3 pliegues) | 0.896 |
+| Exactitud con etiquetas barajadas | 0.404 ± 0.025 (máximo 0.451) |
+| p | 0.020, es decir 1/51: ninguna permutación se acercó |
+
+El p no puede bajar de 1/51 con 50 permutaciones; lo que importa es la distancia: la exactitud real está
+a unas 20 desviaciones de la distribución nula. Que la media nula quede en 0.40 y no en 0.25 se debe a
+que HB es el 47 % de los ECG y el modelo barajado tiende a predecirla.
+
+### 12.4 Curva de aprendizaje
+
+Para saber si más datos ayudarían, se entrenó con fracciones de los 392 ECG únicos de entrenamiento
+(cinco submuestras estratificadas por tamaño) y se evaluó siempre en los mismos 98 inéditos:
+
+| ECG de entrenamiento | Exactitud en los 98 inéditos | F1 macro | Sens. MI | Sens. HB | Sens. PMI |
+|---|---|---|---|---|---|
+| 39 | 0.761 ± 0.020 | 0.582 | 0.100 | 0.877 | 0.482 |
+| 78 | 0.808 ± 0.033 | 0.662 | 0.133 | 0.847 | 0.741 |
+| 118 | 0.851 ± 0.009 | 0.696 | 0.133 | 0.915 | 0.765 |
+| 196 | 0.857 ± 0.014 | 0.746 | 0.267 | 0.906 | 0.788 |
+| 274 | 0.878 ± 0.007 | 0.796 | 0.367 | 0.932 | 0.800 |
+| 333 | 0.865 ± 0.011 | 0.758 | 0.267 | 0.923 | 0.788 |
+| 392 | 0.888 | 0.833 | 0.500 | 0.936 | 0.824 |
+
+La exactitud sigue subiendo al final (de 0.76 con 39 ECG a 0.89 con 392) y no se ve una meseta, así que
+el límite está en los datos más que en el modelo. La sensibilidad de MI es la que más depende del
+tamaño: con 30 infartos distintos en total, el conjunto de prueba tiene sólo 6, y cada uno vale 0.17.
+Conseguir más infartos distintos es la mejora con más retorno.
+
+### 12.5 La brecha de dominio
 
 El dataset son escaneos nítidos y el uso real son fotos de celular. Se atacó por cuatro vías, en este
 orden:
@@ -1679,7 +2213,7 @@ orden:
 4. **Lector guiado por el papel** (23 de septiembre, sección 5), validado con hojas sintéticas
    fotografiadas y con fotos reales.
 
-### 12.4 Lo que todavía no se sabe
+### 12.6 Lo que todavía no se sabe
 
 Nadie ha medido cuántas veces acierta el clasificador en fotos reales con diagnóstico confirmado: no
 existe todavía ese conjunto. Todo el entrenamiento viene de un solo origen de datos, así que no se
@@ -1721,6 +2255,14 @@ La imagen de ejemplo Normal no dio ningún hallazgo.
 Los hallazgos no son el diagnóstico. Un z de 3 dice que el valor es raro entre los ECG normales del
 dataset, no que sea patológico. Su función en la web es llevar la mirada del médico a la derivación
 correcta.
+
+Tres precisiones que un evaluador puede pedir. La media y la desviación se calcularon sobre las 284
+imágenes Normal, que son 142 ECG distintos repetidos dos veces: la media no cambia con la repetición y
+la desviación queda multiplicada por raíz de 282/283, un 0.2 % menor. Los hallazgos son independientes
+del clasificador: no explican por qué XGBoost eligió una clase (eso lo hace SHAP, sección 11.6), sólo
+señalan qué se sale de lo normal. Y con 48 comparaciones por imagen (12 derivaciones por 4 medidas) y
+un umbral de |z| ≥ 3, una imagen normal con distribución gaussiana tendría en promedio 0.13 hallazgos
+falsos; las colas reales son más pesadas que las gaussianas, así que en la práctica son más.
 
 ---
 
@@ -1836,8 +2378,10 @@ dos están en la tabla de brechas del documento de Seguridad.
 | Paso | Tiempo |
 |---|---|
 | Leer una imagen del dataset con el lector nuevo (dentro de `build_photo_dataset.py`, 4 procesos) | ~4.5 s por imagen y proceso |
-| Predicción completa de una imagen, PC de desarrollo (sección 11.5) | 3.2 a 4.3 s |
-| Clasificar (XGBoost), en lote | ~0.2 ms por imagen |
+| Predicción completa de una imagen, PC de desarrollo (sección 11.9) | 3.2 a 4.3 s |
+| Ruta completa del servicio sobre 20 imágenes del dataset (27 de septiembre, sección 12.2) | 3.1 s de media |
+| Clasificador, llamada individual con la tabla de una fila | 13 ms |
+| Clasificar (XGBoost), en lote | 0.035 ms por imagen (927 de una vez, 27 de septiembre; el 24 se midió ~0.2 ms con otra carga de la PC) |
 | Plazo del backend | 20 s |
 | Requisito RNF-05 | Menos de 5 s en CPU |
 
@@ -1983,6 +2527,7 @@ y el lector de fotos obligó a volver a empezar desde la preparación.
 | 21 de septiembre | Versiones fijadas en `constraints.txt`; notebook ejecutado con el código de septiembre |
 | 23 de septiembre | Lector de fotos, mediciones, banco sintético; dataset releído; modelo 1.2.0 |
 | 24 de septiembre | Despliegue `cardio-ia:v4` con el modelo 1.2.0 |
+| 27 de septiembre | Evaluación extendida (`evaluate_model.py`): se descubre que el dataset repite archivos, se recalculan las métricas sin fuga, se miden calibración, ablaciones, comparación de modelos, hiperparámetros, permutación, SHAP y paridad |
 
 ---
 
@@ -1993,12 +2538,16 @@ certificado y sus resultados no fueron revisados por especialistas.
 
 | Limitación | Consecuencia | Qué falta |
 |---|---|---|
+| El dataset repite archivos (927 imágenes, 490 distintas; 30 infartos distintos) y el entrenamiento partió por imagen | Las métricas publicadas hasta el 24 de septiembre están infladas; sin fuga, exactitud de 0.90 y sensibilidad de MI de 0.60 | Partir por archivo en `train_model.py` (`StratifiedGroupKFold` con el MD5), reentrenar y corregir las cifras en la tesina, el reporte de titulación, el documento técnico, el Charter y el README |
+| Sensibilidad de MI de 0.60 con la clase más probable | Cuatro de cada diez infartos nuevos podrían no marcarse como MI; la alerta urgente no se dispararía | Fijar un umbral de MI con validación anidada (0.2 daría 0.83 con 6 falsos positivos) y conseguir más infartos distintos |
+| `ecg_photo.py` cambió después de leer el dataset | Desfase menor entre entrenamiento y servicio (20 de 20 imágenes con la misma clase) | Releer el dataset con el lector actual y reentrenar |
+| 13 columnas `median` casi constantes y columnas redundantes (`energy`, `ptp`) | Ruido que el modelo usa un poco (0.7 % del SHAP) | Quitarlas al reentrenar |
 | No hay fotos reales con diagnóstico confirmado | No se conoce la exactitud del clasificador en fotos, sólo la de la lectura | Un conjunto propio de fotos rotuladas por un médico |
 | Un solo origen de datos | No se pueden descartar sesgos del equipo o del protocolo del dataset | Validar las características con PTB-XL |
 | Entrenado con escaneos limpios | Las métricas son un techo de laboratorio | Reentrenar con fotos reales cuando existan |
-| El notebook no se ha ejecutado con el lector de fotos | Los controles de atajos, la comparación de modelos, SHAP y la validación 5 × 5 son del pipeline de capas | Adaptar `build_notebook.py` al lector y ejecutarlo |
+| El notebook no se ha ejecutado con el lector de fotos | Sus gráficas son del pipeline de capas y tienen la fuga por duplicados | Adaptar `build_notebook.py` al lector y a la partición por archivo; `evaluate_model.py` ya calcula lo equivalente sin fuga |
 | Producción usa las 299 características | El notebook recomendó las 247 de morfología | Opción en `train_model.py`, reentrenar y redesplegar |
-| Probabilidades sin calibrar | La confianza que ve el médico no es una probabilidad clínica | Calibración de Platt o isotónica |
+| Probabilidades sin calibración explícita | En el dataset el error de calibración es bajo (ECE 0.031 sin fuga), pero en fotos no se ha medido | Calibración de Platt o isotónica con fotos reales rotuladas |
 | Formatos no leídos | 12×1 y las hojas de seis filas ambiguas se rechazan | Más pistas de formato |
 | Filas perdidas con poca luz | Dos hojas reales rechazadas | Mejorar el seguimiento en fotos oscuras |
 | QT por derivación | Sale de 10 a 50 ms más corto que el del equipo | Medir un QT global de las 12 derivaciones juntas |
@@ -2062,9 +2611,173 @@ Leer el dataset tarda unos 18 minutos con cuatro procesos; las características 
 minutos más. Cualquier cambio en `ecg_photo.py` o en `build_features.py` obliga a repetir los tres
 primeros comandos antes de desplegar (sección 2.5).
 
+La evaluación extendida del modelo (duplicados, métricas sin fuga, calibración, ablaciones,
+comparación de modelos, hiperparámetros, curva de aprendizaje, permutación, SHAP, paridad y detectores
+de picos R) se corre con un comando y escribe un JSON por sección en `outputs/model/evaluacion/`:
+
+```bash
+.venv/Scripts/python.exe evaluate_model.py
+```
+
+Tarda entre una hora y una hora y media con cuatro núcleos; `evaluate_model.py holdout dedup` da en diez
+minutos las cifras principales.
+
 ---
 
-## 19. Referencias
+## 19. Preguntas de un evaluador experto, con sus respuestas
+
+Estas son las preguntas que un especialista en aprendizaje automático puede hacer sobre el módulo, con la
+respuesta exacta y la sección donde está el detalle. Las cifras son del modelo 1.2.0 y de la evaluación
+sin fuga del 27 de septiembre.
+
+### 19.1 Datos
+
+**¿Cuántos datos tienen de verdad?** 927 imágenes rotuladas, pero sólo 490 archivos distintos: 232 HB,
+30 MI, 142 Normal y 86 PMI. Cada infarto está repetido ocho veces; cada Normal y cada PMI, dos (sección
+4.1).
+
+**¿Cómo evitaron la fuga entre entrenamiento y prueba?** Al principio no se evitó: la partición fue por
+imagen y 119 de las 186 imágenes de prueba tenían su copia en entrenamiento. Se descubrió el 27 de
+septiembre por dos imágenes de prueba con probabilidades idénticas, se confirmó con el MD5 de los
+archivos y se recalculó todo con tres protocolos sin fuga (secciones 10.2 y 11.1).
+
+**¿Puede haber varias imágenes del mismo paciente?** El dataset no trae identificador de paciente, así
+que no se puede descartar que dos registros distintos sean de la misma persona. Sí se descartaron los
+casi duplicados: entre archivos distintos, la correlación máxima de las imágenes (sin la plantilla común
+de la hoja) fue 0.78, y la de una copia es 1.0 (sección 11.1).
+
+**¿Cómo manejaron el desbalance?** Con pesos por clase inversos a su frecuencia, `w_c = N / (K · N_c)`,
+con particiones estratificadas y con métricas macro. En las 490 únicas el desbalance real es de 232 HB
+contra 30 MI; el peso de un infarto queda en 4.08 y el de un HB en 0.53. El peso no bastó para la
+sensibilidad de MI (sección 11.3).
+
+**¿Usaron aumento de datos?** No para entrenar. `augment.py` degrada imágenes para medir la robustez del
+lector (sección 15.3), no para generar ejemplos; aumentar exigiría releer cada imagen aumentada con el
+lector.
+
+### 19.2 Lectura de la foto
+
+**¿Por qué no una red para segmentar el trazo?** No existe un conjunto rotulado de trazos para
+entrenarla, hay 490 ECG y el médico necesita ver cómo se leyó la hoja. Cada paso del lector es una
+operación conocida con parámetros explícitos y deja una imagen (secciones 2.1 y 5).
+
+**¿Cómo saben que la lectura es correcta?** Con un banco de 120 hojas sintéticas fotografiadas con
+respuesta conocida (69 leídas, 65 en su formato correcto; error mediano de 1.1 lpm en la frecuencia y 10
+ms en el QRS) y con 18 fotos reales (14 leídas en su formato correcto) (secciones 11.8 y 15.2).
+
+**¿Cuál es la complejidad del seguimiento del trazo?** Programación dinámica tipo Viterbi: para cada una
+de las W columnas (unas 2 000), los estados son los tramos de tinta de esa columna más un estado vacío;
+la transición cuesta O(S²) si hay S tramos, así que el total es O(W · S²), con S casi siempre menor que
+10 (sección 5.7).
+
+**¿La tira de ritmo a 50 Hz no tiene aliasing?** Sí. Con 500 muestras en 10 s, la frecuencia de Nyquist
+es 25 Hz y el QRS tiene energía por encima de eso, así que la forma del QRS en la tira queda degradada y
+sus descriptores de frecuencia tienen errores (`rhythm_hr` de 6.6 a 217 lpm en el dataset). Las
+mediciones clínicas no usan esa versión: remuestrean a 500 Hz (secciones 5.14, 8.1 y 9.2).
+
+### 19.3 Características
+
+**¿Por qué 299?** 23 descriptores (14 estadísticos y 9 clínicos) por cada una de 13 señales: las 12
+derivaciones y la tira de ritmo (sección 9).
+
+**¿Hay redundancia?** Sí. `median` es casi constante porque el lector ya centra cada derivación,
+`energy` es 500 veces `rms` al cuadrado y `ptp` es `max − min`. A los árboles no les afecta para
+predecir, pero reparte la importancia entre columnas equivalentes (sección 9.1).
+
+**¿Normalizaron las características?** No hace falta para árboles: un corte en una variable da la misma
+partición que en cualquier transformación monótona de ella. En la comparación de modelos, los que sí lo
+necesitan (regresión logística, SVM, MLP, k-NN) escalan y rellenan faltantes dentro de cada pliegue.
+
+**¿Cómo tratan los faltantes?** Falta el 0.13 % de los valores (55 columnas, 35 imágenes; sobre todo las
+11 imágenes sin tira de ritmo). XGBoost aprende en cada corte hacia qué rama mandarlos (sección 10.3).
+
+**¿Hicieron selección de características?** No hay selección aprendida. La ablación de la sección 12.1
+mide qué aporta cada grupo: sin fuga, las 247 de morfología dan 0.906 y las 299, 0.903; los 9 descriptores clínicos solos dan 0.900 y quitar la tira de ritmo da 0.907. La selección que sí conviene al reentrenar es quitar el nivel absoluto y las columnas `median`.
+
+### 19.4 El modelo
+
+**¿Por qué XGBoost y no Random Forest?** Sin fuga, XGBoost da 0.903 y Random Forest 0.879, y la diferencia es significativa con la prueba t de remuestreo corregida de Nadeau y Bengio (p = 0.033). Contra regresión logística, MLP y SVM (0.890) la diferencia no es significativa (p de 0.33 a 0.48). Se prefiere XGBoost porque acepta faltantes sin imputar, pesa 1.5 MB, clasifica en milisegundos y se explica con SHAP. Un dato en contra: la regresión logística detecta más infartos (0.687 contra 0.547), con 30 infartos no alcanza para concluir (sección 10.4).
+
+**¿Cómo eligieron los hiperparámetros?** No se buscaron: se fijaron en junio en valores conservadores y
+no se tocaron, para que las versiones del modelo se compararan sólo por los datos. El 27 de septiembre se
+midió la sensibilidad a cada uno sin fuga: moviendo uno a la vez (profundidad, η, rondas, submuestreo, columnas, `min_child_weight`, λ), la exactitud queda entre 0.900 y 0.914, dentro de la desviación entre pliegues del propio modelo (0.019) (sección 10.3).
+
+**¿Cuál es la función de pérdida y cómo se optimiza?** Entropía cruzada multiclase con softmax, con cada
+imagen ponderada por el peso de su clase. Cada árbol se ajusta con la aproximación de segundo orden:
+gradiente `s(p − y)`, hessiana `2 s p (1 − p)`, peso de hoja `−G/(H + λ)` con λ = 1 (sección 10.3).
+
+**¿Cuántos parámetros tiene?** 1 600 árboles con 7 523 hojas (un número real cada una) y 5 923 nodos de
+corte (característica, umbral y dirección de los faltantes). El archivo pesa 1.5 MB (sección 10.3).
+
+**¿Sobreajusta?** Interpola el entrenamiento: 100 % de aciertos y pérdida logarítmica de 0.0039, contra
+0.90 y 0.242 fuera de pliegue. La pérdida de validación toca su mínimo en la ronda 262 (0.240) y a 400 vale 0.242: pasado del óptimo por milésimas, sin que empeore después. La curva de aprendizaje sigue subiendo con más datos
+(de 0.76 con 39 ECG a 0.89 con 392), así que el límite es el tamaño del dataset más que la capacidad del
+modelo (sección 12.4).
+
+### 19.5 Evaluación
+
+**¿Qué métrica gobierna y por qué?** La sensibilidad por clase y el F1 macro, porque perder un infarto
+cuesta más que un falso positivo que el médico revisa de todos modos (sección 2.6). También se reportan
+exactitud balanceada, MCC, ROC-AUC, PR-AUC, pérdida logarítmica, Brier y ECE.
+
+**¿Cuál es la exactitud real?** 0.903 ± 0.019 en validación cruzada 5 × 5 con ECG únicos; 0.904 (IC 95 %
+0.875 a 0.927) fuera de pliegue; 0.888 (0.810 a 0.936) en 98 ECG inéditos (sección 11.2).
+
+**Con 48 infartos de prueba, ¿pueden afirmar sensibilidad 1.0?** No, por dos razones. Aunque fueran
+independientes, 48 de 48 da un intervalo de Clopper-Pearson de 0.926 a 1.000. Y no lo eran: los 48 eran
+copias de infartos del entrenamiento. Sin fuga, la sensibilidad es 0.60 (0.41 a 0.77) con 30 infartos
+distintos (sección 11.3).
+
+**¿Por qué el ROC-AUC de MI es 0.99 si la sensibilidad es 0.60?** Porque el AUC mide el orden y la
+sensibilidad mide el punto de corte. El modelo casi siempre da más probabilidad de MI a un infarto que a
+lo que no lo es, pero con pocos infartos esa probabilidad queda entre 0.2 y 0.5 y otra clase gana por
+mayoría. Con umbral 0.2 la sensibilidad sería 0.83 (sección 11.3).
+
+**¿Usaron validación anidada?** No hizo falta para los hiperparámetros, porque no se ajustaron. Sí haría
+falta para elegir el umbral de MI sin sesgo: la tabla de umbrales de la sección 11.3 es optimista porque
+se calcula con las mismas predicciones.
+
+**¿Las probabilidades están calibradas?** No se calibraron explícitamente. En el dataset, sin fuga, el
+error de calibración esperado es 0.031 y el Brier 0.136 (sección 11.4). En fotos no se ha medido.
+
+**¿El resultado es mejor que el azar?** Sí. Con las etiquetas barajadas 50 veces, la exactitud fue 0.404 ± 0.025 (máximo 0.451) contra 0.896 con las reales en los mismos 3 pliegues: p = 1/51, el mínimo que permiten 50 permutaciones, a unas 20 desviaciones de distancia. Adivinar siempre la clase más frecuente da 0.47 (sección 12.3).
+
+### 19.6 Validez
+
+**¿Cómo saben que no aprende atajos de la adquisición?** Tres evidencias: un modelo sólo con los
+parámetros de calibración de la hoja quedó cerca del azar (0.333 en el pipeline de capas); la ablación
+sin fuga muestra que la forma de las ondas sostiene la clasificación; y SHAP apunta a rasgos con sentido
+clínico (ST en aVF para infarto, T invertida en V2 a V4 para secuela, frecuencia para latido anormal).
+Lo que no se puede descartar con un solo origen de datos son sesgos del equipo o del protocolo con que se
+tomaron (secciones 11.6 y 12).
+
+**¿Generaliza a fotos de celular de otros hospitales?** No está medido. El lector leyó 14 de 18 fotos
+reales en su formato correcto, pero esas fotos no tienen diagnóstico confirmado, así que no se sabe cuántas
+clasifica bien (secciones 11.8 y 17).
+
+**¿Qué pasó con el desfase entre entrenamiento y servicio?** En junio, el modelo recibía en producción
+características de código más nuevo y su exactitud real cayó de 0.978 a 0.806. Desde 1.2.0 las dos rutas
+usan el mismo lector, pero el lector cambió después de leer el dataset; con 20 imágenes, las 20 dieron la
+misma clase y la probabilidad cambió a lo sumo 0.009 (sección 12.2).
+
+### 19.7 Servicio y uso clínico
+
+**¿Cuánto tarda?** 3.1 s de media por imagen en la ruta completa del servicio (casi todo es la lectura
+de la foto). El clasificador tarda 13 ms en una llamada individual y 0.035 ms por imagen en lote. El
+requisito es menos de 5 s en CPU (sección 14.6).
+
+**¿Qué pasa cuando el modelo se equivoca?** El médico revisa cada prediagnóstico y decide la clase final
+(humano en el ciclo); el paciente no ve el prediagnóstico; y un estudio de riesgo alto dispara una alerta
+urgente al médico. La alerta exige MI con 60 % o más, así que un infarto que el modelo clasifique mal
+tampoco la dispara: la revisión médica es la que protege (sección 14.3).
+
+**¿Por qué sólo cuatro clases?** Son las etiquetas del dataset público. Los médicos pueden corregir con
+categorías nuevas y marcar la derivación del hallazgo; esas correcciones son los rótulos de un modelo
+futuro (sección 17).
+
+---
+
+## 20. Referencias
 
 Araf, I., Idri, A., & Chairi, I. (2024). Cost-sensitive learning for imbalanced medical data: A review.
 *Artificial Intelligence Review, 57*, 80. https://doi.org/10.1007/s10462-023-10652-8
@@ -2077,6 +2790,9 @@ Chapman, P., Clinton, J., Kerber, R., Khabaza, T., Reinartz, T., Shearer, C., & 
 Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. En *Proceedings of the 22nd
 ACM SIGKDD International Conference on Knowledge Discovery and Data Mining* (pp. 785–794).
 https://doi.org/10.1145/2939672.2939785
+
+Clopper, C. J., & Pearson, E. S. (1934). The use of confidence or fiducial limits illustrated in the
+case of the binomial. *Biometrika, 26*(4), 404–413. https://doi.org/10.1093/biomet/26.4.404
 
 Fridericia, L. S. (1920). Die Systolendauer im Elektrokardiogramm bei normalen Menschen und bei
 Herzkranken. *Acta Medica Scandinavica, 53*, 469–486.
@@ -2097,6 +2813,9 @@ Makowski, D., Pham, T., Lau, Z. J., Brammer, J. C., Lespinasse, F., Pham, H., Sc
 H. A. (2021). NeuroKit2: A Python toolbox for neurophysiological signal processing. *Behavior Research
 Methods, 53*(4), 1689–1696.
 
+Nadeau, C., & Bengio, Y. (2003). Inference for the generalization error. *Machine Learning, 52*(3),
+239–281. https://doi.org/10.1023/A:1024068626366
+
 Oakden-Rayner, L., Dunnmon, J., Carneiro, G., & Ré, C. (2020). Hidden stratification causes clinically
 meaningful failures in machine learning for medical imaging. En *Proceedings of the ACM Conference on
 Health, Inference, and Learning* (pp. 151–159).
@@ -2112,6 +2831,9 @@ algorithm. *IEEE Transactions on Information Theory, 13*(2), 260–269.
 
 Wagner, P., Strodthoff, N., Bousseljot, R.-D., Kreiseler, D., Lunze, F. I., Samek, W., & Schaeffter, T.
 (2020). PTB-XL, a large publicly available electrocardiography dataset. *Scientific Data, 7*, 154.
+
+Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal
+of the American Statistical Association, 22*(158), 209–212. https://doi.org/10.1080/01621459.1927.10502953
 
 Documentos del proyecto que amplían este: `ai/CONTEXTO-IA.md` (bitácora del módulo),
 `docs/cambios/2026-09-23-lector-de-fotos-y-mediciones.md`,
