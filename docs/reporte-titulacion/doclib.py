@@ -184,11 +184,12 @@ def h3(doc, texto):
     return par
 
 
-def titulo_sin_indice(doc, texto):
+def titulo_sin_indice(doc, texto, nueva_pagina=False):
     """Título centrado con el aspecto del capítulo pero fuera del índice (portada, índices)."""
     par = doc.add_paragraph()
     par.alignment = WD_ALIGN_PARAGRAPH.CENTER
     par.paragraph_format.space_after = Pt(12)
+    par.paragraph_format.page_break_before = nueva_pagina
     _run(par, texto, 14, True)
     return par
 

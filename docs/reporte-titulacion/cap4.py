@@ -174,10 +174,10 @@ def analisis(doc):
           [3.8, 5.4, 3.2, 4.1])
     p(doc, "La **hipótesis H1** se confirmó en parte: la señal reconstruida permitió clasificar "
       "con exactitud de 0.903 evaluada sin copias, pero se perdieron 12 de 30 infartos agudos, "
-      "y la sensibilidad de 0.60 queda lejos de la meta. La **hipótesis H2** se confirmó con "
-      "el experimento de control, repetido sin copias: sólo con rasgos de calibración el modelo "
-      "queda cerca del azar (0.333) y sólo con morfología rinde igual que el completo (0.906 "
-      "frente a 0.903). La "
+      "y la sensibilidad de 0.60 queda lejos de la meta. La **hipótesis H2** se confirmó: sólo "
+      "con rasgos de calibración el modelo quedó cerca del azar (0.333, con el pipeline por "
+      "capas) y, ya sin copias, sólo con morfología rindió igual que el completo (0.906 frente a "
+      "0.903). La "
       "**hipótesis H3** se confirmó en su primera parte (todas las imágenes que no son ECG se "
       "rechazaron) y en parte la segunda: se leyeron 14 de 18 hojas, y las cuatro restantes se "
       "rechazaron en lugar de leerse mal. La **hipótesis H4** se confirmó para la frecuencia y el "
@@ -222,7 +222,10 @@ def analisis(doc):
                                                                            "arritmias etiquetadas"],
            ["Validación externa", "El conjunto de datos es de un solo hospital",
             "Evaluar con estudios de otros equipos y poblaciones"],
-           ["QT global", "El QT sale 10 a 50 ms corto",
+           ["Reentrenar sin fuga", "El modelo desplegado se entrenó con la partición por imagen",
+            "Partir por archivo, entrenar sólo con morfología y fijar el umbral del infarto con "
+            "validación anidada"],
+           ["QT global", "El QT sale de 10 a 69 ms corto",
             "Superponer las derivaciones simultáneas y medir del QRS más temprano a la T más tardía"],
            ["Comprobación de Einthoven y Goldberger", "Detectaría derivaciones cruzadas que hoy "
                                                      "pasan", "Usarla como compuerta de rechazo"],

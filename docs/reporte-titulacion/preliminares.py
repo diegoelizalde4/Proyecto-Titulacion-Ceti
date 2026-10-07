@@ -7,11 +7,11 @@ from docx.shared import Cm, Pt
 
 from doclib import HERE, centrado, indice, indice_de, p, salto, titulo_sin_indice
 
-LOGO = os.path.join(HERE, "logo-ceti.png")
+LOGO = os.path.join(HERE, "CETI_Logo.png")
 TITULO = ("CardioDetect: plataforma de apoyo al diagnóstico cardiológico que clasifica "
           "electrocardiogramas a partir de una fotografía, con validación médica")
 AUTORES = ["Diego Alejandro Elizalde Ortiz", "Roman Armando Cruz Melendrez", "Diego Baca Bravo"]
-FECHA = "Guadalajara, Jalisco, septiembre de 2026"
+FECHA = "Guadalajara, Jalisco, octubre de 2026"
 
 
 def build(doc):
@@ -22,9 +22,12 @@ def build(doc):
 
 
 def portada(doc):
+    # Logo del CETI que puso el equipo en la portada (6 de octubre), al tamaño con que lo dejó en
+    # Word: 8.73 × 6.75 cm. El resumen empieza en hoja nueva por su propio título, sin un párrafo
+    # de salto que dejaría una hoja en blanco si la portada llena la página.
     par = doc.add_paragraph()
     par.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    par.add_run().add_picture(LOGO, width=Cm(3.0))
+    par.add_run().add_picture(LOGO, width=Cm(8.73))
     centrado(doc, "Centro de Enseñanza Técnica Industrial", 14, bold=True, despues=2)
     centrado(doc, "Nivel Superior", 12, despues=30)
     centrado(doc, "Modalidad de titulación", 11, despues=0)
@@ -33,15 +36,13 @@ def portada(doc):
     centrado(doc, "Presentan", 11, despues=2)
     for a in AUTORES:
         centrado(doc, a, 12, despues=0)
-    centrado(doc, "", 11, despues=18)
     centrado(doc, "Para obtener el título de", 11, despues=0)
     centrado(doc, "Ingeniería en Desarrollo de Software", 12, bold=True, despues=36)
     centrado(doc, FECHA, 11, despues=0)
-    salto(doc)
 
 
 def resumen(doc):
-    titulo_sin_indice(doc, "Resumen")
+    titulo_sin_indice(doc, "Resumen", nueva_pagina=True)
     p(doc, "Las enfermedades del corazón son la primera causa de muerte en México: en 2023 "
       "ocasionaron 189 210 defunciones (INEGI, 2024). El electrocardiograma es el estudio con el "
       "que se detectan primero, pero en muchas clínicas todavía sale impreso en papel y su lectura "

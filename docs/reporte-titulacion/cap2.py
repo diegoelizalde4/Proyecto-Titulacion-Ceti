@@ -193,7 +193,9 @@ def teoria(doc):
       "que un falso positivo, el entrenamiento usó pesos balanceados por clase para favorecer la "
       "sensibilidad de las clases menos representadas.")
     p(doc, "La calidad del modelo se midió con validación cruzada estratificada de cinco "
-      "particiones y con un conjunto de prueba separado del 20 %. Las métricas fueron la "
+      "particiones repetida cinco veces sobre los electrocardiogramas distintos del conjunto de "
+      "datos, de modo que una imagen y su copia nunca quedaran una para entrenar y la otra para "
+      "probar (sección 4.1.1). Las métricas fueron la "
       "exactitud, el F1 macro (promedio de F1 de las cuatro clases), el área bajo la curva ROC y "
       "la sensibilidad por clase, que es la fracción de casos reales de una clase que el modelo "
       "reconoce.")
@@ -279,7 +281,8 @@ def teoria(doc):
     tabla(doc, "Características de ISO/IEC 25010:2023 y su evidencia en el proyecto",
           ["Característica", "Evidencia"],
           [["Adecuación funcional", "Pruebas por endpoint, de componentes y de punta a punta"],
-           ["Eficiencia de desempeño", "3.1 s por fotografía, por debajo de los 5 s pedidos"],
+           ["Eficiencia de desempeño", "3.1 s de media por fotografía (2.1 a 4.6 s), por debajo "
+                                       "de los 5 s pedidos"],
            ["Compatibilidad", "Contrato OpenAPI compartido por la web, la app y el backend"],
            ["Capacidad de interacción", "Flujo de validación pensado para aprenderse en menos "
                                         "de 30 minutos"],
@@ -305,12 +308,13 @@ def tecnologias(doc):
           [["Inteligencia artificial", "Python 3.12, OpenCV, NumPy, SciPy, NeuroKit2, XGBoost, "
                                        "FastAPI", "Leer la foto, medir, clasificar y servir la "
                                                   "predicción"],
-           ["API REST", "Node.js, Express, TypeScript, Zod, PostgreSQL 16",
-            "Orquestar el flujo, validar entradas y guardar datos"],
-           ["Panel web", "React, Vite, TypeScript, React Router", "Interfaz del médico y del "
-                                                                   "administrador"],
-           ["Aplicación móvil", "React Native, Expo SDK 57, ML Kit Document Scanner",
-            "Captura del estudio y consulta del paciente"],
+           ["API REST", "Node.js 20, Express, TypeScript, Zod, PostgreSQL 16, Server-Sent Events",
+            "Orquestar el flujo, validar entradas, guardar datos y avisar en tiempo real"],
+           ["Panel web", "React 18, Vite, TypeScript, React Router; nginx", "Interfaz del médico y "
+                                                                            "del administrador"],
+           ["Aplicación móvil", "React Native 0.86, Expo SDK 57, ML Kit Document Scanner, "
+                                "notificaciones locales", "Captura del estudio, avisos y consulta "
+                                                          "del paciente"],
            ["Almacenamiento", "Azure Blob Storage", "Fotos de ECG y archivos del expediente"],
            ["Infraestructura", "Docker, Azure Container Apps, Azure Container Registry, "
                                "Azure Database for PostgreSQL", "Ejecutar los servicios en la nube"],
@@ -319,8 +323,8 @@ def tecnologias(doc):
            ["Seguridad", "TOTP (RFC 6238), JWT, scrypt, AES-256-GCM", "Autenticación en dos "
                                                                      "pasos, sesiones y cifrado"]],
           [3.6, 7.4, 5.5])
-    figura(doc, "diag-stack.png", "Pila tecnológica de CardioDetect", 14.0,
-           nota="Elaboración propia.")
+    figura(doc, "rep-diag-stack.png", "Pila tecnológica de CardioDetect", 15.5,
+           nota="Elaboración propia. Versiones del sistema desplegado el 24 de septiembre de 2026.")
     p(doc, "La inteligencia artificial se separó en un servicio propio porque sus dependencias "
       "(OpenCV, NeuroKit2, XGBoost) y su consumo de memoria son distintos de los de la API, y "
       "porque así puede escalar por separado. El servicio sólo es alcanzable desde la red "

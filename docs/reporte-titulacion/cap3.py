@@ -32,7 +32,8 @@ def observacion(doc):
             "8 de septiembre de 2026", "Alcance clínico, punto de uso y viabilidad"],
            ["Entrevista abierta con demostración", "Médica jubilada con práctica pública y privada",
             "Septiembre de 2026", "Valoración del sistema funcionando y costo para el médico"],
-           ["Conjunto de datos de Khan y Hussain (2021)", "928 imágenes de ECG de 12 derivaciones",
+           ["Conjunto de datos de Khan y Hussain (2021)", "928 imágenes de ECG de 12 derivaciones "
+                                                         "(490 distintas)",
             "Publicado en 2021", "Entrenar y evaluar el modelo"],
            ["Fotografías subidas desde la aplicación", "20 fotografías originales",
             "13 a 23 de septiembre de 2026", "Probar el lector con fotos reales de celular"]],
@@ -74,16 +75,25 @@ def observacion(doc):
     p(doc, "El conjunto de Khan y Hussain (2021) reúne imágenes de ECG de 12 derivaciones tomadas "
       "con equipos EDAN SERIES-3 en un hospital de cardiología de Pakistán, anonimizadas y "
       "etiquetadas por especialistas. Todas tienen el mismo formato: 3 × 4 con una tira de ritmo, "
-      "cuadrícula rosa, 25 mm/s y 10 mm/mV. De las 929 imágenes, el lector nuevo leyó 927. La "
-      "distribución por clase quedó moderadamente desbalanceada.")
-    tabla(doc, "Distribución de las imágenes leídas por clase",
-          ["Clase", "Descripción", "Imágenes", "Porcentaje"],
-          [["Normal", "Sin alteración", "284", "30.6 %"],
-           ["MI", "Infarto agudo de miocardio", "239", "25.8 %"],
-           ["HB", "Latido anormal", "232", "25.0 %"],
-           ["PMI", "Historial de infarto", "172", "18.6 %"],
-           ["**Total**", "", "**927**", "**100 %**"]],
-          [2.5, 6.5, 3.5, 4.0])
+      "cuadrícula rosa, 25 mm/s y 10 mm/mV. La carpeta trae 928 imágenes de electrocardiograma y "
+      "el lector nuevo leyó 927; en la restante sólo encontró dos filas de trazo. El 27 de "
+      "septiembre, al comparar las imágenes byte por byte, el equipo encontró que muchas son "
+      "copias exactas de otras con distinto nombre: las 927 corresponden a 490 "
+      "electrocardiogramas distintos. La tabla da las dos cuentas.")
+    tabla(doc, "Imágenes leídas y electrocardiogramas distintos por clase",
+          ["Clase", "Descripción", "Imágenes", "ECG distintos", "Parte de los distintos"],
+          [["Normal", "Sin alteración", "284", "142", "29.0 %"],
+           ["MI", "Infarto agudo de miocardio", "239", "30", "6.1 %"],
+           ["HB", "Latido anormal", "232", "232", "47.3 %"],
+           ["PMI", "Historial de infarto", "172", "86", "17.6 %"],
+           ["**Total**", "", "**927**", "**490**", "**100 %**"]],
+          [2.0, 5.3, 2.6, 3.0, 3.6],
+          nota="Cada infarto agudo aparece hasta ocho veces; las imágenes normales y de historial "
+               "de infarto, dos veces. Ningún archivo se repite en dos clases.")
+    p(doc, "Contadas por imagen, las clases parecían casi equilibradas. Sin las copias, el infarto "
+      "agudo, que es la clase más importante para el triaje, pasa de una cuarta parte de las "
+      "imágenes al 6 % de los electrocardiogramas. Ese hallazgo cambió la forma de evaluar el "
+      "modelo (sección 4.1.1).")
     h3(doc, "3.1.3 Las fotografías reales")
     p(doc, "La observación más reveladora llegó después del despliegue. Al revisar las 20 "
       "fotografías que se subieron desde la aplicación entre el 13 y el 23 de septiembre, el "
@@ -105,12 +115,14 @@ def descripcion_general(doc):
       "fotografía su estudio con la aplicación; la API guarda la imagen y la envía al servicio "
       "de inteligencia artificial; el servicio devuelve la clase propuesta, su probabilidad, las "
       "zonas anómalas y las mediciones, o bien un rechazo con su motivo; el médico revisa el "
-      "estudio en el panel web y decide. Sólo entonces el paciente ve el resultado.")
-    figura(doc, "diag-arquitectura.png", "Arquitectura de CardioDetect", 15.5,
-           nota="Elaboración propia. La IA sólo es alcanzable desde la red interna de Azure.")
-    figura(doc, "diag-flujo-hitl.png", "Flujo de validación con el médico en el ciclo", 15.0,
+      "estudio en el panel web y decide. Sólo entonces el paciente ve el resultado. Mientras "
+      "tanto el paciente no ve la propuesta de la IA; si el estudio es de riesgo alto, el médico "
+      "recibe una alerta en tiempo real y el paciente, las precauciones que debe tomar.")
+    figura(doc, "rep-diag-arquitectura.png", "Arquitectura de CardioDetect desplegada en Azure", 15.5,
+           nota="Elaboración propia. Nombres de los recursos y versiones al 6 de octubre de 2026.")
+    figura(doc, "rep-diag-flujo-hitl.png", "Flujo de validación con el médico en el ciclo", 15.5,
            nota="Elaboración propia.")
-    p(doc, "El proyecto se desarrolló entre enero y septiembre de 2026. La tabla siguiente "
+    p(doc, "El proyecto se desarrolló entre enero y octubre de 2026. La tabla siguiente "
       "resume el cronograma real, reconstruido con las fechas de los instrumentos y de los "
       "cambios registrados en el repositorio de código.")
     tabla(doc, "Cronograma de actividades",
@@ -144,8 +156,11 @@ def descripcion_general(doc):
             "Versión desplegada; APK 1.4.0"],
            ["27 de septiembre", "Evaluación extendida del modelo: archivos repetidos en el conjunto "
                                 "de datos; cifras sin fuga", "Documento del módulo de IA"],
-           ["5 de octubre", "Gasto real de Azure, presupuesto detallado y normas de calidad",
-            "Project Charter 2.8 y este reporte actualizado"]],
+           ["5 de octubre", "Gasto real de Azure, presupuesto detallado y normas de calidad; "
+                            "documentos de visión artificial y de base de datos; integración "
+                            "continua en verde", "Project Charter 2.8"],
+           ["6 de octubre", "Diagramas y capturas de este reporte rehechos con el sistema "
+                            "desplegado", "Este reporte actualizado"]],
           [3.3, 8.7, 4.5])
     p(doc, "Los meses de julio y agosto tuvieron poca actividad registrada: el equipo los dedicó "
       "a la documentación de titulación y el desarrollo se retomó en septiembre. La mayor parte "
@@ -186,8 +201,9 @@ def diseno_y_experimentacion(doc):
       "tecnología existente. En la parte técnica fue **experimental**: se variaron el lector de "
       "imágenes y el modelo y se midió su efecto sobre variables definidas. En la parte de campo "
       "fue **descriptiva y transversal**: las encuestas y entrevistas describieron la situación "
-      "en un momento, sin intervenir. Inició en enero de 2026 con el planteamiento del problema "
-      "y terminó el 24 de septiembre de 2026 con la versión desplegada que describe este reporte.")
+      "en un momento, sin intervenir. Inició en enero de 2026 con el planteamiento del problema. "
+      "La versión del sistema que describe este reporte se desplegó el 24 de septiembre de 2026, "
+      "y la evaluación del modelo sin copias y la documentación siguieron hasta el 5 de octubre.")
     p(doc, "La gestión combinó varios enfoques, cada uno donde aportaba más. Scrum organizó el "
       "desarrollo en iteraciones de dos semanas con un responsable del backlog (Schwaber y "
       "Sutherland, 2020). Kanban limitó el trabajo en curso de un equipo pequeño y ordenó la "
@@ -202,8 +218,9 @@ def diseno_y_experimentacion(doc):
       "la zona que respondieron en línea o fueron entrevistados.")
     tabla(doc, "Recursos utilizados",
           ["Tipo", "Recurso", "Uso"],
-          [["Materiales", "Conjunto de datos público de 928 imágenes; bibliotecas de código "
-                          "abierto", "Entrenamiento y construcción del sistema"],
+          [["Materiales", "Conjunto de datos público de 928 imágenes (490 electrocardiogramas "
+                          "distintos); bibliotecas de código abierto",
+            "Entrenamiento y construcción del sistema"],
            ["Físicos", "Computadora de desarrollo con Windows 10 (procesador de 4 núcleos, sin "
                        "tarjeta gráfica dedicada); teléfono Samsung Galaxy M35 con Android 16",
             "Programar, entrenar y probar la aplicación"],
@@ -218,15 +235,15 @@ def diseno_y_experimentacion(doc):
       "dependientes** fueron la exactitud y la sensibilidad por clase del modelo, la fracción de "
       "hojas leídas con las derivaciones en su lugar, la fracción de imágenes que no son ECG "
       "correctamente rechazadas y la diferencia entre las mediciones del sistema y las impresas "
-      "por el equipo. Se **controlaron** la partición de los datos (semilla fija), los "
-      "hiperparámetros del modelo y el conjunto de fotografías de prueba, que fue el mismo para "
-      "comparar versiones.")
+      "por el equipo. Se **controlaron** la partición de los datos (semilla fija y por "
+      "electrocardiograma distinto), los hiperparámetros del modelo y el conjunto de fotografías "
+      "de prueba, que fue el mismo para comparar versiones.")
     tabla(doc, "Variables e indicadores",
           ["Variable", "Definición operacional", "Instrumento"],
-          [["Exactitud", "Estudios bien clasificados entre total", "Validación cruzada de 5 "
-                                                                  "particiones y prueba del 20 %"],
+          [["Exactitud", "Estudios bien clasificados entre total", "Validación cruzada 5 × 5 sobre "
+                                                                  "490 ECG distintos"],
            ["Sensibilidad por clase", "Casos de la clase reconocidos entre casos reales de la clase",
-            "Conjunto de prueba"],
+            "Predicción fuera de pliegue de la misma validación"],
            ["Hojas leídas", "Hojas con las 12 derivaciones en su lugar entre hojas fotografiadas",
             "Fotografías reales y 120 hojas sintéticas"],
            ["Rechazo de no-ECG", "Imágenes que no son ECG rechazadas entre imágenes que no son ECG",
@@ -243,8 +260,10 @@ def diseno_y_experimentacion(doc):
       "estables, cada componente avanzó contra simulaciones de los demás. La decisión evitó la "
       "integración tardía, y cuando el backend cambió de Laravel a Node.js el contrato no se "
       "movió: la web y la aplicación siguieron funcionando sin cambios.")
-    figura(doc, "diag-erd.png", "Modelo de datos", 15.5,
-           nota="Elaboración propia. Tablas principales del esquema de PostgreSQL.")
+    figura(doc, "rep-diag-erd.png", "Modelo de datos", 15.5,
+           nota="Elaboración propia con web/backend/src/store/schema.sql. Las 19 tablas, agrupadas "
+                "por dominio; las líneas marcan las relaciones principales y en las demás la llave "
+                "foránea se indica con una flecha.")
     p(doc, "El esquema tiene 19 tablas. Las centrales son usuarios, pacientes, estudios, "
       "predicciones y validaciones; alrededor están las recetas y su catálogo de medicamentos, "
       "la bitácora de auditoría, las notas y archivos del expediente, el horario y las citas, "
@@ -330,20 +349,28 @@ def diseno_y_experimentacion(doc):
       "0.81, y la versión 1.1.0 se reentrenó para corregirla. La 1.2.0 se entrenó con el "
       "conjunto de datos leído por el lector nuevo, el mismo que se usa en producción, para que "
       "el modelo vea al entrenar exactamente lo que verá al predecir.")
-    p(doc, "Para contrastar la hipótesis H2 se hizo un experimento de control con el pipeline de "
-      "junio: se entrenó un modelo sólo con rasgos de calibración (tamaño y escala de la "
-      "imagen) y otro sólo con rasgos morfológicos. El primero obtuvo 0.315, lo mismo que "
-      "adivinar entre cuatro clases; el segundo, 0.974, casi igual al modelo completo (0.975). "
-      "El modelo aprende la forma del trazado y no el modo en que se digitalizó. El 27 de "
-      "septiembre el control se repitió con cada electrocardiograma una sola vez y la "
-      "conclusión se mantuvo: sólo calibración, 0.333; morfología, 0.906; completo, 0.903. Un "
-      "tercer "
-      "modelo, sólo con el nivel absoluto de voltaje de la línea base, quedó cerca de 0.92; el "
-      "notebook lo trata como un resultado ambiguo, porque ese nivel mezcla el desnivel del ST "
-      "con la posición del trazo en la hoja.")
-    figura(doc, "nb-validez.png", "Experimento de control para descartar atajos de "
-           "adquisición", 14.0,
-           nota="Elaboración propia con el notebook técnico del modelo (pipeline de junio).")
+    p(doc, "Para contrastar la hipótesis H2 se hizo un experimento de control con el pipeline por "
+      "capas: se entrenó un modelo sólo con los siete rasgos de calibración (píxeles por "
+      "milímetro, escalas de tiempo y voltaje y medidas del pulso) y otro sólo con rasgos "
+      "morfológicos. El primero obtuvo 0.333, cerca de adivinar entre cuatro clases (0.25); el "
+      "segundo rindió igual que el modelo completo. Esas cifras tenían la fuga de los archivos "
+      "repetidos, pero la fuga sólo podía inflar el resultado del control de calibración, no "
+      "bajarlo, así que la conclusión se sostiene: el modelo aprende la forma del trazado y no "
+      "el modo en que se digitalizó.")
+    p(doc, "El 27 de septiembre la comparación se repitió sin fuga, con el lector de fotos y los "
+      "490 electrocardiogramas distintos, entrenando un modelo con cada grupo de rasgos. La "
+      "morfología sin el nivel absoluto de voltaje dio 0.906 y el modelo completo, 0.903. El "
+      "nivel absoluto solo bajó a 0.771, cuando con la fuga había dado 0.925: parte de lo que "
+      "parecía un atajo era memoria de copias. La tira de ritmo no aportó (0.907 sin ella) y el "
+      "desnivel del ST, solo, reconoció más infartos que el modelo completo aunque su exactitud "
+      "global es la más baja. El control de calibración no se pudo repetir, porque el lector "
+      "nuevo no guarda esos parámetros como rasgos.")
+    figura(doc, "rep-ablacion-sinfuga.png", "Exactitud del modelo entrenado con cada grupo de "
+           "rasgos, sin fuga", 15.0,
+           nota="Elaboración propia con ai/evaluate_model.py (27 de septiembre de 2026). Entre "
+                "paréntesis, el número de rasgos de cada grupo; la barra oscura es el modelo "
+                "desplegado. Las barras de error son una desviación estándar entre las 25 "
+                "particiones.")
     p(doc, "Para explicar la predicción, el servicio compara cada rasgo con la media y la "
       "desviación de la clase Normal en el conjunto de entrenamiento. Los rasgos que se alejan "
       "tres o más desviaciones se reportan como hallazgos, con la derivación a la que "
@@ -355,7 +382,15 @@ def diseno_y_experimentacion(doc):
       "recetas, medicamentos, mensajes, citas, perfil, avisos, anuncios y administración. "
       "Cuando recibe un estudio, primero guarda la imagen en Blob Storage y después llama a la "
       "IA; si la IA rechaza la foto, el estudio queda con el motivo en palabras para el médico "
-      "y el paciente.")
+      "y el paciente. Al paciente nunca le entrega la propuesta de la IA: sus rutas devuelven "
+      "sólo en qué va el estudio y, después de la validación, el diagnóstico del médico.")
+    p(doc, "La misma regla que ordena la cola del panel decide qué estudio es de riesgo alto: "
+      "infarto agudo propuesto con 60 % o más de probabilidad, frecuencia de 130 lpm o más o de "
+      "40 o menos, o QTc de 500 ms o más. Con un estudio así, la API avisa en el momento a los "
+      "médicos con acceso al paciente por una conexión de Server-Sent Events que el panel "
+      "mantiene abierta, y al paciente le devuelve las precauciones que debe tomar. Se eligió "
+      "ese mecanismo porque el aviso sólo va del servidor al navegador y pasa por nginx y por el "
+      "ingreso de Container Apps sin configuración especial.")
     tabla(doc, "Grupos de rutas de la API REST",
           ["Dominio", "Rutas principales", "Quién las usa"],
           [["Autenticación", "/auth/login, /auth/mfa/verify, /auth/refresh, /auth/activation",
@@ -369,8 +404,8 @@ def diseno_y_experimentacion(doc):
            ["Mensajes", "/patients/:id/messages, /messages/threads, /me/messages",
             "Médico y paciente"],
            ["Citas", "/doctor/schedule, /appointments, /me/appointment-slots", "Médico y paciente"],
-           ["Panel y avisos", "/dashboard/overview, /notifications, /announcements/current",
-            "Médico y paciente"],
+           ["Panel y avisos", "/dashboard/overview, /notifications, /events (alertas en tiempo "
+                              "real), /announcements/current", "Médico y paciente"],
            ["Administración", "/admin/doctors, /admin/studies, /admin/announcements, /admin/audit, "
                               "/categories", "Administrador"]],
           [3.2, 8.3, 5.0],
@@ -384,8 +419,9 @@ def diseno_y_experimentacion(doc):
       "datos ajenos o que un médico abra expedientes que no le pertenecen. Cada acción clínica "
       "queda en la bitácora de auditoría. En producción, el backend se niega a arrancar si "
       "detecta secretos de desarrollo o credenciales de demostración.")
-    figura(doc, "diag-seguridad.png", "Capas de seguridad del sistema", 14.5,
-           nota="Elaboración propia.")
+    figura(doc, "rep-diag-seguridad.png", "Capas de seguridad del sistema", 15.5,
+           nota="Elaboración propia. La última franja es lo que el análisis de seguridad del 24 "
+                "de septiembre dejó pendiente.")
 
     h3(doc, "3.3.7 Panel web del médico")
     p(doc, "El panel se construyó en React con Vite. Las pantallas se diseñaron antes en "
@@ -427,16 +463,39 @@ def diseno_y_experimentacion(doc):
       "conversación a la derecha.")
     figura(doc, "rep-mensajes.png", "Bandeja de mensajes con el paciente", 15.5,
            nota="Captura del sistema con datos de demostración.")
+    p(doc, "Cuando llega un estudio de riesgo alto, el panel lo anuncia aunque el médico esté en "
+      "otra pantalla: una alerta roja ocupa toda la ventana con el paciente, su expediente y "
+      "los motivos, suena una alarma breve y parpadea el título de la pestaña. La alerta no se "
+      "cierra con un clic afuera; el médico elige abrir el estudio o dejarlo para después, y "
+      "cualquiera de las dos respuestas queda en la bitácora. Si hay varias, salen una por una, "
+      "la más antigua primero.")
+    figura(doc, "rep-alerta-medico.png", "Alerta de riesgo alto en el panel del médico", 15.5,
+           nota="Captura del sistema con datos de demostración. La paciente subió desde la "
+                "aplicación una imagen de infarto del conjunto de datos público.")
+    p(doc, "El administrador entra al mismo panel con otro menú: da de alta a los médicos, revisa "
+      "y elimina estudios subidos por error, publica anuncios para médicos y pacientes y "
+      "consulta la bitácora de auditoría.")
 
     h3(doc, "3.3.8 Aplicación del paciente")
     p(doc, "La aplicación se construyó en React Native con Expo. El paciente activa su cuenta "
       "con el código que le entrega su médico, define su contraseña y su autenticador, y desde "
       "ahí escanea el estudio con el escáner de documentos de ML Kit, que detecta la hoja y la "
-      "recorta. Consulta sólo los estudios ya validados, sus recetas, sus citas y sus mensajes. "
-      "Los avisos llegan como notificaciones locales que una tarea en segundo plano consulta "
-      "cada 15 minutos, lo que evitó depender de un servicio externo de mensajería. Si la IA no "
-      "pudo leer la foto, la aplicación explica el motivo y cómo tomarla de nuevo.")
-    figura(doc, "man-mob-inicio.png", "Pantalla de inicio de la aplicación del paciente", 6.5,
+      "recorta. En la lista de estudios cada uno dice «En revisión», «Requiere atención», «Foto "
+      "sin leer» o el diagnóstico que eligió el médico; la clase que propuso la IA nunca se le "
+      "muestra. También consulta sus recetas, sus citas y sus mensajes. Los avisos llegan como "
+      "notificaciones locales que una tarea en segundo plano consulta cada 15 minutos, lo que "
+      "evitó depender de un servicio externo de mensajería. Si la IA no pudo leer la foto, la "
+      "aplicación explica el motivo y cómo tomarla de nuevo.")
+    figura(doc, "rep-mob-inicio.png", "Pantalla de inicio de la aplicación del paciente", 6.5,
+           nota="Captura de la aplicación con datos de demostración.")
+    p(doc, "Si el estudio que acaba de subir es de riesgo alto, la aplicación le dice a pantalla "
+      "completa que podría ser grave, que su médico ya recibió un aviso urgente y que todavía no "
+      "es un diagnóstico. Le da los síntomas por los que debe llamar al 911 o ir a urgencias, "
+      "las precauciones mientras tanto y dos botones: llamar al 911 o escribir a su médico. La "
+      "misma información queda en el detalle del estudio hasta que el médico lo valida, y el "
+      "aviso del teléfono sale por un canal de máxima prioridad sin mencionar el diagnóstico, "
+      "porque se ve en la pantalla bloqueada.")
+    figura(doc, "rep-mob-alerta.png", "Alerta de riesgo alto en la aplicación del paciente", 6.5,
            nota="Captura de la aplicación con datos de demostración.")
 
     h3(doc, "3.3.9 Despliegue")
@@ -447,12 +506,15 @@ def diseno_y_experimentacion(doc):
       "externo con HTTPS. La base de datos es Azure Database for PostgreSQL y las imágenes van a "
       "Blob Storage con una regla que borra los estudios a los 90 días. El despliegue de cada "
       "versión se automatizó en un script que sube las imágenes, actualiza primero la IA, espera "
-      "a que esté sana, actualiza el backend y el frontend y verifica cada uno sin iniciar sesión.")
+      "a que esté sana, actualiza el backend y el frontend y verifica cada uno sin iniciar sesión. "
+      "Los secretos viven en la configuración de cada Container App y las aplicaciones descargan "
+      "sus imágenes y escriben en Blob Storage con identidad administrada, sin claves en el "
+      "código.")
 
     h3(doc, "3.3.10 Gestión de riesgos")
     p(doc, "Los riesgos se registraron desde el Project Charter con su probabilidad, su impacto y "
       "una estrategia de mitigación, y se revisaron en cada entrega. La tabla muestra los "
-      "principales y su estado al 24 de septiembre de 2026.")
+      "principales y su estado al 6 de octubre de 2026.")
     tabla(doc, "Riesgos principales y su estado",
           ["Riesgo", "Impacto", "Mitigación aplicada", "Estado"],
           [["R-01 Conjunto de datos insuficiente o sesgado", "Alto",
@@ -479,9 +541,11 @@ def diseno_y_experimentacion(doc):
           [5.0, 1.8, 6.2, 3.5])
     h3(doc, "3.3.11 Métodos de análisis y limitaciones del método")
     p(doc, "Los datos de las encuestas se analizaron con frecuencias absolutas y relativas por "
-      "reactivo; con seis respuestas, la encuesta C se reporta en conteos. El modelo se evaluó con "
-      "validación cruzada estratificada y con un conjunto de prueba que nunca se usó para "
-      "entrenar. El lector se evaluó con dos conjuntos: las fotografías reales, que dan realismo "
+      "reactivo; con seis respuestas, la encuesta C se reporta en conteos. El modelo se evaluó "
+      "primero con validación cruzada y un conjunto de prueba separados por imagen; al descubrir "
+      "las copias, se evaluó otra vez con validación cruzada repetida sobre los "
+      "electrocardiogramas distintos, que es la evaluación que se reporta, con intervalos de "
+      "confianza al 95 %. El lector se evaluó con dos conjuntos: las fotografías reales, que dan realismo "
       "pero son pocas, y las hojas sintéticas, que dan cantidad y respuesta exacta pero son una "
       "simulación. Las mediciones se compararon con las impresas por el equipo, que son a su vez "
       "una estimación automática y no una medición manual de un cardiólogo.")
@@ -511,8 +575,9 @@ def pruebas(doc):
           [3.6, 4.2, 2.0, 6.7],
           nota="Además hay escenarios BDD con Cucumber contra PostgreSQL 16 y Azurite, pruebas de "
                "extremo a extremo con Playwright y una colección de Postman ejecutada con Newman.")
-    figura(doc, "diag-pruebas-ci.png", "Pirámide de pruebas e integración continua", 14.5,
-           nota="Elaboración propia.")
+    figura(doc, "rep-diag-pruebas-ci.png", "Pirámide de pruebas e integración continua", 15.5,
+           nota="Elaboración propia con .github/workflows/ci.yml y los conteos del 5 de octubre "
+                "de 2026.")
     p(doc, "La guía pide comparar el prototipo con los requerimientos solicitados. La tabla "
       "siguiente recorre los requerimientos del Project Charter y dice cómo se verificó cada "
       "uno. Un requerimiento se da por cumplido cuando hay una prueba automatizada o una "
@@ -549,7 +614,8 @@ def pruebas(doc):
            ["RNF-04", "Todo en Azure con secretos centralizados", "Parcial",
             "Secretos de Container Apps, sin Key Vault"],
            ["RNF-05", "Inferencia en menos de 5 s en CPU", "Cumplido",
-            "2.1 a 4.6 s por foto con el lector nuevo, en la computadora de desarrollo"],
+            "3.1 s de media por foto (2.1 a 4.6 s) con el lector nuevo, en la computadora de "
+            "desarrollo"],
            ["RNF-06", "Arranque seguro por entorno", "Cumplido", "Revisión de configuración"],
            ["RNF-07", "Pruebas en integración continua", "Cumplido", "GitHub Actions, 8 trabajos"]],
           [1.8, 5.0, 2.5, 7.2])

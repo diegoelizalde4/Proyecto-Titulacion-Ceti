@@ -187,6 +187,9 @@ def viabilidad(doc):
           ["Factor", "Efecto", "Respuesta"],
           [["Conjunto de datos público de 928 imágenes etiquetadas", "Positivo",
             "Permitió entrenar y evaluar sin datos de pacientes propios."],
+           ["Las 928 imágenes son sólo 490 electrocardiogramas distintos (30 de infarto agudo)",
+            "Negativo", "Evaluación repetida sin copias; la sensibilidad del infarto quedó como "
+                        "el pendiente principal del modelo."],
            ["Servicios de nube con crédito para estudiantes", "Positivo",
             "Despliegue real en Azure sin inversión inicial."],
            ["Bibliotecas abiertas maduras (OpenCV, NeuroKit2, XGBoost, React)", "Positivo",

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#3B4A5E"/></marker>
+    <marker id="cola" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#3B4A5E"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#FFFFFF"/>
+  <text x="20.0" y="30.0" font-size="15" text-anchor="start" fill="#14233A" font-weight="700">Pirámide de pruebas</text>
+  <polygon points="150.0,60.0 150.0,60.0 180.0,144.0 120.0,144.0" fill="#D9433F"/>
+  <text x="300.0" y="96.0" font-size="13.5" text-anchor="start" fill="#14233A" font-weight="700">Punta a punta (Playwright)</text>
+  <text x="300.0" y="115.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">2 flujos en el navegador</text>
+  <polygon points="120.0,152.0 180.0,152.0 212.5,236.0 87.5,236.0" fill="#B7791F"/>
+  <text x="300.0" y="188.0" font-size="13.5" text-anchor="start" fill="#14233A" font-weight="700">BDD (Cucumber)</text>
+  <text x="300.0" y="207.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">3 escenarios contra</text>
+  <text x="300.0" y="224.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">PostgreSQL 16 y Azurite</text>
+  <polygon points="87.5,244.0 212.5,244.0 245.0,328.0 55.0,328.0" fill="#4A3AA7"/>
+  <text x="300.0" y="280.0" font-size="13.5" text-anchor="start" fill="#14233A" font-weight="700">Contrato de la API (Newman)</text>
+  <text x="300.0" y="299.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">colección de Postman</text>
+  <polygon points="55.0,336.0 245.0,336.0 285.0,420.0 15.0,420.0" fill="#1F8A3B"/>
+  <text x="300.0" y="372.0" font-size="13.5" text-anchor="start" fill="#14233A" font-weight="700">Unitarias y de integración: 512</text>
+  <text x="300.0" y="391.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">IA 150 · API 222</text>
+  <text x="300.0" y="408.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">web 69 · móvil 71</text>
+  <text x="20.0" y="448.0" font-size="12" text-anchor="start" fill="#6A7A93" font-style="italic">Todas corren en cada cambio; el 5 de octubre, los ocho trabajos en verde.</text>
+  <text x="540.0" y="30.0" font-size="15" text-anchor="start" fill="#14233A" font-weight="700">Integración continua (GitHub Actions)</text>
+  <rect x="540" y="48" width="440" height="44" rx="10" fill="#FFFFFF" stroke="#6A7A93" stroke-width="1.6"/>
+  <text x="760.0" y="75.0" font-size="13" text-anchor="middle" fill="#14233A">push o pull request a master</text>
+  <path d="M 760.0 92.0 L 760.0 110.0" fill="none" stroke="#3B4A5E" stroke-width="1.8" marker-end="url(#punta)"/>
+  <rect x="540" y="112" width="440" height="118" rx="10" fill="#EAF6EC" stroke="#1F8A3B" stroke-width="1.6"/>
+  <text x="554.0" y="139.0" font-size="15" text-anchor="start" fill="#14233A" font-weight="700">En paralelo</text>
+  <text x="554.0" y="162.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">IA · pytest y cobertura</text>
+  <text x="554.0" y="181.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">Backend · Vitest, Cucumber, PostgreSQL y Azurite</text>
+  <text x="554.0" y="200.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">Frontend · pruebas, cobertura y build</text>
+  <text x="554.0" y="219.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">Móvil · typecheck, Jest y cobertura</text>
+  <path d="M 760.0 230.0 L 760.0 248.0" fill="none" stroke="#3B4A5E" stroke-width="1.8" marker-end="url(#punta)"/>
+  <rect x="540" y="250" width="440" height="100" rx="10" fill="#F0EEFB" stroke="#4A3AA7" stroke-width="1.6"/>
+  <text x="554.0" y="277.0" font-size="15" text-anchor="start" fill="#14233A" font-weight="700">Después</text>
+  <text x="554.0" y="300.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">API · colección de Postman con Newman</text>
+  <text x="554.0" y="319.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">Web · Playwright de punta a punta</text>
+  <text x="554.0" y="338.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">Imágenes de Docker y prueba de humo de la IA</text>
+  <path d="M 760.0 350.0 L 760.0 368.0" fill="none" stroke="#3B4A5E" stroke-width="1.8" marker-end="url(#punta)"/>
+  <rect x="540" y="370" width="440" height="100" rx="10" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="554.0" y="397.0" font-size="15" text-anchor="start" fill="#14233A" font-weight="700">Despliegue a Azure</text>
+  <text x="554.0" y="420.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">El trabajo está listo y se omite sin credenciales.</text>
+  <text x="554.0" y="439.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">Se despliega con scripts de PowerShell que</text>
+  <text x="554.0" y="458.0" font-size="12.5" text-anchor="start" fill="#3B4A5E">verifican cada componente sin iniciar sesión.</text>
+</svg>

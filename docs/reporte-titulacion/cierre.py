@@ -140,6 +140,8 @@ GLOSARIO = [
                       "grados."),
     ("Electrocardiograma (ECG)", "Registro de la actividad eléctrica del corazón."),
     ("F1 macro", "Promedio, entre las clases, de la media armónica de precisión y sensibilidad."),
+    ("Fuga de datos", "Información del conjunto de prueba que llega al entrenamiento, por ejemplo "
+                      "copias de la misma imagen en los dos; infla las métricas."),
     ("Ganancia", "Milímetros de papel que corresponden a un milivoltio; la estándar es 10 mm/mV."),
     ("Human-in-the-Loop (HITL)", "Esquema en el que una persona experta valida o corrige las "
                                  "decisiones de un sistema de inteligencia artificial."),
@@ -155,6 +157,8 @@ GLOSARIO = [
                  "frecuencia cardiaca."),
     ("RBAC", "Control de acceso basado en roles: lo que un usuario puede hacer depende de su rol."),
     ("Sensibilidad", "Fracción de los casos reales de una clase que el modelo reconoce."),
+    ("Server-Sent Events (SSE)", "Conexión HTTP que el servidor deja abierta para enviar avisos "
+                                 "al navegador en cuanto ocurren."),
     ("TOTP", "Contraseña de un solo uso basada en el tiempo (RFC 6238), como la que genera Google "
              "Authenticator."),
     ("Validación cruzada", "Evaluación que divide los datos en partes y entrena y prueba varias "
@@ -246,9 +250,12 @@ def anexos(doc):
     h2(doc, "Anexo D. Pantallas complementarias")
     figura(doc, "rep-lector-calibracion.jpg", "Calibración leída al inicio de la primera fila", 12.0,
            nota="El rectángulo rojo es el pulso de calibración de 1 mV que el lector encontró.")
-    figura(doc, "man-mob-estudios.png", "Estudios validados en la aplicación del paciente", 6.5,
-           nota="Captura de la aplicación con datos de demostración.")
-    figura(doc, "man-mob-recetas.png", "Recetas en la aplicación del paciente", 6.5,
+    figura(doc, "rep-mob-estudios.png", "Estudios en la aplicación del paciente", 6.5,
+           nota="Captura de la aplicación con datos de demostración. Cada estudio muestra en qué "
+                "va o el diagnóstico del médico, nunca la clase propuesta por la IA.")
+    figura(doc, "rep-mob-detalle.png", "Detalle de un estudio de riesgo alto antes de la "
+           "validación", 6.5, nota="Captura de la aplicación con datos de demostración.")
+    figura(doc, "rep-mob-recetas.png", "Recetas en la aplicación del paciente", 6.5,
            nota="Captura de la aplicación con datos de demostración.")
     h2(doc, "Anexo E. Instrumento y resultados de la encuesta A")
     p(doc, "Cuestionario en línea autoadministrado, aplicado a personal médico el 19 de enero "
@@ -294,6 +301,10 @@ def anexos(doc):
     h2(doc, "Anexo F. Repositorio y documentos del proyecto")
     p(doc, "El código, los contratos y la documentación están en el repositorio del proyecto, en "
       "GitHub (diegoelizalde4/Proyecto-Titulacion-Ceti). Los documentos que complementan este "
-      "reporte son el Project Charter (versión 2.5), el documento de Enmaquetado, el documento de "
-      "Pruebas de Software, el análisis de necesidades y el notebook técnico del modelo de "
-      "inteligencia artificial. El registro de cambios de cada versión está en docs/cambios/.")
+      "reporte son el Project Charter (versión 2.8), el documento de Enmaquetado, el documento de "
+      "Pruebas de Software (versión 1.2), el análisis de necesidades, el documento del módulo de "
+      "inteligencia artificial (docs/ia), con la evaluación sin fuga, y los documentos de estudio "
+      "de arquitectura, despliegue, seguridad, frontend y backend, datos, visión artificial y "
+      "base de datos "
+      "(docs/estudio). El registro de cambios de cada versión está en docs/cambios/ y el "
+      "cálculo de costos, en docs/proyecto-doc/costos/.")

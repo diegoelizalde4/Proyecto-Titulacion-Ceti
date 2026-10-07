@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="545" viewBox="0 0 1000 545" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#3B4A5E"/></marker>
+    <marker id="cola" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#3B4A5E"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#FFFFFF"/>
+  <rect x="20" y="25" width="225" height="125" rx="10" fill="#EEF4FD" stroke="#2A78D6" stroke-width="1.6"/>
+  <text x="132.5" y="52.0" font-size="15" text-anchor="middle" fill="#14233A" font-weight="700">1. Captura</text>
+  <text x="132.5" y="75.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">La paciente escanea la hoja</text>
+  <text x="132.5" y="94.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">con la app (ML Kit) o el</text>
+  <text x="132.5" y="113.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">médico sube la foto</text>
+  <rect x="265" y="25" width="225" height="125" rx="10" fill="#E7F5F6" stroke="#0E7C86" stroke-width="1.6"/>
+  <text x="377.5" y="52.0" font-size="15" text-anchor="middle" fill="#14233A" font-weight="700">2. API REST</text>
+  <text x="377.5" y="75.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">Guarda la imagen en Blob</text>
+  <text x="377.5" y="94.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">Storage y la manda al</text>
+  <text x="377.5" y="113.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">servicio de IA con su clave</text>
+  <rect x="510" y="25" width="225" height="125" rx="10" fill="#FDEEEE" stroke="#D9433F" stroke-width="1.6"/>
+  <text x="622.5" y="52.0" font-size="15" text-anchor="middle" fill="#14233A" font-weight="700">3. Lector de fotos</text>
+  <text x="622.5" y="75.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">Ubica papel, filas, formato</text>
+  <text x="622.5" y="94.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">y pulso; reconstruye las</text>
+  <text x="622.5" y="113.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">12 derivaciones en mV y s</text>
+  <rect x="755" y="25" width="225" height="125" rx="10" fill="#FDEEEE" stroke="#D9433F" stroke-width="1.6"/>
+  <text x="867.5" y="52.0" font-size="15" text-anchor="middle" fill="#14233A" font-weight="700">4. Clasificación</text>
+  <text x="867.5" y="75.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">XGBoost 1.2.0: clase y</text>
+  <text x="867.5" y="94.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">probabilidades, hallazgos</text>
+  <text x="867.5" y="113.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">por z-score y mediciones</text>
+  <rect x="755" y="250" width="225" height="125" rx="10" fill="#FFFFFF" stroke="#D9433F" stroke-width="1.6"/>
+  <text x="867.5" y="277.0" font-size="15" text-anchor="middle" fill="#14233A" font-weight="700">5. Cola de riesgo</text>
+  <text x="867.5" y="300.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">Si es de riesgo alto: alerta</text>
+  <text x="867.5" y="318.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">en tiempo real al médico</text>
+  <text x="867.5" y="336.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">y precauciones a la</text>
+  <text x="867.5" y="354.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">paciente en la app</text>
+  <rect x="510" y="250" width="225" height="125" rx="10" fill="#FFFFFF" stroke="#2A78D6" stroke-width="1.6"/>
+  <text x="622.5" y="277.0" font-size="15" text-anchor="middle" fill="#14233A" font-weight="700">6. Revisión médica</text>
+  <text x="622.5" y="300.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">Foto con derivaciones</text>
+  <text x="622.5" y="318.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">marcadas y mediciones;</text>
+  <text x="622.5" y="336.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">puede reacomodarlas</text>
+  <text x="622.5" y="354.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">y pedir otro análisis</text>
+  <rect x="265" y="250" width="225" height="125" rx="10" fill="#EEF4FD" stroke="#2A78D6" stroke-width="1.6"/>
+  <text x="377.5" y="277.0" font-size="15" text-anchor="middle" fill="#14233A" font-weight="700">7. Decisión</text>
+  <text x="377.5" y="300.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">Autoriza, rechaza o corrige;</text>
+  <text x="377.5" y="319.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">elige la categoría y la</text>
+  <text x="377.5" y="338.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">derivación donde la vio</text>
+  <rect x="20" y="250" width="225" height="125" rx="10" fill="#E7F5F6" stroke="#0E7C86" stroke-width="1.6"/>
+  <text x="132.5" y="277.0" font-size="15" text-anchor="middle" fill="#14233A" font-weight="700">8. Registro</text>
+  <text x="132.5" y="300.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">Validación con su nombre</text>
+  <text x="132.5" y="319.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">y hora, y bitácora. La</text>
+  <text x="132.5" y="338.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">paciente ve su diagnóstico</text>
+  <rect x="20" y="420" width="470" height="110" rx="10" fill="#FDF5E6" stroke="#B7791F" stroke-width="1.6"/>
+  <text x="255.0" y="447.0" font-size="15" text-anchor="middle" fill="#14233A" font-weight="700">9. Receta</text>
+  <text x="255.0" y="470.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">Medicamentos del Cuadro Básico, indicaciones y firma</text>
+  <text x="255.0" y="489.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">simple con segunda contraseña; la paciente la ve en la app</text>
+  <rect x="510" y="420" width="470" height="110" rx="10" fill="#FFFFFF" stroke="#6A7A93" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="745.0" y="441.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">Hasta que el médico valida, la paciente sólo ve «En revisión»</text>
+  <text x="745.0" y="460.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">o «Requiere atención», nunca la clase que propuso la IA.</text>
+  <text x="745.0" y="479.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">Riesgo alto: infarto con 60 % o más, FC de 130 lpm o más</text>
+  <text x="745.0" y="498.0" font-size="12.5" text-anchor="middle" fill="#3B4A5E">o de 40 o menos, o QTc de 500 ms o más.</text>
+  <path d="M 245.0 87.5 L 263.0 87.5" fill="none" stroke="#3B4A5E" stroke-width="1.8" marker-end="url(#punta)"/>
+  <path d="M 490.0 87.5 L 508.0 87.5" fill="none" stroke="#3B4A5E" stroke-width="1.8" marker-end="url(#punta)"/>
+  <path d="M 735.0 87.5 L 753.0 87.5" fill="none" stroke="#3B4A5E" stroke-width="1.8" marker-end="url(#punta)"/>
+  <path d="M 867.5 150.0 L 867.5 248.0" fill="none" stroke="#3B4A5E" stroke-width="1.8" marker-end="url(#punta)"/>
+  <path d="M 755.0 312.5 L 737.0 312.5" fill="none" stroke="#3B4A5E" stroke-width="1.8" marker-end="url(#punta)"/>
+  <path d="M 510.0 312.5 L 492.0 312.5" fill="none" stroke="#3B4A5E" stroke-width="1.8" marker-end="url(#punta)"/>
+  <path d="M 265.0 312.5 L 247.0 312.5" fill="none" stroke="#3B4A5E" stroke-width="1.8" marker-end="url(#punta)"/>
+  <path d="M 132.5 375.0 L 132.5 418.0" fill="none" stroke="#3B4A5E" stroke-width="1.8" marker-end="url(#punta)"/>
+  <path d="M 622.5 150.0 L 622.5 172.0" fill="none" stroke="#D9433F" stroke-width="1.8" marker-end="url(#punta)"/>
+  <rect x="505" y="174" width="235" height="52" rx="26" fill="#FFFFFF" stroke="#D9433F" stroke-width="1.6"/>
+  <text x="622.5" y="196.0" font-size="12" text-anchor="middle" fill="#D9433F" font-weight="700">Si no puede leerla: respuesta 422</text>
+  <text x="622.5" y="214.0" font-size="12" text-anchor="middle" fill="#D9433F">con el motivo; se pide otra foto</text>
+</svg>

@@ -1,6 +1,6 @@
 # Contexto para continuar — CardioDetect
 
-> Estado al **2026-10-05**. Léelo al empezar una sesión nueva.
+> Estado al **2026-10-06**. Léelo al empezar una sesión nueva.
 > Los cambios de cada ronda se describen en [`cambios/`](cambios/).
 > **Aquí no hay contraseñas:** están en `C:\Users\diego\.cardiodetect\` (fuera del repo, que es privado).
 > `azure-secrets.env` guarda los secretos que usa Azure; `credenciales.txt`, los accesos en claro;
@@ -150,7 +150,7 @@ Seguridad de Claude Docs y en `docs/SEGURIDAD.md` sección 0.2) y se escribió
 
 **Reporte de titulación (2026-09-24):** `docs/reporte-titulacion/` genera el reporte de proyecto o prototipo (sección 4.1 de la guía de titulación del CETI): `python build.py` y después `actualizar_indice_y_pdf.ps1` (Word actualiza índice y exporta PDF). 69 páginas.
 
-### Del 27 de septiembre al 5 de octubre (sólo documentación; Azure sin cambios)
+### Del 27 de septiembre al 6 de octubre (sólo documentación; Azure sin cambios)
 
 - **27-sep — fuga en la evaluación del modelo.** El dataset repite archivos (927 imágenes = 490 ECG; MI = 30
   archivos copiados hasta ocho veces). Sin fuga: exactitud 0.903 ± 0.019 y sensibilidad MI 0.60. Script
@@ -170,6 +170,19 @@ Seguridad de Claude Docs y en `docs/SEGURIDAD.md` sección 0.2) y se escribió
   BDD, web 69, móvil 71 (dos se vencen a 5 s con la máquina cargada; solas pasan), Playwright 2.
 - **5-oct — documentos técnicos nuevos:** [`estudio/07-vision-artificial.md`](estudio/07-vision-artificial.md)
   (lector de fotos y pulso de calibración) y [`estudio/08-base-de-datos.md`](estudio/08-base-de-datos.md).
+- **6-oct — Reporte de titulación al día (83 páginas).** Portada con el logo que puso Diego
+  (`reporte-titulacion/CETI_Logo.png`, 8.73 cm) y fecha de octubre. Los seis diagramas se rehicieron con
+  el sistema desplegado: [`reporte-titulacion/diagramas.py`](reporte-titulacion/diagramas.py) escribe
+  `diagramas/rep-diag-*.svg` y los pasa a PNG con el Chromium de Playwright, más la gráfica de la ablación
+  sin fuga (lee `ai/outputs/model/evaluacion/ablation.json`). Capturas nuevas de la app (el paciente ya
+  no ve el prediagnóstico; alerta de riesgo alto) y de la alerta del médico, con
+  `web/frontend/e2e-capturas/reporte-movil.spec.ts` y `reporte-alerta.spec.ts`. Se corrigió el texto
+  del control de calibración (el 0.333 es con fuga; no se pudo repetir sin ella) y el nivel absoluto sin
+  fuga (0.771, no 0.92); conjunto de datos: 928 imágenes, 927 leídas, 490 distintas.
+  Para regenerar: `python diagramas.py`, `python build.py` y `actualizar_indice_y_pdf.ps1`.
+  Las configuraciones de Playwright de las capturas se vencen al levantar el backend con `npx tsx`
+  (más de 60 s): conviene levantar a mano el backend en :4300, la IA en :8011 y Expo web en :8082
+  (con `web.output` en `"single"` en `app.json` mientras corre) o vite en :5373.
 
 **Ramas:** sólo existe `master`. La rama `docs/documento-tecnico-expandido` tenía código (PostgreSQL,
 imagen del ECG, cámara) y se fusionó el 2026-09-12. **No volver a trabajar código en ramas de documentación.**
@@ -333,5 +346,10 @@ Tras la ronda del 2026-09-13: backend 63 + 3 BDD · frontend 13 · móvil 10 · 
    expediente pero no el correo con el que el paciente entra a la app.
 7. **Modelo:** decidir si se reentrena partiendo por archivo (MD5) y con umbral de MI por validación anidada; la IA en Azure corre `cardio-ia:v4` (modelo 1.2.0).
 8. **Documentación pendiente** del equipo en [`Agregar.txt`](../Agregar.txt) (escalamiento 7PM-7AM, SLA, Docker, fuentes APA, manuales).
+8b. **Diagramas viejos en otros documentos:** los `proyecto-doc/assets/diag-*.svg` son del 6 de septiembre
+   y muestran Laravel, Kotlin, App Service, Key Vault, Entra ID y un modelo de datos de 10 tablas. El
+   Enmaquetado y el Documento técnico (`build_docx.py`, `enmaquetado/parte1.py`, `enmaquetado/cierre.py`)
+   todavía los usan; el reporte ya usa los `rep-diag-*`. Las capturas `man-mob-*` también son anteriores
+   al 24-sep (muestran la clase de la IA al paciente).
 9. `web/backend/data/` y `FALTANTES.txt` están sin versionar (datos locales y la lista de pedidos de Diego, ya atendida).
 10. Contenedor Docker detenido `cd-pgcheck-100330` (PostgreSQL 16 usado para probar el store): se puede borrar.
