@@ -3,7 +3,8 @@
 Estado al 27 de septiembre de 2026. Describe qué datos guarda el sistema, dónde, con qué forma y por
 cuánto tiempo: la base PostgreSQL de la aplicación, los archivos en Blob Storage y los datos del módulo
 de IA (dataset, características y modelo). El esquema es el que aplica el backend desplegado
-(`web/backend/src/store/schema.sql`).
+(`web/backend/src/store/schema.sql`). La sección 16, agregada el 7 de octubre, dice qué tecnología guarda
+cada dato y qué funciones del código lo escriben y lo leen.
 
 ## Contenido
 
@@ -22,6 +23,7 @@ de IA (dataset, características y modelo). El esquema es el que aplica el backe
 13. Los datos del módulo de IA
 14. Respaldos y retención
 15. Huecos conocidos
+16. Con qué se escribe y se lee cada dato
 
 ---
 
@@ -416,3 +418,38 @@ Nunca se ha probado una restauración de la base.
 | `studies.image_url` | Columna que ya no se usa (quedó del esquema anterior) |
 | Fotos reales en la PC de desarrollo | Traen nombres de pacientes y no tienen fecha de borrado |
 | Sin respaldo de blobs | Un borrado accidental de una foto no se recupera |
+
+## 16. Con qué se escribe y se lee cada dato
+
+Esta sección dice, para cada dato del mapa de la sección 1, qué tecnología lo guarda y qué funciones
+del código lo escriben y lo leen. Las funciones de la base de datos se describen a fondo en el
+documento 08, sección 2.
+
+### 16.1 Los datos de la aplicación
+
+| Dato | Tecnología | Lo escribe | Lo lee |
+|---|---|---|---|
+| Tablas de la aplicación | PostgreSQL 16 con `pg` 8.23 | Los métodos de `PostgresStore` (`createPatient`, `createStudy`, `setStudyPrediction`, `setStudyValidation` y los demás), con consultas parametrizadas y transacciones | Los mismos métodos; `toStudy`, `toPatient` y las otras funciones `to*` convierten cada renglón en el objeto del dominio |
+| Validación de lo que entra | `zod` 3.25 | Cada ruta valida el cuerpo con un esquema antes de llamar al almacén; lo inválido no llega a la base | |
+| Campos JSON | Columnas `JSONB` | `buildSet` los guarda con `JSON.stringify` | `pg` los devuelve ya convertidos a objetos |
+| Foto del ECG | Blob Storage, `@azure/storage-blob` 12.33 | `AzureBlobStorage.save` (`getBlockBlobClient(...).uploadData` con el tipo de contenido) bajo una clave de `newKey` | `AzureBlobStorage.read` (`downloadToBuffer`), sólo después de comprobar el enlace firmado |
+| Imágenes del procesamiento | Blob Storage | La IA las devuelve en JPEG base64 (`_encode_arrays` de `predict.py`); `saveVisuals` de `routes/studies.ts` las decodifica con `Buffer.from(b64, "base64")` y las guarda | Igual que la foto |
+| Adjuntos, fotos de perfil e imágenes de anuncios | Blob Storage, contenedor `expedientes` | `storage.save` después de `sniffType`, que comprueba el tipo por los primeros bytes | `storage.read` con un enlace firmado del tipo que corresponde |
+| Borrado de archivos | Blob Storage | `AzureBlobStorage.remove` (`deleteIfExists`) al borrar un estudio, al reanalizarlo (las imágenes del procesamiento anteriores) y al cambiar la foto de perfil; la regla de ciclo de vida a los 90 días en el contenedor `ecg` | |
+| Archivos en local | Disco, `node:fs/promises` | `LocalDiskStorage.save` (`mkdir`, `writeFile`) dentro de `IMAGE_DIR` | `LocalDiskStorage.read` (`readFile`) |
+| Credenciales de Blob Storage | `@azure/identity` 4.13 | | `DefaultAzureCredential` obtiene un token con la identidad administrada del contenedor |
+| Tokens de la web | `localStorage` y `sessionStorage` del navegador | `setToken`, `setRefreshToken` de `src/api.ts` | `getToken` y la renovación |
+| Sesión y teléfono de confianza en la app | SecureStore (`expo-secure-store` 57) | `saveSession`, `saveDeviceToken` | `restoreSession`, `getDeviceToken` |
+| Intentos fallidos y conexiones SSE | `Map` en la memoria del backend | `registerFailure`, `subscribe` | `isLocked`, `publish` |
+
+### 16.2 Los datos del módulo de IA
+
+| Dato | Tecnología | Lo escribe | Lo lee |
+|---|---|---|---|
+| Imágenes del dataset | JPEG y PNG en disco | La fuente pública | `read_one` de `build_photo_dataset.py` con el lector de fotos; `md5_of` de `evaluate_model.py` calcula su huella con `hashlib` para encontrar copias |
+| Señales del dataset | CSV largo (`csv` de Python) | `build_photo_dataset.py` con `csv.writer`, en cuatro procesos | `build_features.build` con `pd.read_csv` |
+| Características | CSV con pandas | `build_features.build` (`DataFrame.to_csv`) | `train_model.load_features` y `evaluate_model.load` |
+| Línea base de la clase Normal | JSON | `write_baseline` (`json.dumps`) | `EcgPredictor.__init__` |
+| Modelo | Archivo joblib (`model.pkl`) | `train_model.py` con `joblib.dump` de un diccionario con el modelo, las clases, el orden de las columnas, la versión y `signal_source` | `EcgPredictor.__init__` con `joblib.load` |
+| Métricas e importancia | JSON y CSV | `train_model.py` y `evaluate_model.save` | Los documentos y el notebook |
+| Foto recibida por el servicio | Archivo temporal | `serve.predict` con `tempfile` | `load_rgb` con Pillow; el archivo se borra en cualquier caso |

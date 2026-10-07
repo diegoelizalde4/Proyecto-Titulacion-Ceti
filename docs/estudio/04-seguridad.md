@@ -4,7 +4,8 @@ Estado al 27 de septiembre de 2026. Parte del análisis de seguridad del 24 de s
 dependencias y peticiones de sólo lectura al sistema publicado) y lo completa con lo que se comprobó en
 Azure el 27: la regla del firewall de PostgreSQL, que había quedado como pregunta abierta, y la
 configuración de la cuenta de almacenamiento. Diego decidió documentar las brechas sin corregirlas
-todavía; la sección 15 propone el orden para hacerlo.
+todavía; la sección 15 propone el orden para hacerlo. El 7 de octubre se amplió la sección 5 con las
+librerías que intervienen en la seguridad y las funciones que implementan cada control.
 
 ## Contenido
 
@@ -12,7 +13,7 @@ todavía; la sección 15 propone el orden para hacerlo.
 2. Paradigmas y marcos de referencia
 3. Cómo se decidió cada técnica
 4. Cómo se construyó
-5. Primitivas criptográficas y librerías
+5. Primitivas criptográficas, librerías y funciones
 6. Autenticación en dos pasos
 7. Tokens y sesiones
 8. Alta y activación de cuentas
@@ -174,7 +175,7 @@ dentro del backend en lugar de Entra, la firma siguió con contraseña en lugar 
 verifica. `docs/SEGURIDAD.md` lo registra en sus secciones 0.1 y 0.2, pero su sección 4 todavía
 describe el diseño completo (sección 13).
 
-## 5. Primitivas criptográficas y librerías
+## 5. Primitivas criptográficas, librerías y funciones
 
 Toda la criptografía del backend sale del módulo `node:crypto`, salvo la firma de los JWT. No se
 escribió ningún algoritmo criptográfico propio: el código del proyecto sólo combina primitivas
@@ -198,6 +199,58 @@ romper los secretos ya guardados.
 Todos los JWT del sistema se firman con el mismo `JWT_SECRET`, pero llevan un campo `type` distinto
 (`access`, `refresh`, `mfa`, `activation`, `image`, `file`, `avatar`, `announcement`) y cada ruta
 exige el suyo. Un token de imagen no sirve como sesión, ni uno de renovación como acceso.
+
+### Librerías que intervienen en la seguridad
+
+| Librería | Versión | Dónde | Para qué se usa |
+|---|---|---|---|
+| `node:crypto` | Node 20 | Backend | scrypt, AES-256-GCM, HMAC-SHA1, SHA-256 y números aleatorios criptográficos (tabla anterior) |
+| `jsonwebtoken` | 9.0.3 | Backend | Firmar y verificar los JWT HS256 con caducidad (`expiresIn`) |
+| `qrcode` | 1.5.4 | Backend, `services/mfa.ts` | Dibujar el QR del autenticador como imagen PNG en base64 (`QRCode.toDataURL`, 220 px) |
+| `zod` | 3.25.76 | Backend, todas las rutas que reciben datos | Validar cada cuerpo contra un esquema antes de tocar la base; lo que no cumple responde 422 con el error por campo |
+| `multer` | 1.4.5-lts.2 | Backend, rutas con archivos | Recibir archivos en memoria con límite de tamaño (15 MB para el ECG y los adjuntos, 5 MB para fotos de perfil y anuncios) |
+| `cors` | 2.8.6 | Backend, `app.ts` | Aceptar peticiones sólo de los orígenes de `CORS_ORIGINS` |
+| `@azure/identity` | 4.13.2 | Backend, `services/storage.ts` | `DefaultAzureCredential`: entrar a Blob Storage con la identidad administrada del contenedor, sin claves en la configuración |
+| `expo-secure-store` | 57.0.4 | App | Guardar el token de renovación y el del teléfono de confianza en el almacén cifrado del sistema (Android Keystore) |
+| `ajv`, `ajv-formats` | 8.20.0, 3.0.1 | Pruebas del backend | Comprobar que las respuestas reales cumplen `openapi.yaml`, incluidas las de error |
+
+### Las funciones que implementan cada control
+
+Cada control de las secciones 6 a 11 vive en una función corta y con pruebas propias. Esta tabla las
+reúne para encontrar rápido dónde está cada uno.
+
+| Función | Archivo | Para qué se usa |
+|---|---|---|
+| `hashPassword(plain)` | `auth/password.ts` | Guardar una contraseña o un código: sal aleatoria de 16 bytes y scrypt de 64 bytes, en formato `sal:hash` |
+| `verifyPassword(plain, stored)` | `auth/password.ts` | Comprobar una contraseña con `timingSafeEqual`, que tarda lo mismo acierte o falle |
+| `seal(plain)`, `unseal(sealed)` | `auth/secretBox.ts` | Cifrar y descifrar el secreto TOTP con AES-256-GCM; el formato `v1.iv.tag.datos` permite cambiar de algoritmo |
+| `base32Encode`, `base32Decode`, `generateTotpSecret` | `auth/totp.ts` | Crear un secreto de 20 bytes aleatorios y escribirlo en base32, el alfabeto que leen los autenticadores |
+| `hotp(secret, counter)`, `totpCode`, `currentStep` | `auth/totp.ts` | Calcular el código de 6 dígitos de un periodo de 30 s (RFC 4226 y 6238) |
+| `matchTotp(secret, code)` | `auth/totp.ts` | Aceptar el código del periodo actual, el anterior o el siguiente y devolver cuál fue, para que `consumeTotpStep` impida reusarlo |
+| `otpauthUrl(secret, account, issuer)` | `auth/totp.ts` | El enlace `otpauth://totp/...` que contiene el QR |
+| `signAccess`, `signRefresh`, `verify` | `auth/jwt.ts` | Tokens de sesión: acceso de 15 minutos y renovación de 7 días |
+| `signMfaToken`, `signActivationToken`, `verifyStepToken` | `auth/jwt.ts` | Tokens intermedios de 10 minutos entre la contraseña y el código, o durante la activación; llevan firmado el secreto propuesto para que el cliente no lo cambie |
+| `signResourceToken`, `verifyResourceToken` | `auth/jwt.ts` | Enlaces firmados de 10 minutos para una imagen, un adjunto, una foto de perfil o un anuncio, ligados a un solo recurso |
+| `requireAuth` | `middleware/auth.ts` | Exigir un token `access` válido y un usuario existente y activo; deja el usuario en `req.user` |
+| `requireDoctor`, `requireAdmin` | `middleware/auth.ts` | Exigir el rol; si no, 403 |
+| `Store.canAccessPatient(patientId, doctorId)` | `store/` | Autorización por paciente: el médico titular o uno con acceso compartido; la usan 12 puntos de las rutas |
+| `isLocked`, `registerFailure`, `clearFailures` | `services/attempts.ts` | Bloquear 15 minutos una clave tras 5 códigos erróneos, en memoria |
+| `authenticatorSetup(user, secret)` | `services/mfa.ts` | Devolver el secreto, el enlace y el QR para configurar el autenticador |
+| `trustDevice`, `isTrustedDevice` | `services/mfa.ts` | Registrar un teléfono de confianza (token de 32 bytes del que el servidor guarda sólo la huella SHA-256) y reconocerlo después |
+| `newActivationCode`, `normalizeActivationCode`, `pendingPatientAccount` | `services/mfa.ts` | Código de activación de 8 caracteres sin letras confusas (sin 0, O, 1, I ni L), válido 7 días y guardado como hash; cuenta de paciente pendiente de activar |
+| `publicUser`, `sessionResponse` | `services/mfa.ts` | Quitar hashes y secretos del usuario antes de responder |
+| `findConfigIssues`, `assertSafeConfig` | `configCheck.ts` | Al arrancar en producción, negarse a iniciar con secreto JWT de desarrollo o corto, CORS abierto, sin clave de la IA, sin base de datos o con contraseñas de demostración |
+| `sniffType(buf)`, `safeFileName(name)` | `services/validation.ts` | Tipo real de un archivo por sus primeros bytes (PDF, JPEG, PNG, WebP) y nombre de archivo sin rutas ni caracteres peligrosos |
+| `newKey`, `isSafeKey` | `services/storage.ts` | Claves de Blob Storage generadas por el servidor y validadas con una expresión regular contra *path traversal* |
+| `Store.log(actor, action, entity)` | `store/` | Escribir la bitácora de auditoría |
+
+En los clientes, la seguridad de la sesión está en tres archivos. En la web, `getToken`, `setToken` y
+`setRefreshToken` de `src/api.ts` guardan el token de acceso en `localStorage` y el de renovación en
+`sessionStorage`; `renewSession` lo canjea una sola vez aunque fallen varias peticiones a la vez, y
+`expireSession` avisa a `auth.tsx` que la sesión venció. En la app, `saveSession`, `restoreSession`,
+`clearSession` y `backgroundAccessToken` de `src/session.ts` guardan sólo el token de renovación en
+SecureStore y piden uno de acceso nuevo al abrir; `getDeviceToken` y `saveDeviceToken` de
+`src/deviceTrust.ts` guardan el token del teléfono de confianza por correo.
 
 ## 6. Autenticación en dos pasos
 

@@ -4,7 +4,8 @@ Documento técnico de la base de datos de CardioDetect al 5 de octubre de 2026: 
 16 de Azure, el esquema que aplica el backend, el código que la consulta (`web/backend/src/store/`) y
 las decisiones de integridad, concurrencia y seguridad que hay detrás. Cada fragmento de código está
 copiado del repositorio. El documento 06 explica qué datos se guardan y su ciclo de vida; este explica
-cómo están construidas la base y su capa de acceso.
+cómo están construidas la base y su capa de acceso. El 7 de octubre se amplió la sección 2 con las
+herramientas, las clases y las funciones de la capa de datos.
 
 | Pregunta | Respuesta corta |
 |---|---|
@@ -21,7 +22,7 @@ cómo están construidas la base y su capa de acceso.
 ## Contenido
 
 1. Dónde está y cómo se conecta
-2. Tecnologías y funciones que usa
+2. Tecnologías, clases y funciones
 3. El patrón del almacén: una interfaz, dos implementaciones
 4. Convenciones del esquema
 5. Diagrama entidad-relación
@@ -98,7 +99,7 @@ constructor(connectionString: string) {
 lo trata. `max: 10` limita las conexiones simultáneas: el plan B1ms admite unas 50, y el backend corre
 con una sola réplica.
 
-## 2. Tecnologías y funciones que usa
+## 2. Tecnologías, clases y funciones
 
 | Tecnología | Versión | Qué se usa | Para qué |
 |---|---|---|---|
@@ -118,6 +119,67 @@ con una sola réplica.
 | Node.js `crypto` | | `createCipheriv("aes-256-gcm")` | Cifrar los secretos del segundo factor |
 | Node.js `crypto` | | `createHash("sha256")` | Huella de los tokens de teléfonos de confianza |
 | Azure | | Database for PostgreSQL, servidor flexible | El servidor administrado |
+
+Alrededor del código se usaron estas herramientas:
+
+| Herramienta | Versión | Para qué se usó |
+|---|---|---|
+| TypeScript y `@types/pg` | 5.9.3 y 8.23.1 | Tipar los renglones y las funciones de `pg`; los tipos del dominio están en `src/types.ts` |
+| Vitest | 2.1.9 | Correr la prueba de contrato del almacén contra memoria y contra PostgreSQL (sección 17) |
+| Imagen `postgres:16` | | Base real en el CI (servicio del trabajo «Backend») y `postgres:16-alpine` en `web/docker-compose.yml` para trabajar en local |
+| Azure CLI | | Consultar el servidor (`az postgres flexible-server show`) y sus reglas de firewall, siempre en modo de sólo lectura al documentar |
+
+### 2.1 Las clases y funciones del código
+
+La capa de datos vive en `web/backend/src/store/` y tiene cuatro archivos. `store.ts` declara la
+interfaz, `postgres.ts` y `memory.ts` la implementan y `index.ts` elige cuál usar al arrancar. Las
+rutas importan la variable `store` de `index.ts`; como es un enlace vivo de los módulos ES, ven la
+implementación real después de `initStore()`.
+
+| Pieza | Archivo | Tipo | Para qué se usa |
+|---|---|---|---|
+| `Store` | `store.ts` | Interfaz con 75 métodos | El contrato de todas las operaciones de datos, con comentarios que dicen qué significa cada una (por ejemplo, que `consumeTotpStep` devuelve `false` si ese código ya se usó) |
+| `initStore()` | `index.ts` | Función | Con `DATABASE_URL` crea un `PostgresStore`, aplica el esquema y lo deja como almacén; sin ella usa `MemoryStore` y lo avisa en la consola |
+| `PostgresStore` | `postgres.ts` | Clase (implementa `Store`) | El almacén de producción: SQL parametrizado sobre un `pg.Pool` de 10 conexiones |
+| `MemoryStore` | `memory.ts` | Clase (implementa `Store`) | El almacén de desarrollo y de casi todas las pruebas: arreglos y mapas con los mismos datos de demostración |
+| `schema.sql` | `store/` | Script SQL | Las 19 tablas, los tipos, los índices y las migraciones condicionales; se copia a `dist/` al compilar |
+
+`PostgresStore` agrupa sus métodos por dominio, en el mismo orden que la interfaz:
+
+| Grupo | Métodos | Qué hacen |
+|---|---|---|
+| Ciclo de vida | `init`, `close` | Leer y aplicar `schema.sql`, sembrar si la base está vacía; cerrar el pool al apagar el contenedor |
+| Usuarios | `findUserByEmail`, `findUserById`, `createUser`, `setUserActive`, `setUserPassword`, `setSignaturePassword`, `resetTotp`, `listDoctors` | Cuentas, contraseñas y estado de cada usuario |
+| Segundo factor y activación | `enrollTotp`, `consumeTotpStep`, `activateAccount`, `setActivationCode`, `addTrustedDevice`, `findTrustedDevice`, `touchTrustedDevice` | Guardar el secreto cifrado, impedir que un código se use dos veces y registrar teléfonos de confianza |
+| Perfil del médico | `findDoctorProfile`, `updateDoctorProfile` | Datos profesionales y foto |
+| Pacientes | `patientsOf`, `allPatients`, `doctorsOfPatient`, `canAccessPatient`, `sharePatient`, `unsharePatient`, `setPrincipalDoctor`, `findPatient`, `patientByUser`, `createPatient`, `linkPatientAccount`, `updatePatient`, `updatePatientLastResult` | Ficha, acceso de cada médico y cuenta de la app; `canAccessPatient` es la consulta de autorización por paciente |
+| Expediente | `createNote`, `notesOf`, `createPatientFile`, `filesOf`, `findPatientFile` | Notas clínicas y archivos adjuntos |
+| Estudios | `createStudy`, `findStudy`, `studiesOf`, `setStudyPrediction`, `setStudyIaError`, `setStudyValidation`, `deleteStudy`, `pendingStudies` | El ciclo de vida de un estudio, de la subida a la validación o el borrado |
+| Catálogo | `medications`, `hasMedication`, `categories`, `createCategory` | Cuadro básico de medicamentos y categorías de diagnóstico |
+| Recetas | `createPrescription`, `findPrescription`, `prescriptionsOf`, `markPrescriptionSigned` | Recetas con sus partidas y su firma |
+| Horario y citas | `scheduleOf`, `setSchedule`, `createAppointment`, `appointmentsOfDoctor`, `appointmentsOfPatient`, `findAppointment`, `cancelAppointment` | Bloques de atención y citas; `createAppointment` devuelve `false` si el índice único rechaza la hora |
+| Notificaciones | `createNotification`, `notificationsOf`, `markNotificationRead`, `markAllNotificationsRead`, `deleteNotification`, `clearNotifications` | La campana de la web y los avisos de la app |
+| Anuncios y mensajes | `activeUserIds`, `createAnnouncement`, `findAnnouncement`, `announcements`, `createMessage`, `messagesOf`, `markMessagesRead` | Avisos del administrador y conversaciones paciente-médico |
+| Bitácora | `log`, `auditEntries` | Escribir y leer `audit_log` |
+
+Siete métodos abren una transacción con `BEGIN` (sección 11): `setPrincipalDoctor`, `createPatient`,
+`linkPatientAccount`, `setStudyPrediction`, `setStudyValidation`, `deleteStudy` y `createPrescription`.
+`createPatient` además toma el candado `pg_advisory_xact_lock` para numerar el expediente.
+
+Las funciones auxiliares de `postgres.ts` no salen del archivo:
+
+| Función o constante | Para qué se usa |
+|---|---|
+| `toUser`, `toPatient`, `toStudy`, `toDoctorProfile`, `toNote`, `toFile`, `toAppointment`, `toNotification`, `toAnnouncement`, `toMessage`, `toDevice` | Convertir un renglón de `pg` en el objeto del dominio: fechas a ISO 8601, `BIGINT` (que llega como texto) a número, `NULL` a valores por defecto. `toStudy` arma además la predicción y la validación que llegan en el mismo renglón (sección 9) |
+| `insertUser(db, u)` | Insertar una cuenta con el cliente de una transacción; la usan `createUser`, `createPatient` y `linkPatientAccount` |
+| `buildSet(columns, patch, values)` | Armar `columna = $n` sólo con las columnas presentes en el cambio y que están en una lista blanca (`PATIENT_COLUMNS`, `DOCTOR_COLUMNS`); las de `JSON_COLUMNS` se guardan con `JSON.stringify` |
+| `STUDY_SELECT`, `APPOINTMENT_SELECT` | Consultas reutilizadas: el estudio con su predicción y su validación (`LEFT JOIN`), y la cita con el nombre del paciente |
+| `hydratePrescriptions(rows)` | Traer las partidas de varias recetas en una sola consulta (`= ANY($1::uuid[])`) |
+| `seedIfEmpty()` | Sembrar la primera vez el cuadro básico de medicamentos, el administrador y los usuarios de demostración (sección 13). Las categorías de fábrica no se guardan en la base: `categories()` las toma de `services/categories.ts` y les suma las de `diagnosis_categories` |
+| `pg.types.setTypeParser(1082, …)` | Que las columnas `DATE` lleguen como texto `AAAA-MM-DD` y la zona horaria no mueva una fecha de nacimiento |
+
+En `memory.ts`, `synthEcg` genera señales de ECG sintéticas para los estudios de demostración, y la
+siembra (`seed`) crea los mismos usuarios y pacientes que `seedIfEmpty`.
 
 ## 3. El patrón del almacén: una interfaz, dos implementaciones
 

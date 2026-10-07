@@ -3,7 +3,8 @@
 Estado al 27 de septiembre de 2026: backend `cardio-back:v7`, web `cardio-front:v8` y app 1.4.0, las
 versiones desplegadas. Explica cómo está hecho cada uno por dentro, qué rutas expone el backend, qué
 pantallas tienen la web y la app y cómo se prueban. La seguridad se detalla en el documento 04 y el
-modelo de datos en el 06.
+modelo de datos en el 06. La sección 17, agregada el 7 de octubre, reúne las librerías con su versión,
+las clases y las funciones de los tres proyectos y para qué se usa cada una.
 
 ## Contenido
 
@@ -23,6 +24,7 @@ modelo de datos en el 06.
 14. App: avisos, recetas y citas
 15. Contrato y pruebas
 16. Defectos y pendientes conocidos
+17. Librerías, clases y funciones
 
 ---
 
@@ -468,7 +470,7 @@ suya con `test:coverage`.
 
 | Tema | Estado |
 |---|---|
-| Prueba de Playwright | Fallaba desde el rediseño de la lista de pacientes del 23 de septiembre: buscaba un enlace con el nombre del paciente y ahora hay cuatro. Corregida el 27 (commit `f7e3742`, enlace exacto y sin reintentos); falta subirla para que el CI vuelva a verde |
+| Prueba de Playwright | Fallaba desde el rediseño de la lista de pacientes del 23 de septiembre: buscaba un enlace con el nombre del paciente y ahora hay cuatro. Corregida el 27 (commit `f7e3742`, enlace exacto y sin reintentos) y subida el 5 de octubre; desde entonces el CI está en verde |
 | WebP | La web y el backend aceptan fotos WebP del ECG, pero la IA sólo JPEG, PNG, BMP y TIFF: un WebP queda «no procesado» con 415 |
 | Validar dos veces | La API acepta una segunda validación y reemplaza la primera; la web no ofrece hacerlo (brecha 28 del documento 04) |
 | Correo del paciente | Si el médico cambia el correo de un paciente con cuenta activa, cambia el dato del expediente pero no el correo con el que entra a la app |
@@ -476,3 +478,145 @@ suya con `test:coverage`.
 | Restablecer el autenticador de un paciente | No hay pantalla; se hace con SQL |
 | `GET /dashboard/stats` | Sigue en el backend aunque el panel ya no muestra estadísticas |
 | Contrato OpenAPI | Documenta 51 operaciones; el backend tiene 83 |
+
+## 17. Librerías, clases y funciones
+
+Los tres proyectos se escribieron en TypeScript y con pocas dependencias. Se prefirió escribir una
+pieza pequeña antes que agregar una librería: el código TOTP, la homografía de la web, las gráficas de
+señal, los íconos, la navegación de la app y los diálogos son propios. Las versiones de las tablas son
+las instaladas (`package-lock.json`) al 7 de octubre.
+
+### 17.1 Backend: librerías
+
+| Librería | Versión | Para qué se usa |
+|---|---|---|
+| Node.js | 20 (imagen `node:20-slim`) | Entorno de ejecución; aporta `node:crypto`, `fetch`, `FormData`, `Blob` y `AbortSignal.timeout`, con los que se llama a la IA sin librerías extra |
+| TypeScript | 5.9.3 | Tipos del dominio y de las rutas; `tsc` compila a `dist/` para producción |
+| Express | 4.22.2 | Servidor HTTP: rutas, middleware, JSON con límite de 2 MB y archivos estáticos de `/samples` |
+| `cors` | 2.8.6 | Restringir los orígenes que pueden llamar a la API |
+| `zod` | 3.25.76 | Validar el cuerpo de cada petición contra un esquema y devolver los errores por campo |
+| `multer` | 1.4.5-lts.2 | Recibir archivos multipart en memoria con límite de tamaño |
+| `pg` | 8.23.0 | Conectarse a PostgreSQL con un pool y consultas parametrizadas (documento 08) |
+| `@azure/storage-blob` | 12.33.0 | Guardar, leer y borrar fotos y adjuntos en Blob Storage (`BlobServiceClient`) |
+| `@azure/identity` | 4.13.2 | `DefaultAzureCredential`: autenticarse en Blob Storage con la identidad administrada, sin claves |
+| `jsonwebtoken` | 9.0.3 | Firmar y verificar los JWT |
+| `qrcode` | 1.5.4 | Dibujar el QR del autenticador |
+| `tsx` | 4.22.5 | Correr TypeScript sin compilar en desarrollo (`npm run dev`, con recarga) |
+| Vitest y `@vitest/coverage-v8` | 2.1.9 | Pruebas unitarias, de integración y de contrato, y su cobertura |
+| Supertest | 7.2.2 | Hacer peticiones HTTP a la aplicación Express sin abrir un puerto |
+| Cucumber (`@cucumber/cucumber`) | 11.3.0 | Escenarios BDD en Gherkin del flujo con el médico en el ciclo |
+| Ajv y `ajv-formats` | 8.20.0, 3.0.1 | Validar las respuestas reales contra los esquemas de `openapi.yaml` |
+| Paquetes `@types/*` | | Tipos de Express, `pg`, `multer`, `jsonwebtoken`, `qrcode`, `cors`, Node y Supertest |
+
+### 17.2 Backend: clases y funciones
+
+Las funciones de seguridad (contraseñas, TOTP, JWT, middleware, bloqueo de intentos, dispositivos de
+confianza) están en la sección 5 del documento 04, y las de la base de datos en la sección 2 del
+documento 08. Las demás son éstas:
+
+| Pieza | Archivo | Para qué se usa |
+|---|---|---|
+| `createApp()` | `app.ts` | Armar la aplicación Express: quitar `X-Powered-By`, CORS, JSON, `/health`, `/samples`, los 13 routers bajo `/api` y el 404 final |
+| `config` | `config.ts` | Leer las variables de entorno con sus valores de desarrollo (tiempos de los tokens, URL y clave de la IA, base, almacenamiento, zona horaria de la clínica) |
+| `findConfigIssues`, `assertSafeConfig` | `configCheck.ts` | Negarse a arrancar en producción con valores inseguros |
+| `server.ts` | `server.ts` | Arrancar en orden (configuración, almacén, aplicación) y cerrar el pool ante `SIGINT` o `SIGTERM` |
+| `authRouter`, `meRouter`, `patientsRouter`, `studiesRouter`, `medicationsRouter`, `prescriptionsRouter`, `profileRouter`, `appointmentsRouter`, `clinicalRouter`, `messagesRouter`, `announcementsRouter`, `eventsRouter`, `adminRouter` | `routes/` | Los 13 routers de Express; cada uno agrupa las rutas de un tema (sección 4) |
+| `iaRejection`, `saveVisuals`, `DELETE_REASONS` | `routes/studies.ts` | Traducir un rechazo de la IA al motivo que se guarda; subir a Blob Storage las imágenes del procesamiento; motivos válidos para borrar un estudio |
+| `ownPatient`, `accountOf` | `routes/patients.ts` | El paciente de la cuenta que hace la petición; el estado de su cuenta de la app |
+| `overlaps`, `myPatient` | `routes/appointments.ts` | Si una cita choca con otra del médico; el paciente de la sesión |
+| `thread`, `postMessage` | `routes/messages.ts` | Leer un hilo marcando lo leído y publicar un mensaje con su aviso |
+| `serializeAnnouncement`, `visibleAnnouncement` | `routes/announcements.ts` | Respuesta de un anuncio con enlaces firmados a sus imágenes; si el usuario puede verlo |
+| `doctorOr404`, `patientOr404` | `routes/admin.ts` | Buscar el registro o responder 404 en las rutas del administrador |
+| `predictEcg(buffer, ...)`, `iaHealth()` | `services/iaClient.ts` | Llamar a `POST /predict` con `fetch`, `FormData` y `Blob`, la clave `X-Service-Key` y un límite de 20 s (`AbortSignal.timeout`); convertir los fallos en `ia_timeout`, `ia_unreachable` o el motivo de la IA. `iaHealth` consulta `/health` con 3 s de límite |
+| `serializeStudy`, `patientStudyView` | `services/studies.ts` | El estudio para el médico, con enlaces firmados, y para el paciente, sin prediagnóstico |
+| `studyRisk(s)`, `isUrgent(s)` | `services/risk.ts` | Clasificar el estudio en riesgo alto, medio o bajo con sus motivos; si pide la alerta urgente (sólo mientras nadie lo valida) |
+| `alertIfUrgent`, `pendingAlerts`, `acknowledgeAlert` | `services/alerts.ts` | Avisar a médicos y paciente de un estudio de riesgo alto; listar y marcar como enteradas las alertas |
+| `notify`, `notifyPatient`, `doctorIdsOf`, `dayLabel`, `dateTimeLabel` | `services/notify.ts` | Crear notificaciones y publicarlas en tiempo real; a quién avisar; fechas en palabras |
+| `subscribe`, `publish`, `connectionsOf` | `services/events.ts` | Registrar las conexiones SSE de cada usuario en un `Map` y escribirles un evento |
+| `defaultSchedule`, `zonedTimeToUtc`, `localDate`, `weekday`, `addDays`, `dayRange`, `isValidDate`, `validateBlocks`, `availableSlots` | `services/schedule.ts` | Horario por defecto, conversión entre la hora de la clínica (`America/Mexico_City`) y UTC con `Intl.DateTimeFormat`, validación de bloques y huecos libres para citas |
+| `ObjectStorage`, `LocalDiskStorage`, `AzureBlobStorage`, `storage` | `services/storage.ts` | Interfaz de almacenamiento de archivos con dos clases: disco en local y Blob Storage en Azure; `storage` es la instancia que elige la configuración |
+| `newKey`, `isSafeKey`, `contentTypeOf` | `services/storage.ts` | Generar la clave `contenedor/carpeta/uuid.ext`, validarla y deducir su tipo |
+| `transferPatient(p, toDoctorId, opts)` | `services/transfer.ts` | Cambiar el médico titular, conservar o no el acceso del anterior y avisar |
+| `ageFrom`, `currentAge`, `patientCard`, `patientDetail` | `services/patients.ts` | Edad calculada por la fecha de nacimiento y las dos vistas del paciente (lista y expediente) |
+| `withDetails(list)` | `services/prescriptions.ts` | Agregar a cada partida de receta el nombre y la presentación del medicamento |
+| `threadView`, `unreadFor` | `services/messages.ts` | Hilo con el nombre de quien escribió; cuántos mensajes no ha leído un rol |
+| `BUILTIN_CATEGORIES`, `categoryKey` | `services/categories.ts` | Las clases de fábrica (MI, HB, PMI, Normal) y la clave de una categoría nueva |
+| `clearableText`, `PHONE_RE`, `sniffType`, `safeFileName` | `services/validation.ts` | Piezas de validación compartidas: texto que se puede vaciar, teléfonos, tipo real de un archivo y nombre seguro |
+| `types.ts` | `types.ts` | Los tipos del dominio (`User`, `Patient`, `Study`, `Prediction`, `Measurements`, `Validation`, `Prescription`, `Appointment`, `Message`, `Announcement` y otros), alineados con `openapi.yaml` |
+
+### 17.3 Web: librerías
+
+| Librería | Versión | Para qué se usa |
+|---|---|---|
+| React y React DOM | 18.3.1 | Componentes, estado (`useState`, `useEffect`) y contextos (`createContext`) de la interfaz |
+| React Router DOM | 6.30.4 | Rutas de la SPA: `BrowserRouter`, `Routes`, `Route`, `Navigate`, `Link` y los ganchos `useNavigate`, `useParams`, `useSearchParams`, `useLocation` |
+| Vite y `@vitejs/plugin-react` | 5.4.21, 4.7.0 | Servidor de desarrollo con proxy de `/api` al backend y compilación de producción a `dist/` |
+| TypeScript | 5.9.3 | Tipos; `tsc -b` antes de cada compilación |
+| Vitest, jsdom y `@vitest/coverage-v8` | 2.1.9, 25.0.1, 2.1.9 | Pruebas de componentes en un navegador simulado y su cobertura (pisos de 45 % de líneas) |
+| Testing Library (`react`, `user-event`, `jest-dom`) | 16.3.2, 14.6.1, 6.9.1 | Dibujar componentes, simular clics y escritura, y comprobar lo que ve el usuario |
+| Playwright (`@playwright/test`) | 1.63.0 | Pruebas de punta a punta en Chromium y las capturas de los documentos (`e2e-capturas/`) |
+| nginx | 1.27 (imagen `nginx:1.27-alpine`) | Servir la web compilada en producción y reenviar `/api/` al backend |
+
+Del navegador se usan, sin librerías, `fetch` con `ReadableStream` y `TextDecoder` para el flujo de
+eventos (una `EventSource` no puede mandar el encabezado `Authorization`), `localStorage` y
+`sessionStorage` para los tokens, `AudioContext` para los pitidos de la alerta y la API `Notification`
+para avisar cuando la pestaña está oculta.
+
+### 17.4 Web: funciones
+
+Las páginas y componentes están en la sección 9. Éstas son las funciones que los sostienen:
+
+| Función | Archivo | Para qué se usa |
+|---|---|---|
+| `api` | `api.ts` | Objeto con un método por ruta del backend (`api.patients`, `api.study`, `api.validate`, `api.reanalyzeStudy` y demás) |
+| `req(method, path, body, isForm, retry)` | `api.ts` | La petición base: pone el token, convierte la respuesta en JSON y, ante un 401, renueva la sesión y repite una vez |
+| `ApiError` | `api.ts` | Clase de error con el código HTTP y los errores por campo, para mostrarlos junto a cada campo |
+| `renewSession`, `expireSession`, `getToken`, `setToken`, `setRefreshToken` | `api.ts` | Manejo de la sesión (documento 04, sección 5) |
+| `openEvents(onEvent)` | `api.ts` | Abrir `/api/events`, leer los eventos SSE del flujo y reconectarse con un token nuevo si se corta |
+| `form(fields)` | `api.ts` | Armar un `FormData` con los campos que sí traen valor |
+| `AuthProvider`, `useAuth`, `LoginStep` | `auth.tsx` | Contexto de sesión: usuario, paso del acceso en dos pasos, login, logout y sesión vencida |
+| `Protected` | `App.tsx` | Envolver cada página: sin sesión manda a `/login` y separa al administrador de los médicos |
+| `FeedbackProvider`, `useFeedback` | `components/Feedback.tsx` | Diálogos de confirmación y avisos propios que devuelven una promesa |
+| `playAlarm`, `systemNotice` | `components/UrgentAlerts.tsx` | Tres pitidos con `AudioContext`; aviso del sistema si la pestaña está oculta |
+| `homography`, `apply`, `gridMaps` | `lib/homography.ts` | Homografía de 4 puntos para la distribución manual de derivaciones (documento 07, sección 2.3) |
+| `defaultLayout`, `leadPolygon`, `LEAD_GRID` | `pages/study/LeadsDialog.tsx` | Distribución inicial 3 × 4 + ritmo y el polígono de cada derivación sobre la foto |
+| `toForm`, `toPayload`, `binder`, `bmi`, `toText`, `toList` | `pages/record/patientForm.tsx` | Pasar la ficha del paciente entre el formulario y la API; índice de masa corporal |
+| `fmtDateTime`, `fmtTime`, `fmtCalendarDate`, `localDate`, `addDays`, `weekday`, `ageFrom`, `fmtSize`, `initials`, `STATUS_LABEL` | `format.ts` | Fechas en la zona de la clínica con `Intl`, edades, tamaños de archivo, iniciales y nombres de los estados |
+| `ago`, `avatarColor`, `flag` | `Dashboard.tsx`, `Inbox.tsx`, `study/Measurements.tsx` | Antigüedad en palabras, color estable por nombre y si una medición está baja o alta |
+
+### 17.5 App: librerías
+
+| Librería | Versión | Para qué se usa |
+|---|---|---|
+| React Native | 0.86.0 | Componentes nativos de la interfaz (`View`, `Text`, `TextInput`, `FlatList`, `Modal`, `Linking`, `Keyboard`) |
+| React | 19.2.3 | Componentes y ganchos |
+| Expo | SDK 57 (57.0.2) | Compilar y correr la app; da acceso a los módulos nativos de abajo |
+| `expo-secure-store` | 57.0.4 | Guardar la sesión y el token del teléfono de confianza en el Keystore de Android |
+| `expo-image-picker` | 57.0.2 | Cámara con recorte 4:3 y galería, con sus permisos |
+| `@infinitered/react-native-mlkit-document-scanner` | 5.0.0 | Escáner de documentos de Google ML Kit: detecta la hoja, la endereza y la recorta |
+| `expo-notifications` | 57.0.20 | Notificaciones locales en dos canales («avisos» y «urgente», de importancia máxima) y la respuesta al tocarlas |
+| `expo-background-task` y `expo-task-manager` | 57.0.19 | Tarea en segundo plano (WorkManager, cada 15 minutos como mínimo) que revisa avisos con la app cerrada |
+| `react-native-svg` | 15.15.4 | Íconos, logo y mascota dibujados en SVG |
+| `react-native-safe-area-context` | 5.7.0 | Respetar la barra de estado y la de navegación en pantallas de borde a borde |
+| `expo-status-bar` | 57.0.0 | Color de la barra de estado |
+| `react-native-web`, `react-dom`, `@expo/metro-runtime` | 0.21.2, 19.2.3, 57.0.3 | Correr la app en el navegador con Expo web; se usa para las capturas de los documentos |
+| Jest, `jest-expo` y Testing Library de React Native | 29.7.0, 57.0.1, 14.0.1 | Pruebas de módulos y pantallas con cobertura |
+| TypeScript | 6.0.3 | Tipos |
+
+### 17.6 App: funciones
+
+| Función | Archivo | Para qué se usa |
+|---|---|---|
+| `App`, `Main`, `Splash` | `App.tsx` | Restaurar la sesión al abrir, mostrar la pantalla de carga, dibujar la pantalla actual con la barra de 6 pestañas y abrir el destino de un aviso tocado |
+| `api`, `req`, `ApiError`, `API_BASE`, `absoluteUrl` | `src/api.ts` | Cliente del API con renovación del token ante un 401 (`setTokenRenewer`) |
+| `postForm`, `enviarForm` | `src/api.ts` | Subir archivos con `XMLHttpRequest`, porque el `fetch` de Expo SDK 57 no acepta las partes de archivo de React Native |
+| `saveSession`, `restoreSession`, `clearSession`, `backgroundAccessToken`, `renew` | `src/session.ts` | Sesión recordada 7 días (documento 04, sección 5) |
+| `getDeviceToken`, `saveDeviceToken`, `deviceName` | `src/deviceTrust.ts` | Token del teléfono de confianza; marca y modelo del teléfono, con los que el servidor lo nombra |
+| `elegirEcg`, `escanear`, `permiso`, `subirEcg`, `pickAndUploadEcg` | `src/upload.ts` | Obtener la foto del escáner, la cámara o la galería, pedir permisos y subirla a `POST /studies` |
+| `prepararAvisos`, `registrarTarea`, `apagarAvisos`, `revisarAvisos`, `alTocarAviso`, `destinoDe` | `src/notifications.ts` | Crear los canales, registrar la tarea de segundo plano, revisar `/notifications` y mostrar lo nuevo, apagar todo al cerrar sesión y llevar a la pantalla de un aviso |
+| `alarmLabel`, `openMedicationAlarm`, `openAppSettings` | `src/alarm.ts` | Abrir el reloj de Android con `Linking.sendIntent` (`AlarmClock.ACTION_SET_ALARM`) y la etiqueta «Tomar …», o los ajustes de la app si falta el permiso |
+| `useKeyboardOverlap(ref)` | `src/useKeyboardOverlap.ts` | Medir cuánto tapa el teclado a una vista en Android 15 y 16, donde la ventana ya no se encoge |
+| `estadoDe`, `EstadoEstudio` | `components/EstadoEstudio.tsx` | Traducir el estado de un estudio a lo que ve el paciente |
+| `AlertaGraveModal`, `TarjetaAlerta`, `SINTOMAS`, `PRECAUCIONES` | `components/AlertaGrave.tsx` | La alerta de riesgo alto a pantalla completa con síntomas, precauciones y botones para llamar al 911 o escribirle al médico |
+| `colors`, `CLASS_LABEL`, `CLASS_COLOR` | `src/theme.ts` | Colores y nombres de las clases, los mismos de la web |
+| `withKotlinJvm17` | `plugins/with-kotlin-jvm-17.js` | Plugin de configuración de Expo que fija Kotlin a JVM 17 en el módulo del escáner para que compile el APK |

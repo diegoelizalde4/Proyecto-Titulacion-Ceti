@@ -6,6 +6,7 @@ web para sus pruebas.
 
     ai\\.venv\\Scripts\\python.exe docs\\estudio\\build.py              (todos)
     ai\\.venv\\Scripts\\python.exe docs\\estudio\\build.py 04-Seguridad (sólo uno)
+    ai\\.venv\\Scripts\\python.exe docs\\estudio\\build.py --gemini     (todos y la carpeta de Gemini)
 
 Necesita: el paquete `markdown` (está en ai/.venv), Node y
 `web/frontend/node_modules` instalado (`npm ci` en web/frontend). Mermaid se
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 import html
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -37,6 +39,23 @@ DOCS = [
     (HERE / "06-datos.md", "06-Datos", "Datos"),
     (HERE / "07-vision-artificial.md", "07-Vision-artificial", "Visión artificial"),
     (HERE / "08-base-de-datos.md", "08-Base-de-datos", "Base de datos"),
+    (HERE / "indice-gemini.md", "Indice-Gemini", "Índice de la documentación"),
+]
+
+# Carpeta que se sube a Gemini: (PDF de origen, nombre en la carpeta). Los documentos
+# formales 01 a 06 y el notebook histórico (90) se generan aparte y aquí no se tocan.
+GEMINI = REPO / "docs" / "pdf-gemini"
+GEMINI_PDFS = [
+    (OUT / "Indice-Gemini.pdf", "00-Indice.pdf"),
+    (REPO / "docs" / "reporte-titulacion" / "CardioDetect_Reporte_de_Proyecto.pdf", "07-Reporte-de-titulacion.pdf"),
+    (OUT / "01-Modulo-de-IA.pdf", "10-Estudio-modulo-de-IA.pdf"),
+    (OUT / "02-Arquitectura.pdf", "11-Estudio-arquitectura.pdf"),
+    (OUT / "03-Despliegue-y-nube.pdf", "12-Estudio-despliegue-y-nube.pdf"),
+    (OUT / "04-Seguridad.pdf", "13-Estudio-seguridad.pdf"),
+    (OUT / "05-Frontend-y-backend.pdf", "14-Estudio-backend-web-y-app.pdf"),
+    (OUT / "06-Datos.pdf", "15-Estudio-datos.pdf"),
+    (OUT / "07-Vision-artificial.pdf", "16-Estudio-vision-artificial.pdf"),
+    (OUT / "08-Base-de-datos.pdf", "17-Estudio-base-de-datos.pdf"),
 ]
 
 CSS = """
@@ -164,8 +183,10 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix="cardio-estudio-"))
     jobs = []
-    # Con argumentos se generan sólo esos (p. ej. `build.py 04-Seguridad`).
-    wanted = set(sys.argv[1:])
+    # Con argumentos se generan sólo esos (p. ej. `build.py 04-Seguridad`); con
+    # --gemini se generan todos y se copian a docs/pdf-gemini con su número.
+    gemini = "--gemini" in sys.argv[1:]
+    wanted = {a for a in sys.argv[1:] if not a.startswith("--")}
     for src, name, short in DOCS:
         if wanted and name not in wanted:
             continue
@@ -174,6 +195,11 @@ def main() -> int:
         jobs.append(f"{page}|{OUT / (name + '.pdf')}|{short}")
     printer = HERE / "print.mjs"
     result = subprocess.run(["node", str(printer), *jobs], cwd=REPO)
+    if gemini and result.returncode == 0:
+        GEMINI.mkdir(parents=True, exist_ok=True)
+        for src, name in GEMINI_PDFS:
+            shutil.copy2(src, GEMINI / name)
+            print(f"pdf-gemini/{name}")
     return result.returncode
 
 

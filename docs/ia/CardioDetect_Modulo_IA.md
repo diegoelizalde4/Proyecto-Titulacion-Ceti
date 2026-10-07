@@ -2,7 +2,8 @@
 
 Documento técnico del módulo de IA al 27 de septiembre de 2026. Describe el modelo **1.2.0**, que el 24
 de septiembre se desplegó en Azure como la imagen `cardio-ia:v4` y que sigue en servicio. Responsable
-del módulo: Diego Elizalde.
+del módulo: Diego Elizalde. El 7 de octubre se amplió la sección 3 con las herramientas, las clases y
+las funciones del código, y para qué se usa cada una.
 
 El código está en la carpeta `ai/` del repositorio. Las rutas de archivo de este documento son
 relativas a esa carpeta, salvo que digan otra cosa. Las cifras salen de los artefactos del propio
@@ -34,7 +35,7 @@ experto puede hacer.
 
 1. Qué hace el módulo
 2. Paradigmas y decisiones de fondo
-3. Tecnologías y librerías
+3. Tecnologías, librerías, clases y funciones
 4. Los datos
 5. Procesamiento digital de la imagen, capa por capa
 6. El pipeline anterior (capas 1 a 9) y por qué se reemplazó
@@ -267,7 +268,7 @@ Azure.
 
 ---
 
-## 3. Tecnologías y librerías
+## 3. Tecnologías, librerías, clases y funciones
 
 El módulo está escrito en Python y usa sólo librerías científicas estándar. No usa frameworks de
 aprendizaje profundo (TensorFlow, PyTorch). El contenedor de producción corre Python 3.12
@@ -336,6 +337,167 @@ comparten el paquete `cv2`. El `Dockerfile` instalaba la versión sin interfaz y
 normal, y esa desinstalación borraba los archivos compartidos: el servicio moría con
 `ModuleNotFoundError`. Se corrigió el orden el 6 de septiembre y el `Dockerfile` ahora comprueba
 `import cv2` durante la construcción.
+
+### 3.3 Herramientas de trabajo
+
+Las librerías de la tabla anterior corren dentro del código. Las herramientas de esta tabla sirvieron
+para escribirlo, probarlo, empaquetarlo y ponerlo en servicio.
+
+| Tecnología | Versión | Para qué se usó |
+|---|---|---|
+| Python | 3.12 en el contenedor, 3.14 en `ai/.venv` | Lenguaje de todo el módulo. Las anotaciones de tipo y `dataclasses` dan forma a los resultados que pasan de una etapa a otra |
+| Entorno virtual (`ai/.venv`) | | Aislar las dependencias del módulo de las de la PC |
+| pip con `constraints.txt` | | Instalar exactamente las versiones probadas. `requirements.txt` dice qué se necesita y `constraints.txt` con qué versión; se agregó el 21 de septiembre, después de que una versión nueva de Starlette rompiera las pruebas sin que nadie tocara el código |
+| Docker | Imagen base `python:3.12-slim` | Empaquetar el servicio con el modelo. La construcción carga `EcgPredictor` como última prueba: si el modelo no carga, la imagen no se construye |
+| Azure Container Apps | App `ca-cardio-ia`, ingreso interno | Ejecutar el contenedor en la nube; sólo el backend lo puede llamar |
+| Jupyter (`nbformat`, `nbconvert`, `ipykernel`) | 5.10.4, 7.17.1, 7.2.0 | `build_notebook.py` arma el notebook de defensa celda por celda y lo ejecuta para que las tablas y gráficas salgan del código actual |
+| GitHub Actions | | En cada push corre `pytest` con cobertura mínima de 58 %, construye la imagen y le hace una prueba de humo (`model_loaded: true`) |
+| Git | | Versionar el código, `model.pkl` y `baseline.json`; el dataset y las salidas quedan fuera (`.gitignore`) |
+
+### 3.4 Clases del módulo
+
+El código del módulo es casi todo funciones. Las clases propias son pocas y casi todas son
+`dataclass`: contenedores de resultados que viajan de una etapa a la siguiente sin lógica propia. Sólo
+`EcgPredictor` guarda estado, el modelo cargado, para no leerlo del disco en cada petición.
+
+| Clase | Archivo | Tipo | Para qué se usa |
+|---|---|---|---|
+| `GridField` | `ecg_photo.py` | `dataclass` | Guarda la cuadrícula encontrada: ángulo, centro y paso de cada bloque con cuadrícula, máscara de la zona con papel y fracción de la imagen que cubre |
+| `TraceRow` | `ecg_photo.py` | `dataclass` | Una fila de trazo seguida de izquierda a derecha: línea base, centro y extremos del trazo en cada columna, primera y última columna, y continuidad |
+| `LeadTrace` | `ecg_photo.py` | `dataclass` | Una derivación en unidades reales: tiempo en segundos, voltaje en mV (centro y extremos), recuadro en la imagen, fila y segundo de la hoja en que empieza |
+| `PhotoRead` | `ecg_photo.py` | `dataclass` | El resultado del lector: si leyó (`ok`) o por qué no (`reason`, `detail`), formato, ganancia, derivaciones, filas y pulsos. Sus métodos `points_to_original` y `to_original` regresan puntos y recuadros a la foto original |
+| `NotAnEcg` | `predict.py` | Excepción (hereda de `ValueError`) | Detener la predicción cuando la foto no se lee. Lleva el motivo y el mensaje en español que ven el médico y el paciente |
+| `EcgPredictor` | `predict.py` | Clase con estado | Carga una vez el modelo y la línea base y predice cada foto (sección 14.1) |
+| `GridLocation` | `ecg_grid.py` | `dataclass` | Dónde quedó la cuadrícula en el pipeline anterior (por color rosa o por el marco) y la homografía de la foto al lienzo |
+| `LayoutError` | `ecg_grid.py` | Excepción (hereda de `ValueError`) | Rechazar una distribución manual imposible (esquinas fuera de la foto, divisiones cruzadas); el servicio responde 422 `invalid_layout` |
+| `LayerResult` | `ecg_layered_analyzer.py` | `dataclass` | Resultado de las capas del pipeline anterior |
+| `QualityScore` | `quality.py` | `dataclass` | Calificación de una extracción del pipeline anterior: cuadrícula, filas, pulsos y derivaciones con señal |
+
+El módulo también crea objetos de clases de las librerías. Éstas son las que deciden algo:
+
+| Clase | Librería | Dónde | Para qué se usa |
+|---|---|---|---|
+| `XGBClassifier` | XGBoost | `train_model.py`, `evaluate_model.py` | El clasificador: 400 rondas por clase (1 600 árboles), profundidad 4, η = 0.05, submuestreo de 0.8 en filas y columnas, `tree_method="hist"` |
+| `LabelEncoder` | scikit-learn | `train_model.py` | Convertir las clases HB, MI, Normal y PMI en los enteros 0 a 3 que espera XGBoost |
+| `StratifiedKFold`, `RepeatedStratifiedKFold` | scikit-learn | Entrenamiento y evaluación | Validación cruzada que conserva la proporción de clases en cada pliegue |
+| `StratifiedGroupKFold` | scikit-learn | `evaluate_model.py` | Validación cruzada que deja todas las copias de un mismo archivo del mismo lado (agrupadas por MD5); con ella se midió el modelo sin fuga |
+| `LogisticRegression`, `RandomForestClassifier`, `SVC`, `MLPClassifier`, `KNeighborsClassifier` | scikit-learn | `evaluate_model.py` | Los modelos con que se comparó XGBoost (sección 10.4) |
+| `Pipeline`, `SimpleImputer`, `StandardScaler` | scikit-learn | `evaluate_model.py` | Imputar valores faltantes y escalar para los modelos que no aceptan NaN, dentro de cada pliegue para no filtrar información |
+| `TreeExplainer` | SHAP | `train_model.py --shap`, `evaluate_model.py`, notebook | Contribución de cada característica a cada predicción |
+| `FastAPI`, `UploadFile`, `JSONResponse` | FastAPI | `serve.py` | La aplicación web, el archivo recibido y las respuestas de error con el cuerpo del contrato |
+
+### 3.5 Funciones propias, archivo por archivo
+
+Las funciones del lector de fotos (`ecg_photo.py`, 41 funciones y métodos) se describen una por una
+en el documento 07, sección 2, en el orden en que trabajan. Aquí están las de los demás archivos. Las
+que empiezan con guion bajo son auxiliares internas de su archivo.
+
+**`predict.py`, el núcleo de la inferencia**
+
+| Función o método | Para qué se usa |
+|---|---|
+| `load_rgb(image_path)` | Abrir la foto con Pillow, girarla según su EXIF (`ImageOps.exif_transpose`) y devolverla como arreglo RGB |
+| `EcgPredictor.__init__` | Cargar `model.pkl` con joblib (modelo, clases, orden de las columnas, versión y `signal_source`) y `baseline.json` |
+| `EcgPredictor.predict(image_path, z_thresh=3.0, visuals, layout)` | Toda la cadena de la sección 14.1: lectura, mediciones, compuerta de amplitud, características, probabilidades, hallazgos y respuesta |
+| `EcgPredictor._features_row` | Calcular las 299 características con la misma función del entrenamiento (`build_features.image_features`) |
+| `EcgPredictor._anomalies` | Marcar un hallazgo cuando una característica de una derivación se aleja 3 desviaciones o más de la media de la clase Normal; guarda el z, el valor y el recuadro de la derivación |
+| `_signals_to_long_df` | Pasar las señales del lector a la tabla larga de pandas que espera `image_features` |
+| `_encode_visuals`, `_encode_arrays` | Reducir las imágenes del procesamiento y codificarlas en JPEG base64 para que viajen en el JSON |
+| `main` | Predecir una foto desde la terminal (`python predict.py --image foto.jpg`) |
+
+**`serve.py`, el servicio HTTP**
+
+| Función | Para qué se usa |
+|---|---|
+| `get_predictor()` | Crear el `EcgPredictor` una sola vez por proceso y reutilizarlo |
+| `_warmup()` | Cargar el modelo al arrancar, para fallar de inmediato si no está |
+| `health()` | `GET /health`: estado, versión del modelo y si está cargado |
+| `predict(image, study_id, visuals, layout, x_service_key)` | `POST /predict`: revisa la clave de servicio, el tipo y tamaño del archivo y la distribución manual; escribe la foto en un archivo temporal, predice y lo borra |
+| `_error(status, code, message, detail, reason)` | Armar el cuerpo de error uniforme del contrato |
+
+**`ecg_measure.py`, las mediciones clínicas (sección 8)**
+
+| Función | Para qué se usa |
+|---|---|
+| `measure(leads, rhythm)` | Punto de entrada: frecuencia, RR, PR, QRS, QT, QTc (Bazett, Hodges y Fridericia) y ejes de P, QRS y T |
+| `detect_qrs(v, fs, min_rr, rel)` | Encontrar los QRS como máximos de la energía de la pendiente (`np.gradient` y `find_peaks`) |
+| `heart_rate(beats, fs)` | Frecuencia por la mediana de los intervalos R-R |
+| `template(v, beats, rr, fs)` | Latido mediano alineado en el R, para medir sobre un latido limpio |
+| `delineate(tpl, r, rr, fs)` | Inicio y fin del QRS, fin de T e inicio de P en el latido mediano |
+| `extreme(v_top, v_bot)` | Señal con los picos completos: en cada columna, el extremo del trazo más alejado de la línea base |
+| `_axis(i_val, avf_val)` | Eje eléctrico con DI y aVF mediante `atan2` (sección 8.6) |
+| `_lead_beats`, `_shift_to` | Ubicar en cada derivación los latidos de la tira de ritmo y alinear su energía con la de referencia |
+| `limb_consistency(leads)` | Qué tanto cumplen DI, DII y DIII la ley de Einthoven (DII = DI + DIII). Existe, pero ninguna otra parte del sistema la llama |
+
+**`signal_quality.py`, la compuerta de amplitud (sección 7)**
+
+| Función | Para qué se usa |
+|---|---|
+| `assess_quality(signals_physical, calibration_ok)` | Decidir si la señal leída tiene amplitud de ECG: pide 6 derivaciones o más con un pico a pico entre 0.15 y 8 mV y una mediana de 0.30 mV o más; devuelve el bloque `quality` de la respuesta |
+| `_lead_ptps` | Pico a pico de cada derivación con datos |
+
+**`build_features.py`, las características (sección 9)**
+
+| Función | Para qué se usa |
+|---|---|
+| `statistical_features(v)` | Los 14 descriptores que siempre se pueden calcular: media, desviación, mínimo, máximo, pico a pico, RMS, mediana, rango intercuartil, asimetría, curtosis, energía, media del valor absoluto, cruces por cero y número de picos |
+| `detect_rpeaks(v, fs)` | Picos R con NeuroKit2 (`ecg_clean`, `ecg_peaks`); si falla, con `scipy.signal.find_peaks` |
+| `clinical_features(v, fs)` | Los 9 descriptores clínicos: frecuencia, número de latidos, media y desviación de los R-R, amplitudes de R, S, T y del QRS, y nivel del ST a 60 ms del punto J |
+| `lead_features(v, t)` | Las 23 características de una derivación |
+| `image_features(group)` | Las 299 de una imagen (13 señales × 23). La usan el entrenamiento y la predicción, así ambos calculan lo mismo |
+| `estimate_fs(t_seg)` | Frecuencia de muestreo por el paso de tiempo mediano |
+| `build(signals_csv, out_dir, limit)` | Recorrer el CSV largo del dataset y escribir `features.csv` |
+| `write_baseline(feat_df, out_dir)` | Escribir `baseline.json` con la media y la desviación de cada característica en la clase Normal |
+
+**`build_photo_dataset.py`, `train_model.py`, `compare_features.py` y `evaluate_model.py`, la construcción y la evaluación (secciones 10 a 12)**
+
+| Función | Archivo | Para qué se usa |
+|---|---|---|
+| `read_one(path)` | `build_photo_dataset.py` | Leer una imagen del dataset con `read_photo` y `to_model_signals`; devuelve las señales o el motivo del rechazo. `main` la reparte en cuatro procesos |
+| `label_from_filename(path)` | `build_photo_dataset.py` | Sacar la clase del nombre del archivo (`MI(12).jpg` → MI) |
+| `load_features(path)` | `train_model.py` | Leer `features.csv`, quitar columnas vacías y separar características y clase |
+| `main` | `train_model.py` | Partición 80/20, validación cruzada de 5 pliegues, pesos de clase balanceados, entrenamiento final, métricas, matriz de confusión e importancia; guarda `model.pkl` con la versión y `signal_source` |
+| `holdout_images`, `evaluate` | `compare_features.py` | Medir cuánto cambia el modelo entre las características de entrenamiento y las calculadas como en el servicio (sección 12.2) |
+| `md5_of`, `load(dedup)` | `evaluate_model.py` | Huella MD5 de cada archivo y carga del dataset con o sin copias repetidas |
+| `repeated_cv(...)` | `evaluate_model.py` | Validación cruzada repetida 5 × 5, por imagen o agrupada por archivo |
+| `wilson`, `clopper_pearson` | `evaluate_model.py` | Intervalos de confianza al 95 % de la exactitud (Wilson) y de cada sensibilidad (Clopper-Pearson, con `scipy.stats.beta`) |
+| `sec_holdout`, `sec_cv`, `sec_dedup`, `sec_ablation`, `sec_models`, `sec_hparams`, `sec_learning_curve`, `sec_permutation`, `sec_shap`, `sec_duplicates`, `sec_parity`, `sec_rpeaks` | `evaluate_model.py` | Una función por análisis de las secciones 10 a 12; cada una escribe su JSON en `outputs/model/evaluacion/` |
+
+**`ecg_grid.py`, la distribución manual y la capa 2 del pipeline anterior**
+
+| Función | Para qué se usa |
+|---|---|
+| `validate_layout(layout, width, height)` | Revisar la distribución que manda la web (cuatro esquinas, divisiones de filas y columnas) y devolverla normalizada; lanza `LayoutError` si es imposible |
+| `locate_grid(rgb, gray, black_thresh)` | Capa 2 del pipeline anterior: ubicar la cuadrícula por el color rosa o por el marco de la hoja |
+| `pink_grid_box(rgb)` | Recuadro de filas y columnas con mucho rosa, el criterio original del dataset |
+| `normalize_ink(gray)` | Llevar una foto al contraste de las imágenes del dataset |
+| `manual_grid(rgb, gray, quad)` | Enderezar con las esquinas que marcó el médico, sin buscar nada |
+| `layout_of`, `draw_grid_location` | Describir y dibujar la distribución que usó el pipeline anterior |
+| `canonical_scale`, `scale_agrees` | Escala física del lienzo del dataset y si la que mide el pulso coincide con ella (±25 %) |
+
+**Banco de prueba y herramientas de robustez (sección 15)**
+
+| Función | Archivo | Para qué se usa |
+|---|---|---|
+| `simulate(hr, pr, qrs, qt, ...)` | `synth_ecg_paper.py` | 12 derivaciones sintéticas con frecuencia, intervalos y ejes conocidos |
+| `render_sheet(signals, layout, ...)` | `synth_ecg_paper.py` | Dibujar la hoja: cuadrícula, trazo, pulsos y nombres, en 3 × 4 o 6 × 2 y con la ganancia pedida |
+| `photograph(sheet, rng, ...)` | `synth_ecg_paper.py` | Simular la foto de celular: mesa y otras hojas detrás, giro, perspectiva, pliegue, luz despareja, sombra, desenfoque, ruido y compresión JPEG |
+| `make_case(seed, ...)` | `synth_ecg_paper.py` | Un caso completo con su respuesta correcta |
+| `run(n, seed, fold, severity)` | `validate_photo_reader.py` | Leer n casos sintéticos y comparar lo leído con la verdad |
+| `rotate`, `brightness`, `blur`, `jpeg`, `perspective`, `downscale`, `illumination_gradient` | `augment.py` | Degradar una imagen de forma controlada para el arnés de robustez |
+| `score_extraction(result, image_shape)` | `quality.py` | Calificar una extracción del pipeline anterior |
+
+**El pipeline anterior (sección 6)**
+
+Sigue en el repositorio para cargar modelos entrenados con él (`signal_source = "capas"`). Sus
+funciones principales son `cap1_load_image` a `cap89_extract_signals` en `ecg_layered_analyzer.py`
+(una por capa, del cargado de la imagen a la extracción de las señales), `detect_calibration_scale`,
+`fallback_scale_from_grid` y `extract_signal_physical` en `ecg_physical.py` (escala física por el pulso
+o por la cuadrícula), `process_one` en `process_single_ecg.py` (la cadena completa para una imagen,
+con sus tres imágenes de depuración) y `preprocess` en `robust_preprocess.py` (limpieza de fotos de
+baja calidad). `ecg_inference.py`, de junio, sólo lo usan `robust_preprocess.py` y el arnés de robustez, y
+`build_ecg_dataset.py` construyó el dataset del pipeline anterior; ninguno de los dos interviene en el
+servicio.
 
 ---
 

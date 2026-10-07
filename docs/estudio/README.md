@@ -1,20 +1,22 @@
 # CardioDetect: documentos de estudio
 
-Estado al 27 de septiembre de 2026, con dos documentos técnicos agregados el 5 de octubre. Ocho documentos para entender el proyecto completo con los últimos
+Estado al 27 de septiembre de 2026, con dos documentos técnicos agregados el 5 de octubre y, el 7 de
+octubre, una sección en cada documento con las tecnologías, librerías, clases y funciones del código y
+para qué se usa cada una. Ocho documentos para entender el proyecto completo con los últimos
 cambios, escritos a partir del código, del sistema desplegado en Azure y de corridas hechas ese día.
 Reemplazan a los documentos de estudio del 21 de septiembre (`docs/pdf-gemini/10` a `13` y `20` a `25`),
 que describen versiones anteriores.
 
 | # | Documento | Archivo | PDF | De qué trata |
 |---|---|---|---|---|
-| 01 | Módulo de IA | `docs/ia/CardioDetect_Modulo_IA.md` | `pdf/01-Modulo-de-IA.pdf` | El más detallado: lector de fotos paso por paso, mediciones, características, XGBoost con sus ecuaciones y parámetros efectivos, evaluación sin fuga con intervalos de confianza, calibración, ablaciones, comparación de modelos, SHAP y preguntas probables de un sinodal |
-| 02 | Arquitectura | `02-arquitectura.md` | `pdf/02-Arquitectura.pdf` | Componentes, comunicación, flujos principales, decisiones de arquitectura, diseño contra lo construido, atributos de calidad |
-| 03 | Despliegue y nube | `03-despliegue-y-nube.md` | `pdf/03-Despliegue-y-nube.pdf` | Recursos de Azure verificados, red, secretos, imágenes, historial de despliegues, cómo desplegar, CI, APK, operación |
-| 04 | Seguridad | `04-seguridad.md` | `pdf/04-Seguridad.pdf` | Controles, criptografía, autenticación en dos pasos, autorización, protección de datos, análisis del 24 y 27 de septiembre, 28 brechas y plan de corrección |
-| 05 | Backend, web y app | `05-frontend-y-backend.md` | `pdf/05-Frontend-y-backend.pdf` | Estructura de los tres proyectos, las 83 rutas del API, servicios, páginas, pantallas, sesión, tiempo real, pruebas |
-| 06 | Datos | `06-datos.md` | `pdf/06-Datos.pdf` | Modelo relacional, las 19 tablas, integridad, campos JSON, ciclo de vida de un estudio, Blob Storage, datos personales, datos de la IA, respaldos |
-| 07 | Visión artificial | `07-vision-artificial.md` | `pdf/07-Vision-artificial.pdf` | El lector de fotos (`ai/ecg_photo.py`) etapa por etapa, con librerías, funciones, fragmentos de código y cifras medidas; la sección 9 explica a fondo la detección del pulso de calibración y la ganancia de la hoja (5 de octubre) |
-| 08 | Base de datos | `08-base-de-datos.md` | `pdf/08-Base-de-datos.pdf` | PostgreSQL 16 en Azure: conexión, patrón de almacén, las 19 tablas columna por columna, índices, migraciones idempotentes, consultas, transacciones y concurrencia, seguridad, operación, calidad según ISO/IEC 25012 y limitaciones (5 de octubre) |
+| 01 | Módulo de IA | `docs/ia/CardioDetect_Modulo_IA.md` | `pdf/01-Modulo-de-IA.pdf` | El más detallado: lector de fotos paso por paso, mediciones, características, XGBoost con sus ecuaciones y parámetros efectivos, evaluación sin fuga con intervalos de confianza, calibración, ablaciones, comparación de modelos, SHAP y preguntas probables de un sinodal. Las herramientas, clases y funciones de cada archivo están en la sección 3 |
+| 02 | Arquitectura | `02-arquitectura.md` | `pdf/02-Arquitectura.pdf` | Componentes, comunicación, flujos principales, decisiones de arquitectura, diseño contra lo construido, atributos de calidad; la sección 11 reúne todas las tecnologías del proyecto y para qué se usó cada una |
+| 03 | Despliegue y nube | `03-despliegue-y-nube.md` | `pdf/03-Despliegue-y-nube.pdf` | Recursos de Azure verificados, red, secretos, imágenes, historial de despliegues, cómo desplegar, CI, APK, operación; la sección 15 lista herramientas, servicios y comandos |
+| 04 | Seguridad | `04-seguridad.md` | `pdf/04-Seguridad.pdf` | Controles, criptografía, autenticación en dos pasos, autorización, protección de datos, análisis del 24 y 27 de septiembre, 28 brechas y plan de corrección; la sección 5 tiene las librerías y las funciones de cada control |
+| 05 | Backend, web y app | `05-frontend-y-backend.md` | `pdf/05-Frontend-y-backend.pdf` | Estructura de los tres proyectos, las 83 rutas del API, servicios, páginas, pantallas, sesión, tiempo real, pruebas; la sección 17 reúne librerías con versión, clases y funciones de los tres proyectos |
+| 06 | Datos | `06-datos.md` | `pdf/06-Datos.pdf` | Modelo relacional, las 19 tablas, integridad, campos JSON, ciclo de vida de un estudio, Blob Storage, datos personales, datos de la IA, respaldos; la sección 16 dice con qué se escribe y se lee cada dato |
+| 07 | Visión artificial | `07-vision-artificial.md` | `pdf/07-Vision-artificial.pdf` | El lector de fotos (`ai/ecg_photo.py`) etapa por etapa, con librerías, funciones, fragmentos de código y cifras medidas; la sección 9 explica a fondo la detección del pulso de calibración y la ganancia de la hoja (5 de octubre); la sección 2 cataloga las clases y las 41 funciones del lector |
+| 08 | Base de datos | `08-base-de-datos.md` | `pdf/08-Base-de-datos.pdf` | PostgreSQL 16 en Azure: conexión, patrón de almacén, las 19 tablas columna por columna, índices, migraciones idempotentes, consultas, transacciones y concurrencia, seguridad, operación, calidad según ISO/IEC 25012 y limitaciones (5 de octubre); la sección 2 tiene las clases y funciones de la capa de datos |
 
 ## Estado del sistema
 
@@ -55,3 +57,5 @@ ai/.venv/Scripts/python.exe docs/estudio/build.py
 
 `build.py` convierte cada Markdown a HTML, dibuja los diagramas Mermaid en el navegador e imprime el
 PDF con el Chromium de Playwright. Con un nombre (`build.py 04-Seguridad`) genera sólo ese.
+Con `--gemini` genera todos y arma la carpeta `docs/pdf-gemini`: copia los documentos de estudio
+con la numeración 10 a 17, el reporte de titulación como 07 y el índice `indice-gemini.md` como 00.

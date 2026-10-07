@@ -7,7 +7,8 @@ desplegado en Azure dentro del servicio de IA (`cardio-ia:v4`, modelo 1.2.0) des
 
 El documento explica cada etapa con las funciones que la implementan, las librerías que usa, los
 fragmentos de código que deciden y las cifras medidas al correr el lector sobre imágenes reales. La
-sección 9, la más larga, trata el pulso de calibración. El documento 01 (módulo de IA) cubre lo que
+sección 9, la más larga, trata el pulso de calibración. El 7 de octubre se amplió la sección 2 con las
+clases y cada una de las funciones del lector, para qué se usa y qué librería aprovecha. El documento 01 (módulo de IA) cubre lo que
 pasa después: mediciones, características, XGBoost y evaluación.
 
 | Pregunta | Respuesta corta |
@@ -25,7 +26,7 @@ pasa después: mediciones, características, XGBoost y evaluación.
 ## Contenido
 
 1. Qué hace el módulo y dónde vive
-2. Librerías y funciones externas
+2. Librerías, clases y funciones
 3. El recorrido completo
 4. Imagen de trabajo
 5. La cuadrícula, por autocorrelación
@@ -104,7 +105,7 @@ measurements = em.measure(read.leads, read.rhythm)
 signals = ep.to_model_signals(read)
 ```
 
-## 2. Librerías y funciones externas
+## 2. Librerías, clases y funciones
 
 El lector usa visión por computadora clásica: filtros, morfología, transformadas de Fourier y
 programación dinámica. No tiene parámetros aprendidos; sus umbrales se fijaron midiendo hojas reales y
@@ -126,8 +127,100 @@ sintéticas, y cada uno está comentado en el código con la medición que lo ju
 | NumPy | | `np.fft.rfft`, `irfft`, `rfftfreq` | Periodo de las líneas en un perfil; autocorrelación 1D |
 | NumPy | | `np.hanning`, `np.outer` | Ventana de Hann 1D y 2D |
 | NumPy | | `np.interp`, `np.median`, `np.percentile`, `np.histogram`, `np.convolve` | Interpolación, estadísticos robustos y suavizado |
+| NumPy | | `np.gradient` | Pendiente del trazo para alinear latidos al decidir el formato |
+| NumPy | | `np.linalg.inv`, `np.linalg.norm` | Invertir la homografía para volver a la foto original; largo de los lados en la distribución manual |
 | SciPy | 1.17.1 | `scipy.signal.find_peaks` | Picos del perfil de tinta (filas) y de la energía de la pendiente (latidos) |
-| Python | 3.14 | `dataclasses` | `GridField`, `TraceRow`, `LeadTrace`, `PhotoRead` |
+| OpenCV | | `cv2.polylines`, `cv2.rectangle`, `cv2.putText`, `cv2.findContours` | Dibujar recuadros, trazos, nombres de derivación y el contorno del papel en las imágenes del procesamiento |
+| matplotlib | 3.10.8 | `pyplot.figure` con el motor `Agg` (sin pantalla) | Dibujar las 12 derivaciones en mV contra segundos (imagen `waveforms`) |
+| Pillow | 12.2.0 | `ImageOps.exif_transpose` (en `predict.load_rgb`, antes del lector) | Girar la foto como la tomó el teléfono |
+| Python | 3.12 en el contenedor, 3.14 en desarrollo | `dataclasses` | `GridField`, `TraceRow`, `LeadTrace`, `PhotoRead` |
+
+### 2.1 Las clases del lector
+
+El lector se escribió con funciones y cuatro clases de datos. Las clases no tienen lógica de visión;
+llevan los resultados de una etapa a la siguiente y, al final, a `predict.py`.
+
+| Clase | Qué guarda | Quién la crea | Quién la usa |
+|---|---|---|---|
+| `GridField` | Ángulo de la cuadrícula, centro, puntaje y paso de cada bloque con cuadrícula, máscara de la zona con papel y fracción de la imagen que cubre | `find_grid` | `derotate` (ángulo), `estimate_px_per_mm` (pasos), la imagen `grid` |
+| `TraceRow` | Una fila seguida: línea base, centro y extremos del trazo en cada columna (`NaN` donde no hay tinta), primera y última columna, y continuidad (fracción de columnas cuyo tramo toca al de la anterior) | `track_row` | `trace_extent`, `row_quality`, `_select_rows`, `find_pulse` y `_assemble` |
+| `LeadTrace` | Una derivación en unidades reales: tiempo en s, voltaje en mV del centro y de los extremos del trazo, recuadro en la imagen enderezada, fila, segundo de la hoja en que empieza y escala local | `_assemble` | `ecg_measure.measure` y `to_model_signals` |
+| `PhotoRead` | La lectura completa: `ok`, motivo y explicación del rechazo, formato, filas de ritmo, píxeles por milímetro, ángulo, derivaciones, tiras de ritmo, filas, pulsos, ganancia, la imagen enderezada y las matrices entre la foto y la imagen de trabajo | `read_photo` | `predict.py`, `layout_for_web`, `render_visuals` |
+
+`PhotoRead` tiene dos métodos. `points_to_original` lleva puntos de la imagen de trabajo a la foto
+original con la inversa de la homografía `H` (`cv2.perspectiveTransform`), y `to_original` hace lo
+mismo con un recuadro. La web los necesita para dibujar los recuadros de las derivaciones y de los
+hallazgos sobre la foto que subió el paciente, no sobre la imagen enderezada.
+
+### 2.2 Las funciones del lector, en el orden en que trabajan
+
+`read_photo` es la única función que llaman los demás archivos y la que ordena a las otras. Si llega
+una distribución manual, pasa todo a `_read_manual`. Si no, reduce la foto, busca la cuadrícula,
+endereza, mide la escala, separa la tinta y sigue cada fila. Antes de decidir el formato compara la
+escala de la cuadrícula con el largo de las filas (cada fila mide 10 s, 250 mm): si difieren más de
+30 %, se llama a sí misma con la escala que dan las filas (`_prior`). Es la corrección para cuando la
+cuadrícula midió las líneas gruesas como si fueran las finas.
+
+Las funciones que empiezan con guion bajo son internas del archivo. La columna «Usa» dice qué
+funciones externas de la sección 2 aprovecha cada una.
+
+| Función | Sección | Para qué se usa | Usa |
+|---|---|---|---|
+| `working_image(rgb, side=2000)` | 4 | Llevar la foto a 2 000 px de lado mayor y devolver el factor de escala respecto a la original | `cv2.resize` |
+| `grid_channel(rgb)` | 5.1 | El canal donde mejor se ven las líneas: el mínimo de verde y azul, que muestra cuadrículas rosas, rojas, naranjas y grises | NumPy |
+| `_tile_lattice(tile_hp, win, ring)` | 5.2 y 5.3 | Autocorrelación de un bloque de 128 px y el mejor par de vectores perpendiculares con el mismo paso; devuelve el puntaje y los dos vectores | `np.fft.fft2`, `ifft2`, `fftshift`, `cv2.dilate` |
+| `find_grid(rgb)` | 5.4 | Recorrer la imagen en bloques, quedarse con los que tienen cuadrícula, unir la zona mayor y decidir si hay papel de ECG (12 bloques o más y 8 % de la imagen o más) | `cv2.GaussianBlur`, `np.hanning`, `np.outer`, `cv2.morphologyEx`, `cv2.connectedComponentsWithStats` |
+| `_dominant_period(values)` | 6.2 | Moda de los pasos medidos en escala logarítmica, tolerante a la perspectiva | `np.histogram` |
+| `derotate(rgb, angle_deg)` | 6.1 | Girar la hoja para que las líneas queden horizontales, con fondo blanco para no crear tinta falsa | `cv2.getRotationMatrix2D`, `cv2.warpAffine` |
+| `estimate_px_per_mm(grid, rgb_r, mask_r, prior)` | 6.2 | Píxeles por milímetro en x y en y, decidiendo si el paso medido es de las líneas finas, de las gruesas o el doble de las finas | `_profile_period`, `_dominant_period` |
+| `_profile_period(profile, lo, hi)` | 6.2 | Periodo dominante de un perfil y la fuerza de su pico | `np.fft.rfft`, `rfftfreq`, `np.hanning`, `np.convolve` |
+| `trace_ink(rgb_r, mask_r, px_per_mm)` | 7 | La máscara del trazo: oscuro respecto al papel de alrededor, sin las rectas largas de la cuadrícula ni de los pliegues y sin motas | `cv2.cvtColor`, `cv2.morphologyEx`, `cv2.getStructuringElement`, `cv2.threshold` (Otsu), `cv2.connectedComponentsWithStats`, `cv2.dilate`, `np.percentile` |
+| `find_rows(ink, mask_r, px_per_mm, n_strips)` | 8.1 | La línea base de cada fila de trazo: en cada franja vertical, la altura con más tinta; las franjas se unen para seguir la inclinación | `find_peaks`, `np.interp`, `_smooth` |
+| `_runs(col, merge_gap)` | 8.2 | Tramos de tinta de una columna, con los huecos cortos unidos; son los estados de Viterbi | Python |
+| `track_row(ink, base, lo, hi, px_per_mm)` | 8.2 | Seguir el trazo de una fila con programación dinámica (Viterbi): en cada columna elige el tramo que menos salta respecto al anterior; un estado «sin tinta» cruza huecos | `_runs`, `_smooth` |
+| `trace_extent(tr, px_per_mm)` | 8.3 | El tramo más largo de la fila con trazo delgado en casi todas las columnas; quita los márgenes | `_smooth` |
+| `row_quality(tr, mask_r, px_per_mm)` | 8.3 | Cobertura, fracción dentro del papel y grosor del trazo; separa un trazo de un renglón de texto | `np.percentile` |
+| `_select_rows(rows, quals, px_per_mm)` | 8.3 | Quedarse con las filas verdaderas: fuera las cortas, las de texto, las que caen fuera del papel y la peor de dos filas demasiado juntas | `_row_y` |
+| `find_pulse(ink, tr, px_per_mm)` | 9.2 a 9.5 | Buscar el pulso de calibración al inicio de la fila probando 10, 5, 20 y 2.5 mm/mV; devuelve inicio, fin, alto y ganancia | `_pulse_between` |
+| `_pulse_between(win, groups, base_w, m1, p, g)` | 9.5 | El primer par de bordes que forma un pulso de la altura esperada: mismo alto, meseta arriba y hueco por dentro | Python |
+| `morphology_switch(rows, px_per_mm, fracs)` | 10 | Cuánto cambia la forma del latido a 1/4 y 3/4 del ancho; distingue 3 × 4 de 6 × 2 cuando hay 6 filas | `find_peaks`, `np.gradient` |
+| `lead_marks(ink, rows, starts, ends, px_per_mm, fracs)` | 10 | Si hay rayas o nombres impresos donde cambia la derivación, comparados con la tinta fuera del trazo en posiciones donde ningún formato cambia | `_row_y` |
+| `choose_layout(n_rows, switch_quarters)` | 10 | El formato y las filas de ritmo según el número de filas | Python |
+| `_row_spans(rows, pulses, n_lead_rows, px_per_mm)` | 11 | Inicio y fin del trazo de cada fila: después del pulso y alineados con las demás filas de su bloque | `np.convolve` |
+| `_seen(tr, px_per_mm)` | 11 | Columnas con trazo; un hueco plano de hasta 2 s cerca de la línea base cuenta como trazo (una pausa de un bloqueo) | Python |
+| `row_time_axis(rgb_r, tr, xa, xb, g, half, seconds)` | 11 | El segundo de cada columna: mide la escala horizontal en varios puntos de la fila, ajusta una recta y reescala para sumar 10 s | `_comb_period`, `np.interp` |
+| `_comb_period(profile, g)` | 11 | El paso de la cuadrícula cerca de un valor esperado, evaluando la autocorrelación en todos los múltiplos a la vez | `np.fft.rfft`, `irfft`, `np.interp` |
+| `_assemble(res, ink, rows, pxx, pxy, lay, col_cuts)` | 9.7, 11 y 12 | Juntar todo: ganancia de la hoja por los pulsos, escalas de tiempo y voltaje, inicio y fin de cada fila y corte en derivaciones; crea los `LeadTrace` | `find_pulse`, `_row_spans`, `row_time_axis`, `_interp_nan` |
+| `_interp_nan(a)` | 12 | Rellenar por interpolación las columnas sin trazo | `np.interp` |
+| `to_model_signals(read, n_samples=500)` | 12 | Las señales en el formato que consume el modelo: 500 muestras por derivación y la tira de ritmo como `Extra(II)`; la misma conversión al entrenar y al predecir | `np.interp` |
+| `_read_manual(rgb, manual)` | 14 | Leer con la distribución que marcó el médico: endereza con las cuatro esquinas y sigue cada fila dentro de la franja marcada | `cv2.getPerspectiveTransform`, `cv2.warpPerspective`, `_band_base`, `track_row`, `_assemble` |
+| `_band_base(ink, y0, y1, px_per_mm, n_strips)` | 14 | La línea base de una franja marcada a mano | `np.interp`, `_smooth` |
+| `layout_for_web(read)` | 14 | La distribución que usó el lector, en las coordenadas de la foto, para que el médico la corrija en la web (sólo 3 × 4 + 1 ritmo) | `points_to_original` |
+| `render_visuals(read, rgb)` | 15 | Las cuatro imágenes del procesamiento: derivaciones sobre la foto, papel y filas, señales y escala | `cv2.polylines`, `cv2.rectangle`, `cv2.putText`, `cv2.findContours`, `cv2.resize` |
+| `_plot_waveforms(read)` | 15 | La gráfica de las 12 derivaciones y la tira de ritmo en mV contra segundos | matplotlib |
+| `_smooth(v, k)`, `_row_y(tr)` | | Promedio móvil de un perfil; altura media de una fila | `np.convolve` |
+
+Dentro de algunas funciones hay auxiliares locales: `top_of` en `_pulse_between`, `beat` (latido
+mediano alineado en la pendiente máxima) en `morphology_switch`, `off_trace` en `lead_marks` y `score`
+en `_select_rows`. Con ellas y los dos métodos de `PhotoRead` suman las 41 funciones y métodos del
+archivo.
+
+### 2.3 Visión fuera del lector
+
+Tres piezas más tocan la imagen antes o después de `ecg_photo.py`.
+
+| Pieza | Dónde | Tecnología | Para qué se usa |
+|---|---|---|---|
+| Escáner de documentos | App, `mobile/expo-app/src/upload.ts` (`escanear`, `elegirEcg`) | Google ML Kit Document Scanner por `@infinitered/react-native-mlkit-document-scanner` 5.0.0, modo `FULL`, una página, salida JPEG | Detectar los bordes de la hoja en el teléfono, enderezarla y recortar sólo el ECG antes de subirlo. Si el teléfono no tiene el servicio, `elegirEcg` cae a la cámara con recorte 4:3 de `expo-image-picker` |
+| Homografía de la web | `web/frontend/src/lib/homography.ts` | TypeScript propio, sin librerías | `homography(src, dst)` resuelve el sistema de 8 ecuaciones por eliminación gaussiana con pivoteo parcial (`solve`); `apply` transforma un punto y `gridMaps(quad)` da la ida y la vuelta entre la foto y el recuadro unitario. `LeadsDialog.tsx` la usa para dibujar rectas las divisiones de filas y columnas sobre una foto en perspectiva y para traducir cada clic del médico a la fracción de la cuadrícula que recibe la IA |
+| Validación de la distribución | `ai/ecg_grid.py`, `validate_layout` y `LayoutError` | NumPy, `cv2.contourArea`, `cv2.isContourConvex` | Antes de leer con `_read_manual`, revisar que lleguen 3 divisiones de fila y 3 de columna en orden y separadas al menos 5 %, que las esquinas caigan dentro de la foto (con 5 % de holgura) y que formen un cuadrilátero convexo de al menos 5 % del área. Si no, el servicio responde 422 `invalid_layout` |
+
+El banco de prueba sintético (`ai/synth_ecg_paper.py`, sección 16) también es visión, pero al revés:
+`render_sheet` dibuja la hoja con `cv2.line`, `cv2.polylines` y `cv2.putText`, y `photograph` la
+fotografía con `cv2.warpPerspective`, `cv2.GaussianBlur` y `cv2.imencode` (compresión JPEG) para
+probar el lector con respuestas conocidas. Las figuras de este documento salen de
+`docs/estudio/img/figuras_vision.py`, que corre el lector sobre las imágenes de muestra y grafica sus
+pasos intermedios con matplotlib.
 
 ## 3. El recorrido completo
 

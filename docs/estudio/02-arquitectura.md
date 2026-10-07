@@ -2,7 +2,8 @@
 
 Estado al 27 de septiembre de 2026. Describe lo que está construido y desplegado en Azure (IA
 `cardio-ia:v4` con el modelo 1.2.0, backend `cardio-back:v7`, web `cardio-front:v8`, app 1.4.0), no el
-diseño de junio. Donde el diseño y lo construido difieren, la sección 7 dice en qué y por qué.
+diseño de junio. Donde el diseño y lo construido difieren, la sección 7 dice en qué y por qué. La
+sección 11, agregada el 7 de octubre, reúne todas las tecnologías del proyecto y para qué se usó cada una.
 
 ## Contenido
 
@@ -16,6 +17,7 @@ diseño de junio. Donde el diseño y lo construido difieren, la sección 7 dice 
 8. Atributos de calidad
 9. Estructura del repositorio
 10. Límites conocidos
+11. Tecnologías y para qué se usó cada una
 
 ---
 
@@ -414,3 +416,67 @@ infraestructura como código (Bicep o Terraform): recrearla en otra suscripción
 en orden. Y el modelo de IA se entrenó con escaneos limpios de un solo dataset que, además, repite
 archivos (927 imágenes, 490 distintas; sólo 30 infartos distintos): su exactitud en fotos reales de
 celular no está medida y la del dataset se tuvo que recalcular sin esa fuga (documento 01).
+
+## 11. Tecnologías y para qué se usó cada una
+
+Esta sección reúne en un solo lugar todas las tecnologías del proyecto. La primera tabla es la pila
+que corre en producción; la segunda, las herramientas con que se construyó, probó, desplegó y
+documentó. El detalle de librerías, clases y funciones está en cada documento: el 01 (sección 3) y el
+07 (sección 2) para la IA y la visión, el 04 (sección 5) para la seguridad, el 05 (sección 17) para el
+backend, la web y la app, y el 08 (sección 2) para la base de datos.
+
+### 11.1 La pila del sistema
+
+| Capa | Tecnología | Versión | Para qué se usó | Por qué ésta |
+|---|---|---|---|---|
+| IA | Python | 3.12 | Lenguaje del servicio de IA | Las librerías científicas y de visión están en Python |
+| IA | OpenCV, NumPy y SciPy | 4.13, 2.4.4 y 1.17.1 | Leer la foto: cuadrícula, trazo, pulso y derivaciones (documento 07) | Visión clásica en C++ rápida y sin entrenamiento |
+| IA | NeuroKit2 | 0.2.13 | Limpiar la señal y encontrar los picos R para las características | Caja de herramientas publicada para señales fisiológicas |
+| IA | pandas | 2.3.3 | Tablas del dataset y de las 299 características | Estándar para datos tabulares |
+| IA | scikit-learn | 1.8.0 | Particiones, validación cruzada, métricas y modelos de comparación | Estándar de evaluación |
+| IA | XGBoost | 3.3.0 | El clasificador de cuatro clases | Maneja faltantes sin imputar, entrena en CPU y se explica por característica (sección 6) |
+| IA | FastAPI y Uvicorn | 0.138.0 y 0.49.0 | Servicio HTTP `POST /predict` y `GET /health` | Valida tipos y publica su contrato OpenAPI |
+| Backend | Node.js y TypeScript | 20 y 5.9.3 | Lenguaje y entorno de la API | Mismo lenguaje que la web y la app; la API de referencia ya existía |
+| Backend | Express | 4.22.2 | Rutas, middleware y respuestas JSON | Marco mínimo y conocido |
+| Backend | zod | 3.25.76 | Validar cada petición | Esquemas declarativos con errores por campo |
+| Backend | `pg` | 8.23.0 | Conexión a PostgreSQL | Cliente oficial de facto, con pool y consultas parametrizadas |
+| Backend | `jsonwebtoken`, `qrcode`, `node:crypto` | 9.0.3, 1.5.4 | Sesiones, QR del autenticador, contraseñas, TOTP y cifrado | Primitivas estándar; nada criptográfico propio |
+| Backend | `@azure/storage-blob` y `@azure/identity` | 12.33.0 y 4.13.2 | Guardar fotos y adjuntos con la identidad administrada | SDK oficial de Azure |
+| Backend | Server-Sent Events | | Alertas de riesgo alto en tiempo real a la web | Sólo hace falta del servidor al navegador (sección 6) |
+| Web | React y React Router | 18.3.1 y 6.30.4 | Interfaz del médico y del administrador como SPA | Componentes y rutas del lado del cliente |
+| Web | Vite | 5.4.21 | Servidor de desarrollo y compilación | Rápido y con proxy al backend |
+| Web | nginx | 1.27 | Servir la web y reenviar `/api/` al backend | Un solo origen para el navegador, sin CORS |
+| App | React Native y Expo | 0.86.0 y SDK 57 | App Android del paciente | Mismo lenguaje que la web; corre en web para pruebas y capturas |
+| App | ML Kit Document Scanner | 5.0.0 (paquete de Infinite Red) | Escanear la hoja en el teléfono | Detecta, endereza y recorta la hoja antes de subirla |
+| App | `expo-secure-store`, `expo-notifications`, `expo-background-task`, `expo-image-picker` | SDK 57 | Sesión cifrada, avisos locales, revisión en segundo plano, cámara y galería | Módulos oficiales de Expo, sin servicios externos |
+| Datos | PostgreSQL | 16 | Base de datos de la aplicación (documento 08) | Relacional, con JSONB, enumerados e índices parciales; servicio administrado en Azure |
+| Datos | Azure Blob Storage | | Fotos de ECG (90 días), adjuntos, fotos de perfil e imágenes de anuncios | Almacén de objetos barato con regla de borrado automático |
+| Nube | Azure Container Apps | | Ejecutar los tres contenedores | Un servicio para los tres, red interna para la IA y pago por uso (sección 6) |
+| Nube | Azure Container Registry | | Guardar las imágenes `cardio-ia`, `cardio-back` y `cardio-front` | Registro privado junto a Container Apps |
+| Nube | Log Analytics | | Registros de los contenedores | Viene con el entorno de Container Apps |
+| Contenedores | Docker | | Empaquetar cada componente con sus dependencias | La misma imagen en la PC, en el CI y en Azure |
+
+### 11.2 Las herramientas de trabajo
+
+| Herramienta | Para qué se usó |
+|---|---|
+| Git y GitHub | Versionar todo el repositorio, revisar el historial y publicar los APK como releases (`v1.4.0-movil`) |
+| GitHub Actions | Integración continua: en cada push, siete trabajos de prueba y construcción (IA, backend, API, web, punta a punta, app e imágenes Docker) y uno de despliegue que sigue inactivo (documento 03, sección 10) |
+| Docker Desktop y Docker Compose | Construir las imágenes y levantar el sistema completo en local (`web/docker-compose.yml`) |
+| Azure CLI y PowerShell | Crear y actualizar los recursos con los scripts `infra/azure/redeploy-vN.ps1`, la prueba de humo y las consultas de sólo lectura |
+| Android Studio (JDK 21 y SDK de Android), Gradle y `adb` | Compilar, firmar e instalar el APK (`scripts/actualizar-apk.ps1`) |
+| Expo CLI | Correr la app en desarrollo y regenerar el proyecto Android con `expo prebuild` |
+| pytest | 150 pruebas del módulo de IA con su cobertura |
+| Vitest, Supertest, Testing Library y Cucumber | Pruebas del backend y de la web, incluidas las de contrato y los escenarios BDD |
+| Jest y Testing Library de React Native | Pruebas de la app |
+| Playwright | Recorridos de punta a punta de la web y capturas de pantalla para los documentos |
+| Postman y Newman | Colección de pruebas de la API por la red (`docs/api/postman/`), que el CI corre con Newman |
+| Azurite | Emulador de Blob Storage para probar `AzureBlobStorage` en el CI |
+| OpenAPI 3 | Contratos del backend (`docs/api/openapi.yaml`) y de la IA (`docs/api/ia-openapi.yaml`) |
+| Jupyter | Notebook de defensa del modelo, generado y ejecutado con `build_notebook.py` |
+| Figma | Diseños de las pantallas de la web y de la app (`web/diseno-figma/`, `mobile/diseno-figma/`) |
+| Google Forms | Las encuestas del Project Charter |
+| python-docx y Microsoft Word | Generar los documentos formales (Charter, documento técnico, enmaquetado, pruebas, reporte) y sus PDF |
+| Markdown, Mermaid y KaTeX | Estos documentos de estudio, con sus diagramas y fórmulas, impresos a PDF con Playwright (`docs/estudio/build.py`) |
+| Obsidian | Notas y borradores de la tesina (`tesina/`) |
+| Claude Pro | Asistente de programación y de redacción usado desde junio (su costo está en el Project Charter) |

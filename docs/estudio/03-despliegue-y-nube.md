@@ -3,7 +3,9 @@
 Estado al 27 de septiembre de 2026, comprobado ese día contra Azure con consultas de sólo lectura
 (`az containerapp list`, `az postgres flexible-server show`, `az storage account show` y otras) y
 contra GitHub (`gh run list`, `gh release list`). No incluye contraseñas ni claves: viven fuera del
-repositorio, en `%USERPROFILE%\.cardiodetect\`.
+repositorio, en `%USERPROFILE%\.cardiodetect\`. El 7 de octubre se actualizó el estado de la integración
+continua (sección 10) y se agregó la sección 15 con las herramientas, los servicios y los comandos, y
+para qué se usó cada uno.
 
 ## Contenido
 
@@ -21,6 +23,7 @@ repositorio, en `%USERPROFILE%\.cardiodetect\`.
 12. Operación diaria
 13. Problemas ya resueltos
 14. Pendientes de infraestructura
+15. Herramientas, servicios y comandos
 
 ---
 
@@ -302,8 +305,9 @@ septiembre.
 
 Se corrigió el 27 de septiembre en el commit `f7e3742`: el enlace se busca por su nombre exacto y el
 CI ya no reintenta, porque un reintento de la secuencia contra el mismo backend en memoria siempre
-fallaba por otra causa. En local, con `CI=1`, las dos pruebas pasan. El commit no se ha subido a
-GitHub, así que el CI seguirá en rojo hasta el siguiente push.
+fallaba por otra causa. En local, con `CI=1`, las dos pruebas pasan. El commit se subió a GitHub el 5
+de octubre y desde entonces todas las corridas de `master` pasan los ocho trabajos (la última revisada,
+del 6 de octubre).
 
 ## 11. La app móvil
 
@@ -361,7 +365,6 @@ servidor nuevo. Nunca se ha probado una restauración. Los blobs no tienen respa
 
 | Pendiente | Por qué importa |
 |---|---|
-| Subir el commit `f7e3742` | Corrige la prueba de Playwright; hasta el push el CI sigue en rojo y no avisa de regresiones reales |
 | Infraestructura como código (Bicep o Terraform) | Hoy los recursos se recrean siguiendo scripts y notas |
 | Despliegue desde el CI | El trabajo existe, pero el paso real es un TODO y falta `AZURE_CREDENTIALS` |
 | Key Vault | Los secretos viven en cada Container App |
@@ -369,3 +372,69 @@ servidor nuevo. Nunca se ha probado una restauración. Los blobs no tienen respa
 | Probar una restauración de la base | Los respaldos existen, pero nunca se han restaurado |
 | Una segunda réplica del backend | Exige mover a la base el contador de intentos y las conexiones de tiempo real |
 | Dominio propio | Las direcciones actuales son las generadas por Azure |
+
+## 15. Herramientas, servicios y comandos
+
+Esta sección reúne lo que se usó para construir, publicar y operar el sistema, y para qué sirvió cada
+cosa. Los recursos de Azure con su configuración están en la sección 3.
+
+### 15.1 Contenedores
+
+| Pieza | Dónde | Para qué se usa |
+|---|---|---|
+| Docker Desktop | PC de desarrollo | El motor que construye las imágenes; sin él abierto, `docker compose build` falla |
+| Docker Compose | `web/docker-compose.yml` | Construir las tres imágenes (`docker compose build ia backend frontend`) y levantar el sistema completo con PostgreSQL en local |
+| Construcción en dos etapas | Dockerfiles del backend y de la web | Compilar con todas las dependencias en la primera etapa y copiar a la segunda sólo lo necesario para correr |
+| `HEALTHCHECK` | Los tres Dockerfiles | Que Docker sepa si el contenedor responde: la IA y el backend consultan su `/health` cada 30 s |
+| `.dockerignore` de lista blanca | Cada componente | Mandar al motor sólo el código; sin él, el contexto de la IA subía el entorno virtual y el dataset |
+| Plantilla de nginx | `web/frontend/nginx.conf.template` | La imagen oficial de nginx sustituye `${BACKEND_URL}` al arrancar; `try_files` sirve `index.html` en cualquier ruta de la SPA, `/api/` se reenvía al backend con HTTP/1.1 y 120 s de espera (la IA puede tardar) y el cuerpo admite 20 MB |
+| `docker tag` y `docker push` | Scripts `redeploy-vN.ps1` | Etiquetar las imágenes locales como `crcardiodetect2026.azurecr.io/cardio-*:vN` y subirlas al registro |
+
+### 15.2 Azure CLI
+
+Los scripts de `infra/azure/` usan el ejecutable `az` de la PC. Estos son los comandos y para qué
+sirvió cada uno:
+
+| Comando | Para qué se usó |
+|---|---|
+| `az login --use-device-code` | Iniciar sesión; el inicio normal falla por la verificación en dos pasos de la cuenta |
+| `az acr login` | Autenticar Docker contra el registro antes de `docker push` |
+| `az containerapp create` | Crear las tres apps la primera vez (`deploy-apps.ps1`) |
+| `az containerapp update` | Cambiar la imagen, las variables o los recursos de una app; cada cambio crea una revisión nueva |
+| `az containerapp secret set` | Guardar los secretos de una app (`jwt`, `mfa-key`, `db-url`, `admin-password` y otros) |
+| `az containerapp ingress enable` | Abrir la entrada de una app (interna para la IA, externa para el backend y la web) |
+| `az containerapp show`, `revision show`, `revision list` | Comprobar la imagen activa y que la revisión nueva quedó sana |
+| `az containerapp logs show` | Leer los últimos registros cuando una revisión no arranca |
+| `az containerapp env show` | Consultar el entorno y su dominio |
+| `az postgres flexible-server show`, `az storage account show` y similares | Consultas de sólo lectura con que se verificó la configuración de este documento |
+
+### 15.3 Integración continua
+
+`.github/workflows/ci.yml` se arma con acciones publicadas en GitHub y servicios de contenedor:
+
+| Pieza | Para qué se usa |
+|---|---|
+| `actions/checkout@v7` | Bajar el repositorio en cada trabajo |
+| `actions/setup-python@v7` | Instalar Python para el trabajo de la IA, con las versiones de `constraints.txt` |
+| `actions/setup-node@v7` | Instalar Node con caché de `npm` para el backend, la web y la app |
+| Servicio `postgres:16` | Base real para la prueba de contrato del almacén |
+| Contenedor `mcr.microsoft.com/azure-storage/azurite` | Emulador de Blob Storage para probar `AzureBlobStorage` |
+| `npx wait-on` | Esperar a que el backend responda `/health` antes de correr Newman |
+| `npx newman@6` | Correr la colección de Postman contra el backend levantado en el trabajo |
+| `npx playwright install --with-deps chromium` | Instalar el navegador para las pruebas de punta a punta |
+| `actions/upload-artifact@v7` | Guardar el reporte de Newman y el de Playwright aunque el trabajo falle |
+| `azure/login@v2` | Iniciar sesión en Azure desde el trabajo de despliegue; está listo pero inactivo sin `AZURE_CREDENTIALS` |
+| GitHub CLI (`gh run list`, `gh release`) | Revisar las corridas desde la terminal y publicar los APK como releases |
+
+### 15.4 La app Android
+
+| Herramienta | Para qué se usa |
+|---|---|
+| Android Studio (JDK 21 y SDK de Android) | Proveer el compilador de Java y las herramientas de Android; Gradle se configura con ese JDK porque en el PATH de la PC sólo está Java 8 |
+| `npx expo prebuild --platform android --clean` | Regenerar la carpeta `android/` cuando cambia una dependencia nativa |
+| Gradle (`gradlew assembleRelease`) | Compilar el APK de producción |
+| `android-firma.keystore` | Firmar el APK con la misma clave en cada versión, para que Android lo instale como actualización |
+| `adb install -r` | Instalar el APK por USB conservando los datos de la app |
+| `scripts/actualizar-apk.ps1` | Hacer todo lo anterior en un paso |
+| `plugins/with-kotlin-jvm-17.js` | Plugin de Expo que fija Kotlin 17 en el módulo del escáner para que compile |
+| `eas.json` | Perfiles de compilación de Expo; el APK publicado se compiló en local, no en la nube de Expo |
