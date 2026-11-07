@@ -1,0 +1,15 @@
+{
+  "name": "Lona CardioDetect",
+  "id": "lona-cardiodetect-ceti",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": [
+    "figma"
+  ],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": [
+      "none"
+    ]
+  }
+}

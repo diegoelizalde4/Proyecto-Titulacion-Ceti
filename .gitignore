@@ -38,6 +38,8 @@ ai/**/visualizations/
 # (tesina/Recursos/pipeline/) no está versionada, así que no son regenerables
 # con docs/proyecto-doc/make_assets.py. El resto de assets/png/ SÍ se regenera.
 !docs/proyecto-doc/assets/png/ia-capas.jpg
+# Lona de la presentación: el logo es entrada de build.mjs y el PNG es el entregable
+!docs/lona/*.png
 !docs/proyecto-doc/assets/png/ia-calibracion.jpg
 !docs/proyecto-doc/assets/png/ia-waveforms.jpg
 !docs/proyecto-doc/assets/png/ia-mi-overlay.jpg
