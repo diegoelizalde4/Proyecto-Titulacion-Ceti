@@ -1,6 +1,6 @@
 # Generador del Project Charter — CardioDetect
 
-Genera `../Project Charter CardioDetect.docx` (v2.7, 5 de octubre de 2026) con `python-docx`, usando el
+Genera `../Project Charter CardioDetect.docx` (v2.10, 25 de octubre de 2026) con `python-docx`, usando el
 `Project Charter.docx` original como **plantilla** (de ahí salen estilos, fuentes,
 numeración y tamaño de página A4).
 
@@ -24,12 +24,12 @@ que se empleó para verificar el resultado.
 | Archivo | Contenido |
 |---|---|
 | `charter_lib.py` | Plantilla, helpers (`h1`…`h4`, `para`, `bullets`, `table`, `code`, `toc`, `note`) y pie de página con numeración. |
-| `part1.py` | Portada, índice, resumen, abstract, introducción, estado del arte, problemática. |
-| `part2.py` | Descripción del proyecto, necesidad de negocio, impacto, alineación, alcance, límites, objetivos, requerimientos. |
+| `part1.py` | Portada, índice, resumen, abstract, introducción, estado del arte, problemática (con la evidencia de cada eje, sección 5.5). |
+| `part2.py` | Descripción del proyecto, necesidad de negocio (justificación contrastada e indicadores de impacto), impacto, alineación (ODS y Programa Sectorial de Salud), alcance, límites, objetivos (con pregunta, hipótesis y matriz de congruencia), requerimientos. |
 | `part3.py` | Metodología administrativa (sección 14, reducida en la v2.7 a lo aplicado) y enfoque técnico (sección 15). |
-| `part4.py` | Entregables, estado actual y cambios (sección 17), riesgos, organización. |
-| `seccion20.py` … `seccion25.py` | Encuestas, entrevistas, encuesta C, costo por estudio, e interesados/RACI/cronograma/presupuesto (secciones 20 a 25). |
-| `part5.py` | Llama a las secciones 20 a 25 y escribe las referencias (sección 26). |
+| `part4.py` | Entregables, estado actual y cambios (sección 17), riesgos, organización (minutas, registro de decisiones y solicitudes retroactivas en la sección 19). |
+| `seccion20.py` … `seccion28.py` | Encuestas, entrevistas, encuesta C, costo por estudio, interesados/RACI/cronograma, gastos del proyecto, hitos/criterios de éxito/aprobación y las acciones de la matriz diagnóstica (secciones 20 a 28). `seccion28.py` guarda sus datos en listas para llevar el mismo contenido al Charter en Google Docs. |
+| `part5.py` | Llama a las secciones 20 a 28 y escribe las referencias (sección 29). |
 | `cover.png` | Logotipo del CETI extraído del documento original. |
 | `analiza_csv.py` | Tabula los CSV de `datos-encuestas/` y escribe `encuestas.txt` con las frecuencias por reactivo. Es la fuente de los porcentajes de la sección 20. |
 | `datos-encuestas/` | Exportaciones originales de los formularios: `encuesta-A-medicos.csv` (n = 26) y `encuesta-B-general.csv` (n = 30). |

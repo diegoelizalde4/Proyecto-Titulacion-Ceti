@@ -18,13 +18,15 @@ actualizado: 2026-06-22
 
 ## 3.1 Tipo y enfoque de la investigación
 
-El presente trabajo corresponde a una investigación **aplicada** y de tipo **proyectual** (desarrollo
-tecnológico), cuyo producto es un sistema de software funcional. El enfoque es predominantemente
-**cualitativo-técnico** en la fase de análisis y diseño —fundamentado en revisión documental y
-entrevistas con especialistas clínicos (ver [[02-Marco-Teorico]])— y **cuantitativo** en la evaluación
-del módulo de inteligencia artificial, donde el desempeño se mide con métricas objetivas (exactitud,
-F1, robustez ante degradaciones). El alcance es **descriptivo-correlacional**: describe la construcción
-del sistema y correlaciona decisiones de diseño con atributos de calidad medibles.
+El presente trabajo corresponde a una investigación **aplicada**, porque resuelve un problema concreto
+con tecnología existente, y su producto es un sistema de software funcional. En la parte técnica es
+**experimental**: se varió la versión del sistema (lector de fotografías y modelo) y se midió su efecto
+sobre la exactitud, la sensibilidad por clase, las hojas leídas, el rechazo de imágenes que no son ECG y
+el error de las mediciones, con la partición de los datos, los hiperparámetros y el conjunto de
+fotografías de prueba controlados. En la parte de campo es **descriptiva y transversal**: las encuestas
+y entrevistas describieron la situación en un momento, sin intervenir (ver [[02-Marco-Teorico]]). El
+enfoque es **mixto**. Es la misma declaración del reporte de titulación y del Project Charter 2.9
+(sección 12.4).
 
 ## 3.2 Metodología de desarrollo de software
 

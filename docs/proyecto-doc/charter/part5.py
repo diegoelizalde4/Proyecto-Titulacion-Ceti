@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Referencias del Project Charter. Las secciones 20 a 26 viven en sus propios modulos."""
+"""Referencias del Project Charter. Las secciones 20 a 28 viven en sus propios modulos."""
 import seccion20
 import seccion21
 import seccion22
@@ -7,6 +7,8 @@ import seccion23
 import seccion24
 import seccion25
 import seccion26
+import seccion27
+import seccion28
 from charter_lib import (bullets, caption, h1, h2, h3, note, numbers, para,
                          table)
 
@@ -21,18 +23,20 @@ def build(doc):
     seccion24.build(doc)
     seccion25.build(doc)
     seccion26.build(doc)
+    seccion27.build(doc)
+    seccion28.build(doc)
     _referencias(doc)
 
 
 
 
 # ==========================================================================
-# 27. REFERENCIAS
+# 29. REFERENCIAS
 # ==========================================================================
 def _referencias(doc):
-    h1(doc, "27. Referencias")
+    h1(doc, "29. Referencias")
 
-    h2(doc, "27.1 Normatividad y legislación")
+    h2(doc, "29.1 Normatividad y legislación")
     _refs(doc, [
         "Consejo de Salubridad General. (s.f.). *Cuadro Básico y Catálogo de Medicamentos*. "
         "Gobierno de México.",
@@ -46,7 +50,22 @@ def _referencias(doc):
         "Secretaría de Salud. (s.f.). *Ley General de Salud*. Diario Oficial de la Federación.",
     ])
 
-    h2(doc, "27.2 Metodologías administrativas y de gestión")
+    h2(doc, "29.2 Evidencia epidemiológica y planeación en salud")
+    _refs(doc, [
+        "Cook, D. A., Oh, S.-Y., & Pusic, M. V. (2020). Accuracy of physicians' "
+        "electrocardiogram interpretations: A systematic review and meta-analysis. *JAMA "
+        "Internal Medicine, 180*(11), 1461–1470. https://doi.org/10.1001/jamainternmed.2020.3989",
+        "Instituto Nacional de Estadística y Geografía. (2024). *Estadísticas de defunciones "
+        "registradas (EDR) 2023* [Comunicado de prensa]. INEGI. https://www.inegi.org.mx/",
+        "Organización de las Naciones Unidas. (2015). *Transformar nuestro mundo: la Agenda 2030 "
+        "para el Desarrollo Sostenible* (A/RES/70/1). https://undocs.org/es/A/RES/70/1",
+        "Secretaría de Salud. (2025, 4 de septiembre). *Programa Sectorial de Salud 2025-2030*. "
+        "Diario Oficial de la Federación. https://sidof.segob.gob.mx/notas/5767240",
+        "World Health Organization. (2021, 11 de junio). *Cardiovascular diseases (CVDs)* [Hoja "
+        "informativa]. https://www.who.int/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)",
+    ])
+
+    h2(doc, "29.3 Metodologías administrativas y de gestión")
     _refs(doc, [
         "Anderson, D. J. (2010). *Kanban: Successful evolutionary change for your technology "
         "business*. Blue Hole Press.",
@@ -60,7 +79,7 @@ def _referencias(doc):
         "Scrum — The rules of the game*. Scrum.org.",
     ])
 
-    h2(doc, "27.3 Inteligencia artificial y conjuntos de datos")
+    h2(doc, "29.4 Inteligencia artificial y conjuntos de datos")
     _refs(doc, [
         "Araf, I., Idri, A., & Chairi, I. (2024). Cost-sensitive learning for imbalanced "
         "medical data: A review. *Artificial Intelligence Review, 57*(4), 80.",
@@ -79,7 +98,7 @@ def _referencias(doc):
         "Transactions on Biomedical Engineering, BME-32*(3), 230–236.",
     ])
 
-    h2(doc, "27.4 Estado del arte (plataformas de referencia)")
+    h2(doc, "29.5 Estado del arte (plataformas de referencia)")
     _refs(doc, [
         "Idoven. (2026). *Willem: Plataforma de inteligencia artificial para cardiología*. "
         "Recuperado del sitio oficial de Idoven.",
@@ -87,7 +106,7 @@ def _referencias(doc):
         "sitio oficial de Powerful Medical.",
     ])
 
-    h2(doc, "27.5 Estándares tecnológicos y médicos")
+    h2(doc, "29.6 Estándares tecnológicos y médicos")
     _refs(doc, [
         "Health Level Seven International. (s.f.). *HL7 Version 3 standard*.",
         "International Electrotechnical Commission. (2015). *IEC 62304:2006+AMD1:2015. Medical "
@@ -116,7 +135,7 @@ def _referencias(doc):
         "(LOINC)*.",
     ])
 
-    h2(doc, "27.6 Herramientas de desarrollo")
+    h2(doc, "29.7 Herramientas de desarrollo")
     _refs(doc, [
         "Docker Inc. (s.f.). *Docker: Plataforma de contenedores*. Documentación oficial.",
         "Expo. (s.f.). *Expo: Framework y plataforma para aplicaciones React Native*. "
@@ -133,7 +152,7 @@ def _referencias(doc):
         "open source relational database*. Documentación oficial.",
     ])
 
-    h2(doc, "27.7 Fuentes del análisis de costos y del presupuesto")
+    h2(doc, "29.8 Fuentes del análisis de costos y del presupuesto")
     _refs(doc, [
         "Anthropic. (2026). *Plans & pricing* [Precios de Claude; consultado el 5 de octubre de "
         "2026]. https://claude.com/pricing",
@@ -177,6 +196,15 @@ def _referencias(doc):
         "GB y un súper precio de solo 3,499 pesos en Amazon México*. https://www.xataka.com.mx/"
         "seleccion/samsung-galaxy-m35-triple-camara-50-mp-128-gb-super-precio-solo-3-499-pesos-"
         "amazon-mexico",
+    ])
+
+    h2(doc, "29.9 Metodología de la investigación y validación de instrumentos")
+    _refs(doc, [
+        "Escobar-Pérez, J., & Cuervo-Martínez, Á. (2008). Validez de contenido y juicio de "
+        "expertos: Una aproximación a su utilización. *Avances en Medición, 6*, 27–36.",
+        "Hernández-Sampieri, R., & Mendoza Torres, C. P. (2018). *Metodología de la "
+        "investigación: Las rutas cuantitativa, cualitativa y mixta*. McGraw-Hill "
+        "Interamericana.",
     ])
 
 

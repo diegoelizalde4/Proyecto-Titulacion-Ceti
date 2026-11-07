@@ -1,6 +1,6 @@
 param(
   [string]$Docx = "D:\Proyecto Ceti\docs\proyecto-doc\Project Charter CardioDetect.docx",
-  [string]$Pdf  = "C:\Users\diego\AppData\Local\Temp\claude\D--Proyecto-Ceti\03a407d4-d5a8-4335-aac4-637ca4b0507a\scratchpad\charter.pdf"
+  [string]$Pdf  = "D:\Proyecto Ceti\docs\proyecto-doc\Project Charter CardioDetect.pdf"
 )
 
 $word = New-Object -ComObject Word.Application
@@ -21,7 +21,9 @@ try {
   Write-Output ("TOC count: " + $doc.TablesOfContents.Count)
 
   $doc.Save()
-  $doc.ExportAsFixedFormat($Pdf, 17)   # wdExportFormatPDF
+  # PDF con marcadores de los titulos (CreateBookmarks = 1, wdExportCreateHeadingBookmarks):
+  # la matriz diagnostica los usa para saber en que pagina empieza cada seccion.
+  $doc.ExportAsFixedFormat($Pdf, 17, $false, 0, 0, 1, 1, 0, $true, $true, 1, $true, $true, $false)
   $doc.Close(0)
   Write-Output "PDF OK"
 }

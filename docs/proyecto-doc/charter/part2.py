@@ -1,6 +1,12 @@
 # -*- coding: utf-8 -*-
 """Descripcion, negocio, impacto, alineacion, alcance, limites, objetivos, requerimientos."""
+import os
+import sys
+
 from charter_lib import (bullets, caption, h1, h2, h3, note, para, table)
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "costos"))
+import modelo as M  # noqa: E402
 
 
 def build(doc):
@@ -166,12 +172,112 @@ def _necesidad(doc):
          "profesional de la salud, uso de catálogos fundamentales como el Cuadro Básico y "
          "Catálogo de Medicamentos, y mecanismos de cifrado para el intercambio de "
          "información.")
+    medico = (M.costo_por_estudio(130)[0], M.costo_por_estudio(108)[1])
+    hospital = M.costo_por_estudio(1000)
     para(doc,
-         "Al satisfacer estas necesidades se disminuye el riesgo de abandono clínico por parte "
-         "del paciente al ofrecerle mayor claridad en sus indicaciones. En última instancia, "
-         "la plataforma posiciona a la práctica médica como un servicio ágil, seguro e "
-         "innovador, otorgándole una ventaja tecnológica y operativa en un mercado de salud "
-         "altamente competitivo.")
+         "El valor económico se calculó en la sección 24 con el gasto real de la "
+         "infraestructura. Si un solo médico absorbe todo el costo, cada estudio cuesta de %d a "
+         "%d pesos; en un hospital que procese 1 000 estudios al mes baja a entre %d y %d pesos, "
+         "menos del 1 %% de lo que cuesta un ECG. De ahí la propuesta de vender por hospital y "
+         "no por médico (SC-20). Ese modelo no se ha contrastado con quien decide la compra en "
+         "un hospital (SC-13), y ese contraste queda para después de la presentación."
+         % (round(medico[0]), round(medico[1]), round(hospital[0]), round(hospital[1])))
+
+    h2(doc, "7.1 Justificación contrastada con el trabajo de campo")
+    para(doc,
+         "Las dos entrevistas y las tres encuestas de las secciones 20 a 23 respaldaron unas "
+         "partes de la propuesta y cuestionaron otras. La tabla registra ambas cosas para cada "
+         "elemento y cómo quedó en el proyecto.")
+    table(doc,
+          ["Elemento de la propuesta", "Lo respalda", "Lo cuestiona", "Cómo queda"],
+          [
+              ["Entrada por fotografía del ECG impreso",
+               "C2 (sección 21). El lector leyó 14 de 18 hojas reales de un hospital y rechazó "
+               "las otras cuatro en lugar de leerlas mal.",
+               "R4: la médica jubilada preferiría la señal digital del equipo (sección 22).",
+               "Se mantiene. La señal digital queda como SC-15."],
+              ["Cola de estudios ordenada por riesgo",
+               "R1: triaje en paralelo en urgencias (sección 22). En la encuesta C, dos de seis "
+               "eligieron la demora.",
+               "D2 y G3: el médico en formación la usaría después de su propia lectura "
+               "(sección 21).",
+               "Se mantiene (SC-09). El desacuerdo sigue abierto y el modo de verificación "
+               "posterior (SC-08) sigue en propuesta."],
+              ["Cuatro clases diagnósticas",
+               "El estudio mide frecuencia, QRS y QTc, y la cola marca riesgo alto con 130 lpm "
+               "o más, 40 lpm o menos, o QTc de 500 ms o más, y riesgo medio con QRS de 120 ms "
+               "o más.",
+               "C1 y G2: el informante pidió taquiarritmias, bradiarritmias y alteraciones de "
+               "la conducción.",
+               "Se acota a las cuatro clases. Las alteraciones de frecuencia y de QRS se "
+               "señalan por medición, sin nombrar el ritmo. La ampliación (SC-07) espera a los "
+               "asesores."],
+              ["Respuesta en menos de 5 s",
+               "D3 (sección 21). El lector tarda 3.1 s de media por fotografía.", "—",
+               "Respaldado (RNF-05)."],
+              ["Validación médica obligatoria",
+               "D6 (sección 21), R5 (sección 22). El 56.0 % validaría la propuesta de la IA.",
+               "El 19.2 % no confiaría en un prediagnóstico automatizado (R-09).",
+               "Respaldado; R-09 sigue vigente."],
+              ["Explicación del prediagnóstico",
+               "El 69.2 % valora el resaltado de anomalías y cinco de seis lo piden en la "
+               "encuesta C (F4).",
+               "R5: la IA no explica por qué decide.",
+               "Parcial (SC-17): se muestran las mediciones por derivación."],
+          ],
+          widths=[3.2, 4.5, 4.0, 4.2], size=8.5)
+    caption(doc, "Tabla 104. Justificación de la propuesta frente a la evidencia de campo.")
+    para(doc,
+         "La justificación que resiste el contraste es más estrecha que la de la versión "
+         "inicial. CardioDetect apoya la lectura del ECG impreso en cuatro clases, señala por "
+         "medición las alteraciones de frecuencia y de conducción, y no deja que una predicción "
+         "entre al expediente sin la validación del médico. La evidencia todavía no sostiene que "
+         "reduzca el tiempo de atención; eso lo mide el indicador I-1. La parte clínica descansa "
+         "en dos entrevistas y en encuestas no probabilísticas, y el contraste con un "
+         "cardiólogo en ejercicio (SC-12) se busca en la validación con el aplicativo.")
+
+    h2(doc, "7.2 Indicadores de impacto")
+    para(doc,
+         "Cinco indicadores miden si el sistema cambia algo en la práctica. Los cuatro primeros "
+         "se calculan con datos de la validación con el aplicativo y de la base de datos del "
+         "sistema; el quinto, con el gasto real de Azure.")
+    table(doc,
+          ["Clave", "Indicador", "Cálculo", "Meta", "Fuente y momento"],
+          [
+              ["I-1", "Tiempo de lectura de un ECG",
+               "Mediana de segundos por estudio de cada médico evaluador, con y sin el "
+               "prediagnóstico, sobre estudios distintos en cada condición",
+               "Menor con el prediagnóstico que sin él",
+               "Cronómetro en las sesiones del 19 al 30 de octubre (SC-19)"],
+              ["I-2", "Concordancia entre el médico y la IA",
+               "Estudios que el médico autoriza sin corregir entre estudios validados",
+               "0.85 o más, la exactitud mínima de la sección 14.3",
+               "Tabla de validaciones, al cierre de la validación"],
+              ["I-3", "Priorización de los casos graves",
+               "Estudios que el médico confirma como infarto y que la cola había marcado en "
+               "riesgo alto, entre los confirmados como infarto",
+               "0.95 o más",
+               "Clase final validada y riesgo recalculado con la regla de la cola"],
+              ["I-4", "Tiempo hasta la validación",
+               "Mediana de horas entre la carga del estudio y su validación, por nivel de "
+               "riesgo", "Menor en riesgo alto que en riesgo bajo",
+               "Marcas de tiempo de la base de datos"],
+              ["I-5", "Costo por estudio",
+               "Gasto mensual de Azure entre estudios procesados en el mes",
+               "Menos de 3 pesos con 1 000 estudios al mes (1 % del cobro de un ECG)",
+               "Secciones 24 y 26, cada mes"],
+          ],
+          widths=[1.2, 2.9, 5.0, 3.2, 3.6], size=8.5)
+    caption(doc, "Tabla 105. Indicadores de impacto del proyecto.")
+    para(doc,
+         "No existe línea base del proceso en papel: nadie registró cuánto tardaban la lectura "
+         "ni la validación antes del sistema. Por eso I-1 compara a los mismos médicos con y sin "
+         "prediagnóstico dentro de la sesión, en lugar de compararlos con un dato histórico. "
+         "Con la sensibilidad actual para infarto (0.60), lo esperable es que I-3 quede debajo "
+         "de la meta, aunque las mediciones de frecuencia y de QTc pueden subir a riesgo alto "
+         "estudios en los que la IA no ve infarto. La ventana de validación está en curso y "
+         "todavía no produce mediciones. Un indicador con pocos casos se reportará como no "
+         "evaluable, y uno que no mejore se reportará tal cual.")
 
 
 def _impacto(doc):
@@ -264,12 +370,69 @@ def _alineacion(doc):
 
     h2(doc, "9.4 Objetivos de Desarrollo Sostenible")
     para(doc,
-         "El proyecto contribuye al **ODS 3 (Salud y Bienestar)** al desarrollar herramientas "
-         "que aceleran el triaje, promueven diagnósticos oportunos y ayudan a reducir la "
-         "mortalidad por enfermedades no transmisibles; y al **ODS 9 (Industria, Innovación e "
-         "Infraestructura)** al fomentar el desarrollo de software nacional aplicando "
-         "aprendizaje automático para modernizar la infraestructura tecnológica del sector "
-         "salud.")
+         "El proyecto se vincula con dos metas de la Agenda 2030 (Organización de las Naciones "
+         "Unidas, 2015). La **meta 3.4** pide reducir en un tercio, de aquí a 2030, la "
+         "mortalidad prematura por enfermedades no transmisibles mediante su prevención y "
+         "tratamiento; las enfermedades cardiovasculares son la primera de ellas, y CardioDetect "
+         "apunta a que un infarto se lea antes y con menos errores. La **meta 9.5** pide "
+         "aumentar la investigación científica y mejorar la capacidad tecnológica de los "
+         "sectores industriales; el proyecto desarrolla en México un clasificador de ECG que "
+         "corre en CPU, con código y evaluación documentados. Ninguna de las dos contribuciones "
+         "está medida todavía: la sección 9.6 dice con qué indicador se mediría cada una.")
+
+    h2(doc, "9.5 Programa Sectorial de Salud 2025-2030")
+    para(doc,
+         "El programa sectorial vigente se publicó en el Diario Oficial de la Federación el 4 de "
+         "septiembre de 2025 (Secretaría de Salud, 2025) y fija seis objetivos. El proyecto toca "
+         "tres de ellos. El objetivo 2 busca incrementar la capacidad resolutiva y la calidad de "
+         "la atención, y su línea de acción 2.2.3 hace obligatorios en el sistema nacional de "
+         "salud los protocolos para disminuir la mortalidad por infarto agudo de miocardio, "
+         "entre otros padecimientos; el prediagnóstico y la alerta de riesgo alto apoyan esa "
+         "detección temprana. El objetivo 3 incluye la estrategia 3.2, que impulsa la receta "
+         "médica electrónica (línea 3.2.1), y el módulo de recetas del sistema sigue esa "
+         "dirección. El objetivo 5 busca integrar y modernizar el sistema de salud: la línea "
+         "5.3.2 promueve el expediente clínico electrónico y la estrategia 5.4 los esquemas de "
+         "salud digital, con la telemedicina en la línea 5.4.1. El expediente con estudios, "
+         "notas y recetas y la aplicación del paciente se inscriben ahí.")
+    para(doc,
+         "La alineación tiene un límite que conviene dejar escrito. El programa habla de "
+         "instituciones públicas y de expediente unificado, y CardioDetect es un prototipo que "
+         "no se integra con los sistemas de ninguna institución ni intercambia información con "
+         "ellos (sección 11.2).")
+
+    h2(doc, "9.6 Trazabilidad de la alineación")
+    table(doc,
+          ["Referencia", "Qué pide", "Dónde la atiende el proyecto", "Indicador",
+           "Estado al 20 de octubre"],
+          [
+              ["ODS, meta 3.4", "Menos mortalidad prematura por enfermedades no "
+                                "transmisibles",
+               "Cola por riesgo y alerta de riesgo alto (sección 6.2)",
+               "I-3 (priorización de casos graves)",
+               "Sin medir; sensibilidad para infarto de 0.60"],
+              ["ODS, meta 9.5", "Capacidad tecnológica y desarrollo nacional",
+               "Clasificador propio que corre en CPU, con su evaluación documentada (sección "
+               "17.3)",
+               "O1 y O2 (sección 14.3)", "O2 cumplido; O1 cumplido en parte"],
+              ["Programa sectorial, línea 2.2.3", "Protocolos contra la mortalidad por "
+                                                  "infarto",
+               "Prediagnóstico con validación médica y alerta de riesgo alto",
+               "I-1 e I-4 (tiempos de lectura y de validación)",
+               "En medición, del 19 al 30 de octubre"],
+              ["Programa sectorial, línea 3.2.1", "Receta médica electrónica",
+               "Recetas con catálogo y firma simple (sección 6.2)", "RF de recetas (sección 13)",
+               "Implementado; sin firma avanzada"],
+              ["Programa sectorial, líneas 5.3.2 y 5.4.1",
+               "Expediente clínico electrónico y salud digital",
+               "Expediente, aplicación del paciente, citas y mensajes",
+               "Pruebas del flujo clínico (O4)", "Implementado; sin interoperabilidad"],
+              ["NOM-024-SSA3-2012", "Firma electrónica avanzada y cifrado",
+               "HTTPS, cifrado de 128 bits como decisión de diseño y firma simple con segunda "
+               "contraseña",
+               "RNF-02", "Firma avanzada fuera del prototipo (sección 11.1)"],
+          ],
+          widths=[2.8, 3.0, 4.0, 3.0, 3.1], size=8.5)
+    caption(doc, "Tabla 106. Trazabilidad entre las referencias estratégicas y el proyecto.")
 
 
 def _alcance(doc):
@@ -420,8 +583,9 @@ def _objetivos(doc):
          "confidencialidad y escalabilidad en la nube.")
 
     h2(doc, "12.2 Objetivos específicos")
-    para(doc, "Para alcanzar el objetivo general se establecen las siguientes metas técnicas "
-              "e iterativas:")
+    para(doc, "Para alcanzar el objetivo general se establecieron las siguientes metas técnicas "
+              "e iterativas. La sección 28.3.1 fija para cada una su meta medible, su fecha "
+              "límite y el resultado clave con que se sigue:")
     bullets(doc, [
         "**Diseñar y entrenar el pipeline de inteligencia artificial.** Desarrollar el núcleo "
         "predictivo en Python implementando las capas de detección del cuadriculado, las 12 "
@@ -457,10 +621,109 @@ def _objetivos(doc):
         "longitudes de llave de al menos 128 bits para el intercambio de información personal "
         "y recetas.",
         "**Recabar evidencia empírica de aceptación.** Aplicar encuestas a médicos y a "
-        "usuarios y entrevistar a médicos especialistas que interpreten electrocardiogramas en "
+        "usuarios y entrevistar a médicos que interpreten electrocardiogramas en "
         "su práctica, para sustentar los requerimientos y evaluar la pertinencia clínica de la "
         "solución (secciones 20 a 24).",
     ])
+    _investigacion(doc)
+
+
+def _investigacion(doc):
+    h2(doc, "12.3 Pregunta de investigación e hipótesis")
+    para(doc,
+         "La pregunta que guió el desarrollo fue la misma que plantea el reporte de titulación: "
+         "¿es posible construir un sistema que, a partir de la fotografía de un "
+         "electrocardiograma impreso, reconstruya la señal, proponga un prediagnóstico que el "
+         "médico pueda entender y verificar, y lo integre a un expediente y a un canal con el "
+         "paciente, con un costo que una institución pueda pagar y sin sustituir el juicio del "
+         "médico?")
+    para(doc,
+         "De ella salieron cuatro hipótesis, cada una con un indicador y un criterio fijados "
+         "antes de medir:")
+    table(doc,
+          ["Clave", "Hipótesis", "Indicador y criterio"],
+          [
+              ["H1", "La señal reconstruida de una fotografía conserva la información "
+                     "diagnóstica necesaria para clasificar en cuatro clases.",
+               "Exactitud en validación cruzada de 0.85 o más y sensibilidad para infarto de "
+               "0.95 o más."],
+              ["H2", "El modelo aprende la morfología del trazo y no rasgos del proceso de "
+                     "adquisición (tamaño de la imagen, escala, márgenes).",
+               "Sólo con rasgos de calibración, el modelo rinde al azar; sólo con morfología, "
+               "rinde igual que el completo (diferencia de 0.02 o menos)."],
+              ["H3", "Guiarse por el papel milimétrico permite rechazar lo que no es un ECG sin "
+                     "rechazar los estudios legítimos.",
+               "Todas las imágenes que no son ECG, rechazadas; la mayoría de las hojas reales, "
+               "leídas con las derivaciones en su lugar."],
+              ["H4", "Las mediciones sobre la fotografía se acercan a las que imprime el equipo.",
+               "Frecuencia dentro de ±5 lpm y QRS dentro de ±20 ms frente a lo impreso."],
+          ],
+          widths=[1.3, 7.2, 7.4], size=9)
+    caption(doc, "Tabla 107. Hipótesis del proyecto.")
+
+    h2(doc, "12.4 Tipo de estudio y matriz de congruencia")
+    para(doc,
+         "La investigación es **aplicada**, porque resuelve un problema concreto con tecnología "
+         "existente. En la parte técnica es **experimental**: se varió la versión del sistema "
+         "(lector y modelo) y se midió su efecto sobre la exactitud, la sensibilidad por clase, "
+         "las hojas leídas, el rechazo de imágenes que no son ECG y el error de las mediciones, "
+         "con la partición de los datos, los hiperparámetros y el conjunto de fotografías de "
+         "prueba controlados. En la parte de campo es **descriptiva y transversal**: las "
+         "encuestas y entrevistas describieron la situación en un momento, sin intervenir. El "
+         "enfoque es mixto. Esta declaración es la misma en este documento y en el reporte de "
+         "titulación, y sustituye las del borrador de la memoria (proyectual, "
+         "descriptivo-correlacional), que no coincidían entre sí.")
+    para(doc,
+         "La matriz de congruencia enlaza cada objetivo específico de la sección 12.2 con la "
+         "hipótesis o el supuesto que lo pone a prueba, el indicador, el instrumento y el "
+         "resultado obtenido.")
+    table(doc,
+          ["Objetivo (sección 12.2)", "Hipótesis o supuesto", "Indicador", "Instrumento",
+           "Resultado al 20 de octubre"],
+          [
+              ["Diseñar y entrenar el pipeline de IA", "H1",
+               "Exactitud con ECG distintos", "Validación cruzada 5 × 5 sobre 490 ECG",
+               "0.903 ± 0.019: cumplida"],
+              ["Priorizar la sensibilidad clínica", "H1",
+               "Sensibilidad para infarto", "La misma validación (CP-28)",
+               "0.60: no cumplida"],
+              ["Validar la honestidad del modelo", "H2",
+               "Exactitud sólo con calibración y sólo con morfología",
+               "Experimento de control y prueba de permutación",
+               "0.333 y 0.906 frente a 0.903; p = 0.02: confirmada"],
+              ["Diseñar y entrenar el pipeline de IA (lector)", "H3",
+               "Rechazo de imágenes que no son ECG y hojas leídas",
+               "18 hojas reales de un hospital e imágenes que no son ECG",
+               "Todas rechazadas y 14 de 18 leídas: confirmada en parte"],
+              ["Implementar el flujo de validación (HITL)", "H4",
+               "Error de frecuencia y de QRS frente a lo impreso",
+               "Hojas de hospital con mediciones impresas",
+               "Confirmada para frecuencia y QRS; refutada para el QT"],
+              ["Backend, web, móvil e infraestructura",
+               "Supuesto: el sistema cumple los RF y RNF",
+               "Requerimientos con caso de prueba ejecutado",
+               "Documento de Pruebas e integración continua",
+               "512 pruebas en verde (5 de octubre)"],
+              ["Recabar evidencia de aceptación",
+               "Supuesto: el médico acepta validar la propuesta de la IA",
+               "Médicos dispuestos a validar", "Encuesta A, reactivo 10",
+               "56.0 % sí y 28.0 % no: se sostiene en parte"],
+              ["Recabar evidencia de aceptación",
+               "Supuesto: el prediagnóstico reduce el tiempo de lectura",
+               "I-1 (sección 7.2)", "Cronómetro en la validación con el aplicativo",
+               "Pendiente: ventana del 19 al 30 de octubre"],
+          ],
+          widths=[3.4, 2.8, 3.3, 3.3, 3.1], size=8.5)
+    caption(doc, "Tabla 108. Matriz de congruencia de la investigación.")
+    para(doc,
+         "Ningún instrumento de campo pasó por juicio de expertos ni por prueba piloto antes de "
+         "aplicarse, y dos defectos lo muestran: el reactivo 4 de la encuesta B salió con una "
+         "opción sin etiquetar (sección 20.4.1) y la encuesta C salta del bloque D al reactivo "
+         "F4 (sección 23.4). Por eso sus resultados describen a quienes respondieron y no se "
+         "generalizan. La revisión por expertos de los instrumentos queda como trabajo "
+         "posterior a la presentación, con el juicio de expertos y la prueba piloto que "
+         "proponen Escobar-Pérez y Cuervo-Martínez (2008) y Hernández-Sampieri y Mendoza "
+         "(2018) para establecer la validez de contenido.")
 
 
 def _requerimientos(doc):
@@ -469,7 +732,9 @@ def _requerimientos(doc):
     h2(doc, "13.1 Requerimientos funcionales")
     para(doc,
          "Los requerimientos funcionales detallan las acciones específicas que el sistema debe "
-         "permitir a los usuarios a través de sus distintas interfaces y módulos.")
+         "permitir a los usuarios a través de sus distintas interfaces y módulos. Los criterios de "
+         "aceptación de cada requerimiento y los requerimientos agregados en septiembre están en "
+         "la sección 28.3.2.")
 
     h3(doc, "13.1.1 Módulo de aplicación móvil (pacientes)")
     table(doc,

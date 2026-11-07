@@ -145,9 +145,40 @@ def _run(p, text, size=None, bold=False, italic=False, color=None):
     return r
 
 
+# Cada titulo numerado lleva un marcador «sec_5_5» (seccion 5.5): la matriz diagnostica enlaza
+# a esos marcadores desde sus columnas de avance.
+_TITULO_NUM = re.compile(r"^(\d+(?:\.\d+)*)\.? ")
+_MARCADORES = set()
+
+
+def marcador(num):
+    return "sec_" + num.replace(".", "_")
+
+
+def _marca(p):
+    m = _TITULO_NUM.match(p.text)
+    if not m or marcador(m.group(1)) in _MARCADORES:
+        return
+    nombre = marcador(m.group(1))
+    _MARCADORES.add(nombre)
+    ident = str(5000 + len(_MARCADORES))
+    inicio = OxmlElement("w:bookmarkStart")
+    inicio.set(qn("w:id"), ident)
+    inicio.set(qn("w:name"), nombre)
+    fin = OxmlElement("w:bookmarkEnd")
+    fin.set(qn("w:id"), ident)
+    pPr = p._p.find(qn("w:pPr"))
+    if pPr is not None:
+        pPr.addnext(inicio)
+    else:
+        p._p.insert(0, inicio)
+    p._p.append(fin)
+
+
 def h1(doc, text):
     p = doc.add_paragraph(style="Heading 1")
     _runs(p, text)
+    _marca(p)
     return p
 
 
@@ -166,18 +197,21 @@ def h1_sin_indice(doc, text):
 def h2(doc, text):
     p = doc.add_paragraph(style="Heading 2")
     _runs(p, text)
+    _marca(p)
     return p
 
 
 def h3(doc, text):
     p = doc.add_paragraph(style="Heading 3")
     _runs(p, text)
+    _marca(p)
     return p
 
 
 def h4(doc, text):
     p = doc.add_paragraph(style="Heading 4")
     _runs(p, text)
+    _marca(p)
     return p
 
 

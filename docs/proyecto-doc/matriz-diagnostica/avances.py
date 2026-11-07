@@ -120,4 +120,116 @@ AVANCES = [
          "**Parcial.** Ya existen 51 casos y la matriz de trazabilidad. La validación con el "
          "aplicativo quedó programada del 19 al 30 de octubre.",
      ]},
+
+    {"titulo": "Avance al 20 de octubre de 2026",
+     "fecha": "20 de octubre de 2026",
+     "pendientes": (
+         "Los seis elementos que seguían en 3 se atendieron con el Project Charter 2.9, que "
+         "además se comparó con otro Charter de la carrera hecho en el plantel Colomos y tomó "
+         "de él los apartados que le faltaban (sección 27). Para la presentación del 18 de "
+         "noviembre quedan tres pendientes: que los asesores resuelvan las solicitudes mayores "
+         "y firmen la hoja de aprobación, que la validación con el aplicativo produzca las "
+         "mediciones de los indicadores I-1 a I-4, y la decisión sobre el reentrenamiento del "
+         "modelo, cuya sensibilidad para infarto (0.60) es el único criterio técnico sin "
+         "cumplir."),
+     "filas": {
+         1: (4, "El Charter 2.9 cita en la sección 5 a la OMS (2021), al INEGI (2024) y a Cook "
+                "et al. (2020) y retira la afirmación, sin respaldo, de esperas de días o "
+                "semanas. La sección 5.5 reúne la evidencia de cada eje: tres confirmados y la "
+                "demora como hipótesis, que percibe el 50.0 % y niega el 30.8 %. Falta medir "
+                "el tiempo de lectura (SC-19, indicador I-1) en la validación, que está abierta "
+                "y todavía sin datos."),
+         2: (4, "La sección 7.1 del Charter 2.9 contrasta cada elemento de la propuesta con las "
+                "dos entrevistas y las tres encuestas. La justificación quedó acotada a las "
+                "cuatro clases, y las alteraciones de frecuencia y de QRS se señalan por "
+                "medición: la cola marca riesgo alto con 130 lpm o más, 40 o menos, o QTc de "
+                "500 ms o más. SC-07 sigue sin decisión de los asesores, y el contraste con un "
+                "cardiólogo en ejercicio (SC-12) se busca en la validación."),
+         3: (4, "El Charter 2.9 define cinco indicadores de impacto con cálculo, meta y fuente "
+                "(sección 7.2): tiempo de lectura con y sin prediagnóstico, concordancia entre "
+                "médico e IA, priorización de los infartos, tiempo hasta la validación y costo "
+                "por estudio. La «ventaja competitiva» sin datos de la sección 7 se sustituyó por "
+                "el cálculo de la sección 24 (de 1 a 3 pesos por estudio con 1 000 al mes). El "
+                "modelo de venta sigue sin contrastarse con un hospital (SC-13)."),
+         4: (4, "La sección 9 del Charter 2.9 vincula el proyecto con las metas 3.4 y 9.5 de "
+                "los ODS y con el Programa Sectorial de Salud 2025-2030 (DOF, 4 de septiembre "
+                "de 2025): líneas 2.2.3 (infarto), 3.2.1 (receta electrónica), 5.3.2 "
+                "(expediente clínico electrónico) y 5.4.1 (telemedicina), con un indicador por "
+                "referencia (sección 9.6). El Documento Técnico ya cita la norma de 2012; sólo "
+                "el borrador de la memoria en Obsidian conserva la de 2010. La firma avanzada "
+                "sigue como limitación."),
+         5: (4, "El Charter 2.9 incorporó la pregunta de investigación y las hipótesis H1 a H4 "
+                "(sección 12.3), y la matriz de congruencia enlaza cada objetivo específico con "
+                "su indicador y su resultado (sección 12.4). Las ampliaciones de alcance de "
+                "septiembre quedaron como solicitudes retroactivas (SC-21 a SC-28). Los "
+                "objetivos específicos conservan su redacción como actividades."),
+         6: (4, "El 5 de octubre pasaron 512 pruebas automatizadas y la integración continua "
+                "quedó en verde en sus ocho trabajos. El Documento de Pruebas 1.2 conserva como "
+                "fallido el caso CP-28, la sensibilidad para infarto. Los criterios de éxito del "
+                "Charter 2.9 (sección 27.4) fijan umbral y evidencia para el sistema, el modelo "
+                "y la gestión. Falta la evidencia con usuarios."),
+         7: (4, "El Charter 2.8 agregó la sección 26 con el gasto real de Azure: 26.60 USD del "
+                "12 de septiembre al 4 de octubre, unos 41 USD al mes, de modo que el crédito "
+                "alcanza hasta finales de noviembre. La 2.9 agregó los hitos con su evidencia y "
+                "el desglose del trabajo (secciones 27.2 y 27.3). Dos hitos de octubre no se "
+                "cumplieron: la decisión de las solicitudes y la firma del Charter. Falta el "
+                "registro de horas reales."),
+         8: (4, "La matriz de riesgos registra como materializado el problema del conjunto de "
+                "datos (R-01) y bajó R-03 a probabilidad media con el gasto real. El Charter 2.9 "
+                "añadió un plan de contingencia con disparador, respuesta y responsable para "
+                "seis situaciones hasta la presentación (sección 27.5). La matriz sigue sin "
+                "responsable ni fecha de revisión por riesgo."),
+         9: (4, "El Charter 2.9 declara un solo tipo de estudio, el mismo del reporte de "
+                "titulación: aplicada, experimental en la parte técnica, descriptiva y "
+                "transversal en la de campo, con enfoque mixto. La matriz de congruencia enlaza "
+                "objetivos, hipótesis, indicadores, instrumentos y resultados (sección 12.4). Los "
+                "instrumentos aplicados no pasaron por juicio de expertos: se declara como "
+                "limitación y sus resultados no se generalizan."),
+         10: (4, "El Charter 2.9 registra ADR-008 (Container Apps para los tres servicios, con "
+                 "los secretos en la configuración de cada contenedor) y ADR-009 (segundo factor "
+                 "con TOTP y dispositivos de confianza). La exportación a PDF y JSON (SC-02) "
+                 "sigue sin diseño."),
+         11: (4, "Sin cambios en el reparto de la sección 25.5. La sección 27.1 del Charter 2.9 "
+                 "deja escrita la autoridad del Project Manager y quién autoriza el proyecto, y "
+                 "el plan de contingencia (sección 27.5) dice cuándo entra el suplente."),
+         12: (4, "La sesión con los asesores se hizo antes del 9 de octubre sin decidir ninguna "
+                 "solicitud. El Charter 2.9 adoptó un formato de minuta (sección 19.2.4), reunió "
+                 "las veinte solicitudes en un registro con quién decide cada una (19.3.4) y "
+                 "registró ocho cambios de septiembre como solicitudes retroactivas (19.3.5). "
+                 "Las ocho decisiones que tocaban al Project Manager o a un componente quedaron "
+                 "registradas; siguen abiertas ocho de los asesores, las retroactivas y dos del "
+                 "equipo."),
+         13: (4, "Sin cambios en el registro. Al cardiólogo en ejercicio (I-07) se le busca en "
+                 "la validación, y la consulta al responsable de compra (I-08) quedó diferida a "
+                 "después de la presentación (SC-13)."),
+         14: (4, "Sin cambios en la matriz. La hoja de aprobación del Charter 2.9 (sección 27.7) "
+                 "es el medio para que los tres integrantes y los asesores la validen junto con "
+                 "el resto del documento; todavía no tiene firmas."),
+         15: (4, "Se emitieron la 2.7 y la 2.8 (5 de octubre) y la 2.9 (20 de octubre, 106 "
+                 "páginas). La 2.9 se comparó con otro Project Charter de Ingeniería en "
+                 "Desarrollo de Software del plantel Colomos (septiembre de 2026) y tomó de él "
+                 "lo que faltaba: autorización y patrocinio, hitos con evidencia, desglose del "
+                 "trabajo, criterios de éxito, contingencia, cierre y hoja de aprobación "
+                 "(sección 27). Falta firmar la hoja."),
+         16: (4, "El Charter 2.9 añadió la evidencia epidemiológica y la planeación en salud: "
+                 "OMS (2021), INEGI (2024), Cook et al. (2020), la Agenda 2030 (ONU, 2015) y el "
+                 "Programa Sectorial de Salud 2025-2030, verificado en el DOF. Siguen faltando "
+                 "las referencias de metodología y de validación de instrumentos, y una "
+                 "bibliografía única con la memoria."),
+     },
+     "prioridades": [
+         "**Avanzada.** El Charter 2.9 tiene pregunta, hipótesis, un solo tipo de estudio y la "
+         "matriz de congruencia (secciones 12.3 y 12.4). La validación de los instrumentos por "
+         "expertos queda como limitación declarada.",
+         "**Avanzada.** El Charter, el reporte y el Documento Técnico citan la norma de 2012, y "
+         "el Charter se vincula con el programa sectorial vigente. La firma avanzada queda como "
+         "limitación.",
+         "**Avanzada.** El Charter 2.9 suma hitos, desglose del trabajo, criterios de éxito y "
+         "hoja de aprobación (sección 27). Falta que la hoja se firme.",
+         "**Parcial.** La sesión con asesores se hizo sin decisiones. Quedaron registradas las "
+         "decisiones del Project Manager y de los componentes, y los cambios de septiembre como "
+         "retroactivos (secciones 19.3.4 y 19.3.5).",
+         "**En curso.** La ventana de validación (19 al 30 de octubre) está abierta y todavía "
+         "sin mediciones. Los indicadores de impacto ya tienen cálculo y meta (sección 7.2).",
+     ]},
 ]

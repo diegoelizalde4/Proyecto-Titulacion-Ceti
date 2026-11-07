@@ -9,14 +9,17 @@ Cada corte de seguimiento de avances.py se agrega como una columna más a la der
 las columnas de la plantilla conservan el diagnóstico original.
 """
 import copy
+import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 from docx import Document
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml.ns import qn
 from docx.shared import Pt, Twips
 
@@ -27,6 +30,12 @@ from contenido import DATOS, ESCALA, FILAS, LEYENDA, PRIORIDADES  # noqa: E402
 AQUI = Path(__file__).resolve().parent
 PLANTILLA = AQUI.parent / "Matriz diagnóstica Proyecto.docx"
 SALIDA = AQUI.parent / "Matriz diagnóstica-CardioDetect.docx"
+# Las referencias «sección N» de las columnas de avance enlazan al Project Charter. Si existe
+# enlaces_charter.json (marcador -> URL de la sección en Google Docs) se usan esas direcciones;
+# si no, el enlace abre el .docx del Charter, que está en la misma carpeta, en su marcador.
+CHARTER = AQUI.parent / "Project Charter CardioDetect.docx"
+ENLACES_DRIVE = AQUI / "enlaces_charter.json"
+AZUL_ENLACE = "0563C1"
 
 FUENTE = "Arial"
 TAM = 8
@@ -38,11 +47,13 @@ MARGEN_LATERAL = 425     # 0.75 cm: deja caber la tabla sin posicionarla fuera d
 ANCHOS_MATRIZ = {
     0: [450, 1500, 2450, 2900, 1100, 4150, 3223, 3500],
     1: [400, 1450, 1700, 2150, 1000, 2950, 2400, 2623, 4600],
+    2: [380, 1250, 1350, 1800, 850, 2400, 1900, 2100, 3600, 3643],
 }[len(AVANCES)]
 # Prioridad, Acción, Elementos, un avance por corte.
 ANCHOS_PRIORIDADES = {
     0: [1300, 15173, 2800],
     1: [1100, 8600, 1900, 7673],
+    2: [900, 6200, 1500, 5300, 5373],
 }[len(AVANCES)]
 
 
@@ -59,6 +70,84 @@ def _runs(p, texto, size=TAM, bold=False):
         r.bold = bold or (i % 2 == 1)
 
 
+def _marcadores_charter():
+    doc = Document(str(CHARTER))
+    return {b.get(qn("w:name")) for b in doc.element.body.iter(qn("w:bookmarkStart"))}
+
+
+MARCADORES = _marcadores_charter()
+URLS = json.loads(ENLACES_DRIVE.read_text(encoding="utf-8")) if ENLACES_DRIVE.exists() else {}
+NUM = r"\d+(?:\.\d+)*"
+REF = re.compile(rf"([Ss]ecci(?:ón|ones) )({NUM}(?:(?:, | y | e | a ){NUM})*)|\(({NUM})\)")
+
+
+def _marcador(num):
+    return "sec_" + num.replace(".", "_")
+
+
+def _hipervinculo(p, texto, num, size):
+    marca = _marcador(num)
+    h = OxmlElement("w:hyperlink")
+    if marca in URLS:
+        rid = p.part.relate_to(URLS[marca], RT.HYPERLINK, is_external=True)
+    else:
+        rid = p.part.relate_to(quote(CHARTER.name), RT.HYPERLINK, is_external=True)
+        h.set(qn("w:anchor"), marca)
+    h.set(qn("r:id"), rid)
+    h.set(qn("w:history"), "1")
+    r = OxmlElement("w:r")
+    rPr = OxmlElement("w:rPr")
+    fuentes = OxmlElement("w:rFonts")
+    for att in ("ascii", "hAnsi", "cs", "eastAsia"):
+        fuentes.set(qn(f"w:{att}"), FUENTE)
+    rPr.append(fuentes)
+    color = OxmlElement("w:color")
+    color.set(qn("w:val"), AZUL_ENLACE)
+    rPr.append(color)
+    for etiqueta in ("w:sz", "w:szCs"):
+        e = OxmlElement(etiqueta)
+        e.set(qn("w:val"), str(int(size * 2)))
+        rPr.append(e)
+    u = OxmlElement("w:u")
+    u.set(qn("w:val"), "single")
+    rPr.append(u)
+    r.append(rPr)
+    t = OxmlElement("w:t")
+    t.set(qn("xml:space"), "preserve")
+    t.text = texto
+    r.append(t)
+    h.append(r)
+    p._p.append(h)
+
+
+def _runs_enlazados(p, texto, size=TAM, bold=False):
+    """Como _runs, pero cada «sección N» que existe en el Charter queda como enlace."""
+    pos = 0
+    for m in REF.finditer(texto):
+        nums = re.findall(NUM, m.group(2)) if m.group(2) else [m.group(3)]
+        if not any(_marcador(n) in MARCADORES for n in nums):
+            continue
+        _runs(p, texto[pos:m.start()], size=size, bold=bold)
+        if m.group(3):                                   # «(19.3.4)»
+            _runs(p, "(", size=size, bold=bold)
+            _hipervinculo(p, m.group(3), m.group(3), size)
+            _runs(p, ")", size=size, bold=bold)
+        elif len(nums) == 1:                             # «sección 5.5»: enlace completo
+            _hipervinculo(p, m.group(0), nums[0], size)
+        else:                                            # «secciones 12.3 y 12.4»
+            _runs(p, m.group(1), size=size, bold=bold)
+            lista, i = m.group(2), 0
+            for n in re.finditer(NUM, lista):
+                _runs(p, lista[i:n.start()], size=size, bold=bold)
+                if _marcador(n.group(0)) in MARCADORES:
+                    _hipervinculo(p, n.group(0), n.group(0), size)
+                else:
+                    _runs(p, n.group(0), size=size, bold=bold)
+                i = n.end()
+        pos = m.end()
+    _runs(p, texto[pos:], size=size, bold=bold)
+
+
 def _formato(p, after=2, align=None):
     pf = p.paragraph_format
     pf.space_before = Pt(0)
@@ -68,8 +157,9 @@ def _formato(p, after=2, align=None):
         p.alignment = align
 
 
-def _escribe(cell, contenido, size=TAM, bold=False, align=None):
+def _escribe(cell, contenido, size=TAM, bold=False, align=None, enlaces=False):
     textos = contenido if isinstance(contenido, list) else [contenido]
+    escribe_runs = _runs_enlazados if enlaces else _runs
     p = cell.paragraphs[0]
     for r in list(p.runs):
         r._element.getparent().remove(r._element)
@@ -77,7 +167,7 @@ def _escribe(cell, contenido, size=TAM, bold=False, align=None):
         if i:
             p = cell.add_paragraph()
         _formato(p, after=2 if i < len(textos) - 1 else 0, align=align)
-        _runs(p, t, size=size, bold=bold)
+        escribe_runs(p, t, size=size, bold=bold)
 
 
 def _antes_de_tblLook(tblPr, el):
@@ -189,7 +279,7 @@ def _matriz(tabla):
         for k, av in enumerate(AVANCES):
             valor, texto = av["filas"][fila["n"]]
             cambio = "sin cambio" if valor == previo else f"antes {previo}"
-            _escribe(c[8 + k], [f"**Valoración: {valor}** ({cambio})", texto])
+            _escribe(c[8 + k], [f"**Valoración: {valor}** ({cambio})", texto], enlaces=True)
             previo = valor
 
 
@@ -212,10 +302,10 @@ def _agrega_columna(tabla, titulo):
         t.text = ""
 
 
-def _parrafo(doc, texto, size=TAM + 1, after=4, bold=False):
+def _parrafo(doc, texto, size=TAM + 1, after=4, bold=False, enlaces=False):
     p = doc.add_paragraph()
     _formato(p, after=after)
-    _runs(p, texto, size=size, bold=bold)
+    (_runs_enlazados if enlaces else _runs)(p, texto, size=size, bold=bold)
     return p
 
 
@@ -250,7 +340,7 @@ def _sintesis(doc):
         _escribe(fila.cells[1], accion)
         _escribe(fila.cells[2], elems, align=WD_ALIGN_PARAGRAPH.CENTER)
         for k, av in enumerate(AVANCES):
-            _escribe(fila.cells[3 + k], av["prioridades"][j])
+            _escribe(fila.cells[3 + k], av["prioridades"][j], enlaces=True)
         for c in fila.cells:
             c.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
     antes = {f["n"]: f["valor"] for f in FILAS}
@@ -280,10 +370,14 @@ def _seguimiento(doc, av, antes, ahora):
     if criticos:
         texto += f"Los elementos críticos del diagnóstico subieron: {lista(criticos, True)}. "
     if otros:
-        texto += f"También mejoraron {lista(otros)}. "
+        texto += (f"También mejoraron {lista(otros)}. " if criticos
+                  else f"Subieron a {max(ahora.values())} {lista(otros)}. ")
     minimo = min(ahora.values())
-    texto += (f"La valoración más baja es ahora {minimo}. " + av["pendientes"])
-    _parrafo(doc, texto)
+    if minimo == max(ahora.values()):
+        texto += f"Los {len(ahora)} elementos quedan en {minimo}. " + av["pendientes"]
+    else:
+        texto += f"La valoración más baja es ahora {minimo}. " + av["pendientes"]
+    _parrafo(doc, texto, enlaces=True)
 
 
 # --------------------------------------------------------------------------

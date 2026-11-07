@@ -263,11 +263,12 @@ def _estado(doc):
         "umbral de infarto con validación anidada y redesplegar la IA, o presentar el modelo "
         "1.2.0 con las cifras sin fuga. En cualquier caso hay que corregir las cifras en los "
         "demás documentos del proyecto que todavía citan 96.8 % de exactitud.",
-        "**Resolución de las solicitudes de cambio.** El trabajo de campo de las secciones 20 "
-        "a 24 generó veinte solicitudes y ninguna tiene decisión formal de los asesores. "
-        "Cinco ya están implementadas del todo o en parte (SC-01, SC-03, SC-05, SC-09 y SC-17) "
-        "y necesitan su aprobación. Las de mayor peso entre las abiertas son la ampliación del "
-        "alcance diagnóstico (SC-07) y el contraste del modelo económico (SC-10).",
+        "**Resolución de las solicitudes de cambio.** La sesión con los asesores de octubre "
+        "se realizó sin decisiones. Las solicitudes que tocaban al Project Manager o a un "
+        "componente ya tienen decisión registrada (sección 19.3.4); siguen abiertas ocho de "
+        "los asesores, ocho retroactivas (sección 19.3.5) y dos del equipo. Las de mayor peso "
+        "son la ampliación del alcance diagnóstico (SC-07) y el contraste del modelo "
+        "económico (SC-10).",
         "**Contraste con un cardiólogo en ejercicio.** No quedan entrevistas por hacer. El "
         "contraste que pedía SC-12 se buscará invitando a un cardiólogo a la validación con el "
         "aplicativo, y la perspectiva de un responsable de compra (SC-13) queda como trabajo "
@@ -403,9 +404,24 @@ def _riesgos(doc):
                "Aviso explícito en la interfaz y por escrito a los evaluadores; validación "
                "humana obligatoria antes de que cualquier predicción forme parte del "
                "expediente."],
+              ["R-14", "Concentración de tareas críticas en el Project Manager", "Media",
+               "Alto",
+               "**Activo.** El Project Manager es Product Owner y responsable del módulo de "
+               "IA, aprueba 11 de las 21 filas de la matriz RACI y tiene cinco de las once "
+               "actividades críticas (sección 25.5). Mitigación: suplente en cada actividad, "
+               "decisiones registradas y la operación del sistema a cargo de Diego Baca."],
+              ["R-15", "Citar normas o leyes que ya no están vigentes", "Baja", "Alto",
+               "**Materializado en septiembre:** la NOM-024-SSA3-2010 y la Ley Federal sobre "
+               "Metrología y Normalización estaban sustituidas (versiones 2.4 y 2.6). "
+               "Mitigación: verificar en el DOF cada fuente normativa antes de emitir una "
+               "versión."],
           ],
           widths=[1.1, 3.9, 1.5, 1.5, 7.9], size=8.5)
     caption(doc, "Tabla 14. Matriz de riesgos del proyecto.")
+    para(doc,
+         "La sección 28.3.3 asigna a cada riesgo un responsable y el hecho que lo dispara, con "
+         "su estado al 25 de octubre. La matriz se revisa en cada revisión de sprint y, hasta "
+         "la presentación, el 30 de octubre, el 6 de noviembre y el 13 de noviembre.")
 
 
 def _organizacion(doc):
@@ -505,6 +521,33 @@ def _organizacion(doc):
           ],
           widths=[5.2, 5.3, 5.4], size=9)
     caption(doc, "Tabla 16. Matriz de escalamiento.")
+
+    h3(doc, "19.2.4 Minutas")
+    para(doc,
+         "Hasta septiembre las reuniones con asesores no dejaron minuta, y el diagnóstico de la "
+         "matriz lo señaló como la falta que impedía demostrar que el control de cambios se "
+         "ejecutaba. Desde esta versión cada reunión con asesores y cada sincronización en la "
+         "que se decida una solicitud de cambio se registra con el formato siguiente, en la "
+         "carpeta de bitácoras del repositorio.")
+    table(doc,
+          ["Campo", "Contenido"],
+          [
+              ["Fecha y modalidad", "Día, hora, presencial o en línea."],
+              ["Asistentes", "Nombre y papel de cada persona."],
+              ["Temas", "Puntos tratados, con la solicitud de cambio o el riesgo al que se "
+                        "refieren."],
+              ["Acuerdos", "Qué se decidió: aceptada, rechazada o diferida, con su "
+                           "justificación."],
+              ["Responsable y fecha", "Quién ejecuta cada acuerdo y para cuándo."],
+              ["Pendientes", "Lo que pasa a la siguiente reunión."],
+          ],
+          widths=[4.0, 11.9], size=9)
+    caption(doc, "Tabla 109. Formato de minuta.")
+    para(doc,
+         "La reunión con los asesores programada antes del 9 de octubre de 2026 se realizó, "
+         "pero no resolvió ninguna solicitud de cambio. El registro de la sección 19.3.4 reúne "
+         "las que les corresponden, para que se resuelvan antes de la presentación del 18 de "
+         "noviembre.")
 
     h2(doc, "19.3 Control de cambios")
     para(doc,
@@ -637,6 +680,125 @@ def _organizacion(doc):
                "pruebas pasan a la corrida del 5 de octubre (512 pruebas) y la integración continua "
                "queda en verde.",
                "Diego Alejandro Elizalde Ortiz"],
+              ["2.9", "20/10/2026",
+               "Atiende los elementos con valoración 3 de la matriz diagnóstica. La sección 5 "
+               "cita la OMS, el INEGI y Cook et al. y separa los ejes confirmados de la demora, "
+               "que sigue sin medirse (5.5). La sección 7 contrasta la justificación con el "
+               "trabajo de campo (7.1) y define cinco indicadores de impacto (7.2). La sección 9 "
+               "se vincula con las metas 3.4 y 9.5 de los ODS y con el Programa Sectorial de "
+               "Salud 2025-2030 (9.5 y 9.6). Nuevas secciones 12.3 y 12.4 con la pregunta, las "
+               "hipótesis, el tipo de estudio y la matriz de congruencia. Se registran ADR-008 y "
+               "ADR-009, el formato de minuta (19.2.4), el registro de decisiones (19.3.4) y "
+               "ocho solicitudes retroactivas (19.3.5). Nueva sección 27 con la autorización, "
+               "los hitos, la estructura de desglose del trabajo, los criterios de éxito, el "
+               "plan de contingencia, el cierre y la hoja de aprobación, tomados de la "
+               "comparación con otro Charter del CETI. Las referencias pasan a la sección 28.",
+               "Diego Alejandro Elizalde Ortiz"],
+              ["2.10", "25/10/2026",
+               "Nueva sección 28 con las 46 acciones que fijó la matriz diagnóstica del 13 de "
+               "septiembre, el lugar del documento donde se atiende cada una y su estado, y las "
+               "cinco acciones prioritarias. Se completan las acciones que dependían sólo de este "
+               "documento: objetivos con meta, fecha y OKR (28.3.1), criterios de aceptación de "
+               "los requerimientos y ocho requerimientos agregados (28.3.2), responsable y "
+               "disparador de cada riesgo (28.3.3) y recursos desplegados en Azure (28.3.4). La "
+               "matriz de riesgos suma R-14 y R-15, el objetivo de la sección 12.2 deja de "
+               "prometer entrevistas a especialistas y se agregan referencias de metodología de "
+               "la investigación (29.9). Las referencias pasan a la sección 29.",
+               "Diego Alejandro Elizalde Ortiz"],
           ],
           widths=[1.6, 2.2, 8.6, 3.5], size=9)
     caption(doc, "Tabla 18. Historial de versiones del Project Charter.")
+    _registro_decisiones(doc)
+
+
+# Solicitudes de cambio: clave, tipo, quien aprueba (seccion 19.3.2), estado y decision
+DECISIONES = [
+    ("SC-01", "Mayor", "Asesores", "Implementada (17/09)",
+     "Sin decisión de los asesores (sesión de octubre)"),
+    ("SC-02", "Medio", "Equipo", "Propuesta", "Sin decisión"),
+    ("SC-03", "Menor", "Responsable del componente", "Implementada",
+     "Aceptada al implementarse"),
+    ("SC-04", "Menor", "Responsable del componente", "Propuesta", "Sin decisión"),
+    ("SC-05", "Mayor", "Asesores", "Parcial",
+     "Sin decisión de los asesores (sesión de octubre)"),
+    ("SC-06", "Menor", "Project Manager", "Diferida",
+     "29/09: el único trabajo de campo que queda es la validación con el aplicativo; el "
+     "reactivo 4 se reporta como no interpretable"),
+    ("SC-07", "Mayor", "Asesores", "Propuesta", "Sin decisión de los asesores (sesión de octubre)"),
+    ("SC-08", "Medio", "Equipo", "Propuesta", "Sin decisión"),
+    ("SC-09", "Menor", "Responsable del componente", "Implementada",
+     "Aceptada al implementarse"),
+    ("SC-10", "Mayor", "Asesores", "Propuesta", "Sin decisión de los asesores (sesión de octubre)"),
+    ("SC-11", "Mayor", "Asesores", "Propuesta", "Sin decisión de los asesores (sesión de octubre)"),
+    ("SC-12", "Menor", "Project Manager", "Aceptada",
+     "29/09: el cardiólogo en ejercicio se invita a la validación con el aplicativo"),
+    ("SC-13", "Menor", "Project Manager", "Diferida",
+     "29/09: queda para después de la presentación"),
+    ("SC-14", "Menor", "Project Manager", "Cerrada", "21/09: calculada en la sección 24"),
+    ("SC-15", "Mayor", "Asesores", "Propuesta", "Sin decisión de los asesores (sesión de octubre)"),
+    ("SC-16", "Mayor", "Asesores", "Diferida", "21/09: trabajo futuro; falta ratificarla"),
+    ("SC-17", "Medio", "Responsable del componente", "Parcial",
+     "Aceptada en parte: mediciones por derivación"),
+    ("SC-18", "Menor", "Asesores", "Propuesta", "Sin decisión de los asesores (sesión de octubre)"),
+    ("SC-19", "Menor", "Project Manager", "Aceptada",
+     "29/09: se mide en la validación del 19 al 30 de octubre"),
+    ("SC-20", "Mayor", "Asesores", "Propuesta", "Sin decisión de los asesores (sesión de octubre)"),
+]
+
+# Cambios hechos sin solicitud previa, registrados de forma retroactiva
+RETROACTIVAS = [
+    ("SC-21", "Verificación en dos pasos con Google Authenticator para médico y paciente, y "
+              "dispositivos de confianza en la aplicación", "13/09", "Mayor",
+     "La sección 11.3 la excluía"),
+    ("SC-22", "Citas con calendario, horario de atención y solicitud desde la aplicación",
+     "12/09", "Mayor", "Fuera del alcance de la sección 10"),
+    ("SC-23", "Alta del paciente por el médico con código de activación", "13/09", "Medio",
+     "Nuevo flujo y nuevos endpoints"),
+    ("SC-24", "Expediente con notas, imágenes y archivos", "12/09", "Medio",
+     "Cambio en el esquema de datos"),
+    ("SC-25", "Panel de administración y transferencia de pacientes entre médicos",
+     "17/09 y 18/09", "Medio", "Nuevos endpoints; la transferencia complementa SC-01"),
+    ("SC-26", "Mensajes entre paciente y médico, avisos y anuncios", "18/09", "Mayor",
+     "Fuera del alcance de la sección 10"),
+    ("SC-27", "Eliminación de estudios cargados por error", "23/09", "Menor",
+     "Ajuste del flujo de estudios"),
+    ("SC-28", "Alerta en tiempo real de estudios de riesgo alto; el paciente deja de ver el "
+              "prediagnóstico de la IA y recibe un aviso con precauciones", "24/09", "Mayor",
+     "Cambia lo que el paciente recibe"),
+]
+
+
+def _registro_decisiones(doc):
+    h3(doc, "19.3.4 Registro de decisiones sobre las solicitudes de cambio")
+    para(doc,
+         "El registro reúne en un solo lugar el estado de las veinte solicitudes de las "
+         "secciones 20 a 24 y quién debe decidir cada una según la sección 19.3.2. Las decisiones "
+         "que correspondían al Project Manager o al responsable de un componente ya están "
+         "tomadas y llevan su fecha. Las que corresponden al equipo o a los asesores siguen "
+         "abiertas.")
+    table(doc,
+          ["Clave", "Tipo", "Decide", "Estado", "Decisión registrada"],
+          [list(d) for d in DECISIONES],
+          widths=[1.4, 1.5, 3.4, 2.6, 7.0], size=8)
+    caption(doc, "Tabla 110. Registro de decisiones sobre las solicitudes de cambio.")
+    abiertas = sum(1 for d in DECISIONES if d[4].startswith("Sin decisión de los asesores"))
+    para(doc,
+         "Quedan %s solicitudes para los asesores, además de ratificar SC-16 y de las ocho "
+         "retroactivas de la sección 19.3.5, y dos para el equipo (SC-02 y SC-08). La de mayor "
+         "peso es SC-07, la ampliación del alcance diagnóstico. SC-01 y SC-05 ya están "
+         "implementadas del todo o en parte y su aprobación sería retroactiva."
+         % ["cero", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve",
+            "diez"][abiertas])
+
+    h3(doc, "19.3.5 Cambios implementados sin solicitud previa")
+    para(doc,
+         "Entre el 12 y el 24 de septiembre el sistema creció con pedidos del Product Owner que "
+         "no pasaron por el proceso de la sección 19.3.1. Se registran aquí como solicitudes "
+         "retroactivas, con el tipo que les corresponde por la sección 19.3.2, para que los "
+         "asesores las aprueben o pidan revertirlas. Desde el 13 de septiembre cada cambio "
+         "tiene su bitácora en la carpeta docs/cambios del repositorio.")
+    table(doc,
+          ["Clave", "Cambio", "Fecha", "Tipo", "Motivo del tipo"],
+          [list(r) for r in RETROACTIVAS],
+          widths=[1.4, 7.4, 2.1, 1.5, 3.5], size=8.5)
+    caption(doc, "Tabla 111. Solicitudes de cambio registradas de forma retroactiva.")

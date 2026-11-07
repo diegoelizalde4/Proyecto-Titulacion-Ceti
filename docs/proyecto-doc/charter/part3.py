@@ -302,6 +302,12 @@ def _enfoque(doc):
                           "OpenAPI.", "Aceptada · **definitiva**"],
               ["ADR-007", "Prototipo móvil en React Native/Expo en lugar de Kotlin nativo.",
                "Aceptada"],
+              ["ADR-008", "Azure Container Apps para los tres servicios, con los secretos en la "
+                          "configuración de cada contenedor en lugar de App Service y Key "
+                          "Vault (12 de septiembre).", "Aceptada · registrada en la v2.9"],
+              ["ADR-009", "Segundo factor con códigos TOTP (RFC 6238) para médico y paciente, "
+                          "secreto cifrado con AES-256-GCM y dispositivos de confianza en la "
+                          "aplicación (13 de septiembre).", "Aceptada · registrada en la v2.9"],
           ],
           widths=[2.0, 11.4, 2.5])
     caption(doc, "Tabla 10. Registro de decisiones de arquitectura vigentes.")

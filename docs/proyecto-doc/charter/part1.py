@@ -7,8 +7,8 @@ from charter_lib import (COVER_PNG, bullets, caption, code, h1, h1_sin_indice,
                          h2, h3, h4,
                          note, page_break, para, table, toc)
 
-FECHA = "5 de octubre de 2026"
-VERSION = "Versión 2.8"
+FECHA = "25 de octubre de 2026"
+VERSION = "Versión 2.10"
 
 
 def build(doc):
@@ -349,21 +349,27 @@ def _problematica(doc):
 
     h2(doc, "5.1 El cuello de botella clínico y diagnóstico")
     para(doc,
-         "Las enfermedades cardiovasculares constituyen la principal causa de muerte a nivel "
-         "mundial. En los sistemas de salud actuales, particularmente en México y gran parte "
-         "de América Latina, la atención oportuna de estas afecciones enfrenta un desafío "
-         "logístico y operativo significativo. El ECG es el estudio de primera línea para "
-         "detectar anomalías cardíacas como el infarto de miocardio o diversas arritmias; "
-         "aunque su toma es rápida, accesible y no invasiva, su correcta interpretación exige "
-         "un alto nivel de especialización médica.")
+         "Las enfermedades cardiovasculares son la principal causa de muerte en el mundo: la "
+         "Organización Mundial de la Salud estima 17.9 millones de defunciones al año (World "
+         "Health Organization, 2021). En México, las enfermedades del corazón causaron 189 210 "
+         "defunciones en 2023 y fueron la primera causa de muerte del país (INEGI, 2024). El ECG "
+         "es el estudio de primera línea para detectar el infarto de miocardio y las arritmias. "
+         "Su toma es rápida, barata y no invasiva, pero su lectura exige experiencia.")
     para(doc,
-         "La problemática central radica en el severo cuello de botella que existe en el "
-         "triaje y el diagnóstico cardiológico. Los sistemas de salud, públicos y privados, "
-         "operan con frecuencia bajo condiciones de saturación. Un paciente que se somete a un "
-         "ECG en una clínica de primer nivel a menudo debe esperar horas, días o incluso "
-         "semanas para que un cardiólogo evalúe el trazado y emita un diagnóstico definitivo. "
-         "En afecciones agudas o progresivas, ese retraso se traduce directamente en un riesgo "
-         "elevado para la vida del paciente o en daño irreversible al músculo cardíaco.")
+         "La lectura es el punto débil del proceso. En la revisión sistemática de Cook et al. "
+         "(2020), la precisión mediana con que los médicos interpretan un ECG fue de 54 %, y la "
+         "de los cardiólogos, de 74.9 %. Si el especialista no está disponible, el estudio "
+         "espera; si lo lee alguien con menos experiencia, crece el riesgo de error. En las "
+         "afecciones agudas cualquiera de los dos se traduce en daño al músculo cardíaco o en "
+         "riesgo para la vida del paciente.")
+    para(doc,
+         "El equipo no midió cuánto espera un paciente la interpretación de su estudio. La "
+         "versión inicial de este documento hablaba de esperas de días o semanas sin un dato "
+         "que lo respaldara, y la encuesta A confirmó esa percepción sólo a medias: el 50.0 % "
+         "del personal médico dijo que la lectura manual de un ECG de rutina le resta tiempo de "
+         "atención directa y el 30.8 % lo negó (sección 20.3.1). El tiempo de lectura con y sin "
+         "prediagnóstico se mide en la validación con el aplicativo (SC-19, indicador I-1 de "
+         "la sección 7.2).")
 
     h2(doc, "5.2 Fragmentación en el seguimiento del paciente")
     para(doc,
@@ -406,3 +412,41 @@ def _problematica(doc):
           ],
           widths=[3.0, 6.6, 6.3])
     caption(doc, "Tabla 2. Síntesis de la problemática por actor involucrado.")
+
+    h2(doc, "5.5 Evidencia que sostiene la problemática")
+    para(doc,
+         "La tabla reúne, para cada eje del problema, la evidencia publicada y la que levantó "
+         "el equipo en campo, y separa lo confirmado de lo que sigue sin medirse.")
+    table(doc,
+          ["Eje del problema", "Evidencia", "Fuente", "Estado"],
+          [
+              ["Carga de la enfermedad",
+               "17.9 millones de muertes al año en el mundo. En México, 189 210 en 2023, "
+               "primera causa de muerte.",
+               "World Health Organization (2021); INEGI (2024)", "Documentado"],
+              ["Error en la lectura del ECG",
+               "Precisión mediana de 54 % en médicos y de 74.9 % en cardiólogos. En la "
+               "encuesta C, tres de seis médicos eligieron el error como el problema que la "
+               "herramienta resuelve mejor.",
+               "Cook et al. (2020); sección 23", "Documentado"],
+              ["Demora por la lectura manual",
+               "El 50.0 % percibe que la lectura le resta tiempo de atención y el 30.8 % lo "
+               "niega. En la encuesta C, dos de seis eligieron la demora.",
+               "Secciones 20.3.1 y 23", "Confirmado a medias; tiempo sin medir (SC-19)"],
+              ["Fragmentación del seguimiento",
+               "El 69.2 % recibe siempre o con frecuencia a pacientes sin su historial, y el "
+               "57.7 % ve en la falta de apego al tratamiento la causa principal de recaídas.",
+               "Sección 20.3.1", "Confirmado"],
+              ["Falta de herramientas digitales",
+               "El 61.5 % no usa ningún software para los expedientes cardiológicos. El médico "
+               "en formación entrevistado recibe en papel los 10 a 30 ECG que lee cada semana.",
+               "Secciones 20.3.1 y 21", "Confirmado"],
+          ],
+          widths=[3.0, 6.4, 3.3, 3.2], size=8.5)
+    caption(doc, "Tabla 103. Evidencia de cada eje de la problemática.")
+    para(doc,
+         "Con esta evidencia el problema queda planteado sobre tres ejes confirmados, que son el "
+         "error de lectura, la fragmentación del seguimiento y la falta de herramientas "
+         "digitales, y uno que sigue como hipótesis: que la lectura manual retrasa la atención. "
+         "La justificación de la sección 7.1 y los indicadores de la sección 7.2 respetan esa "
+         "distinción.")

@@ -19,7 +19,8 @@ DATOS = [
                      "Roman Armando Cruz Melendrez (plataforma web y aplicación móvil)"],
      "Asesores del proyecto", ["Aldo Maciel Ruiz Arévalo", "Jorge Luis Baca Bravo",
                                "Dayri Alejandra Cruz Melendrez"]),
-    ("Fecha", [FECHA + " (diagnóstico)", "29 de septiembre de 2026 (primer avance)"],
+    ("Fecha", [FECHA + " (diagnóstico)", "29 de septiembre de 2026 (primer avance)",
+               "20 de octubre de 2026 (segundo avance)"],
      "Documento", "Matriz diagnóstica-CardioDetect"),
 ]
 

@@ -647,8 +647,9 @@ para("CardioDetect es un sistema distribuido de cuatro componentes desplegables 
 para("Tres exigencias del dominio clínico gobernaron el diseño. La seguridad del paciente obliga a que "
      "ninguna predicción automática se convierta en diagnóstico sin la validación de un médico. La "
      "trazabilidad exige registrar de forma inmutable cada decisión relevante, de modo que sea posible "
-     "reconstruir qué recomendó la IA, quién la revisó y qué se resolvió. El cumplimiento de la "
-     "NOM-024-SSA3-2010 condiciona el manejo, el cifrado y la firma de la información clínica. La "
+     "reconstruir qué recomendó la IA, quién la revisó y qué se resolvió. La NOM-024-SSA3-2012, que "
+     "el proyecto toma como referencia, condiciona el manejo, el cifrado y la firma de la "
+     "información clínica. La "
      "arquitectura que sigue está construida alrededor de esas tres exigencias.")
 para("Conviene leer este capítulo sabiendo que CardioDetect es hoy un prototipo académico y no un "
      "dispositivo médico certificado. El nivel de aislamiento, el dimensionamiento de instancias y el "
@@ -1287,8 +1288,9 @@ para("La tabla audit_log es la fuente de verdad sobre lo ocurrido en el sistema.
      "expediente—, la entidad afectada, la dirección IP y metadatos en JSONB. Un índice por actor y fecha "
      "hace eficiente reconstruir la actividad de un usuario.")
 
-h2("5.9 Cumplimiento NOM-024 en el modelo")
-para("El esquema materializa los requisitos que la NOM-024-SSA3-2010 impone a las recetas. Cada "
+h2("5.9 Requisitos de la NOM-024 en el modelo")
+para("El esquema atiende los requisitos de la NOM-024-SSA3-2012 que el prototipo cubre en las "
+     "recetas; la firma electrónica avanzada que pide la norma queda fuera del prototipo. Cada "
      "prescription_item referencia obligatoriamente una clave del catálogo de medicamentos, lo que "
      "elimina el texto libre. La firma se representa con el cambio de estado a signed y su marca "
      "temporal, queda ligada al médico que la ejecutó y se registra en la bitácora. La segunda "
