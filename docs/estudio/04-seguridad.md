@@ -1,5 +1,7 @@
 # CardioDetect: seguridad de la aplicación
 
+> **Nivel 2 de 3: ingeniería.** Este es el documento técnico del tema. El mismo tema está explicado para cualquier persona, con analogías, en `docs/niveles/basico/13-seguridad.md`, y analizado para maestría y doctorado en `docs/niveles/posgrado/13-seguridad.md`. **Estado al 6 de noviembre de 2026:** ninguna brecha se corrigió después del 27 de septiembre: el código del backend, la web y la app no ha cambiado desde entonces.
+
 Estado al 27 de septiembre de 2026. Parte del análisis de seguridad del 24 de septiembre (código,
 dependencias y peticiones de sólo lectura al sistema publicado) y lo completa con lo que se comprobó en
 Azure el 27: la regla del firewall de PostgreSQL, que había quedado como pregunta abierta, y la

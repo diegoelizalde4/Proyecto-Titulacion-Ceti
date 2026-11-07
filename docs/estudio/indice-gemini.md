@@ -1,7 +1,7 @@
 # CardioDetect: índice de la documentación
 
 Documentación del proyecto de titulación CardioDetect (CETI, Ingeniería en Desarrollo de Software),
-reunida el 7 de octubre de 2026. CardioDetect es una plataforma de apoyo al diagnóstico que clasifica
+reunida el 7 de octubre de 2026 y ampliada el 6 de noviembre con la documentación en tres niveles y el material de la presentación. CardioDetect es una plataforma de apoyo al diagnóstico que clasifica
 fotografías de electrocardiogramas impresos en cuatro clases (infarto agudo, latidos anormales,
 historial de infarto y normal) con validación obligatoria del médico (*human-in-the-loop*). Tiene
 cuatro componentes: un servicio de IA en Python (visión artificial clásica y XGBoost), un backend en
@@ -26,16 +26,24 @@ Cuando dos documentos den cifras distintas, manda el de fecha más reciente. Tre
 3. **El documento 90 es histórico.** Es el notebook del 21 de septiembre con el modelo 1.1.0 y cifras
    con fuga; se conserva por su código y sus gráficas.
 
+
+## Los tres niveles
+
+Desde el 6 de noviembre cada documento existe en tres versiones. El **nivel 1 (básico)** lo explica para
+cualquier persona, con analogías. El **nivel 2 (ingeniería)** es el documento original (01 a 07 y 10 a 17).
+El **nivel 3 (posgrado)** lo analiza para maestría y doctorado. El documento 20 dice qué archivo
+corresponde a cada nivel de cada tema.
+
 ## Documentos
 
 | # | Documento | Qué contiene | Fecha y vigencia |
 |---|---|---|---|
-| 01 | Project Charter (versión 2.8) | Acta del proyecto: alcance, objetivos, requerimientos, riesgos, encuestas, entrevistas a médicos, gastos reales del proyecto (Azure por medidor) y normas ISO | 5 de octubre de 2026 |
-| 02 | Documento técnico | Descripción completa del sistema y del modelo | Regenerado el 5 de octubre; diagramas de septiembre (aviso 2) |
+| 01 | Project Charter (versión 2.10) | Acta del proyecto: alcance, objetivos, requerimientos, riesgos, encuestas, entrevistas a médicos, gastos reales del proyecto (Azure por medidor), normas ISO; desde la 2.9, indicadores de impacto, alineación con el Programa Sectorial de Salud, matriz de congruencia, registro de decisiones, hitos, criterios de éxito y hoja de aprobación; desde la 2.10, las 46 acciones de la matriz diagnóstica con su estado y los criterios de aceptación | 25 de octubre de 2026 |
+| 02 | Documento técnico | Descripción completa del sistema y del modelo | Regenerado el 20 de octubre (cita la NOM-024-SSA3-2012); diagramas de septiembre (aviso 2) |
 | 03 | Enmaquetado | El proceso según la guía del CETI: ingeniería, desarrollo, calidad e implementación | Regenerado el 5 de octubre; diagramas de septiembre (aviso 2) |
 | 04 | Documento de pruebas (versión 1.2) | Estrategia, casos, matriz de trazabilidad y resultados de las pruebas | 5 de octubre de 2026 |
 | 05 | Necesidades del proyecto | 90 necesidades para completar y sostener el proyecto, 36 metodológicas | Regenerado el 5 de octubre |
-| 06 | Matriz diagnóstica | Evaluación diagnóstica del proyecto en 16 elementos, con su avance por corte | Corte del 29 de septiembre |
+| 06 | Matriz diagnóstica | Evaluación diagnóstica del proyecto en 16 elementos, con su avance por corte | Corte del 20 de octubre: los 16 elementos en 4 |
 | 07 | Reporte de titulación | Reporte de proyecto según la sección 4.1 de la guía de titulación del CETI (83 páginas), con diagramas del sistema desplegado | 6 de octubre de 2026; el documento formal más reciente |
 | 10 | Estudio: módulo de IA | El más detallado del modelo: lector de fotos, mediciones, 299 características, XGBoost con sus ecuaciones, evaluación sin fuga con intervalos de confianza, comparación de modelos, SHAP y preguntas de un sinodal. La sección 3 tiene las librerías, herramientas, clases y funciones de cada archivo | 27 de septiembre; sección 3 del 7 de octubre |
 | 11 | Estudio: arquitectura | Componentes, comunicación, flujos, decisiones, diseño contra lo construido, atributos de calidad. La sección 11 reúne todas las tecnologías del proyecto y para qué se usó cada una | 27 de septiembre; sección 11 del 7 de octubre |
@@ -45,6 +53,14 @@ Cuando dos documentos den cifras distintas, manda el de fecha más reciente. Tre
 | 15 | Estudio: datos | Modelo relacional, 19 tablas, ciclo de vida de un estudio, Blob Storage, datos personales y datos de la IA. La sección 16 dice con qué tecnología y qué funciones se escribe y se lee cada dato | 27 de septiembre; sección 16 del 7 de octubre |
 | 16 | Estudio: visión artificial | El lector de fotos (`ai/ecg_photo.py`) etapa por etapa: cuadrícula por autocorrelación, enderezado, tinta, filas con Viterbi, pulso de calibración, formato, escalas y derivaciones. La sección 2 cataloga sus librerías, sus 4 clases y sus 41 funciones | 5 de octubre; sección 2 del 7 de octubre |
 | 17 | Estudio: base de datos | PostgreSQL 16 en Azure: conexión, patrón de almacén, tablas columna por columna, índices, migraciones, consultas, transacciones, seguridad y calidad (ISO/IEC 25012). La sección 2 tiene las clases y funciones de la capa de datos | 5 de octubre; sección 2 del 7 de octubre |
+| 20 | Índice de los tres niveles | Qué es cada nivel y dónde está cada documento en sus tres versiones | 6 de noviembre de 2026 |
+| 21 a 27 | Nivel básico de los documentos formales | Charter, documento técnico, enmaquetado, pruebas, necesidades, matriz y reporte explicados para cualquier persona, con analogías | 6 de noviembre de 2026 |
+| 30 a 37 | Nivel básico de los documentos de estudio | IA, arquitectura, nube, seguridad, backend y app, datos, visión artificial y base de datos explicados para cualquier persona | 6 de noviembre de 2026 |
+| 41 a 47 | Nivel posgrado de los documentos formales | Análisis para maestría y doctorado: gobierno del proyecto, validez, diseño de pruebas, medición | 6 de noviembre de 2026 |
+| 50 a 57 | Nivel posgrado de los documentos de estudio | Formalización, estadística, alternativas, amenazas a la validez y agenda de investigación | 6 de noviembre de 2026 |
+| 80 | Discursos de la lona | Un minuto y cuatro minutos frente a la lona, en tres niveles | 6 de noviembre de 2026 |
+| 81 | Exposición formal | Guion de 15 minutos para los tres integrantes, en tres niveles, con guion de demostración | 6 de noviembre de 2026 |
+| 82 | Preguntas y respuestas | Preguntas probables por nivel y las incómodas, con respuesta corta | 6 de noviembre de 2026 |
 | 90 | Histórico: notebook del modelo de IA | Memoria técnica ejecutable con código, tablas y gráficas del modelo 1.1.0 | 21 de septiembre; cifras con fuga (aviso 1) |
 
 ## Dónde están las tecnologías, librerías, clases y funciones
@@ -60,7 +76,9 @@ Cuando dos documentos den cifras distintas, manda el de fecha más reciente. Tre
 | Herramientas de despliegue, comandos de Azure CLI y acciones del CI | 12, sección 15 |
 | Qué tecnología guarda cada dato y qué funciones lo escriben y lo leen | 15, sección 16 |
 
-## Estado del sistema al 7 de octubre de 2026
+## Estado del sistema al 6 de noviembre de 2026
+
+Sin despliegues después del 24 de septiembre; las versiones son las mismas del 7 de octubre.
 
 | Componente | Versión desplegada en Azure |
 |---|---|

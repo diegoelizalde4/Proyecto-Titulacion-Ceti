@@ -1,5 +1,7 @@
 # CardioDetect: despliegue y nube
 
+> **Nivel 2 de 3: ingeniería.** Este es el documento técnico del tema. El mismo tema está explicado para cualquier persona, con analogías, en `docs/niveles/basico/12-despliegue-y-nube.md`, y analizado para maestría y doctorado en `docs/niveles/posgrado/12-despliegue-y-nube.md`. **Estado al 6 de noviembre de 2026:** no hubo despliegues después del 24 de septiembre; el CI sigue en verde desde el 5 de octubre y el crédito de Azure alcanza hasta finales de noviembre.
+
 Estado al 27 de septiembre de 2026, comprobado ese día contra Azure con consultas de sólo lectura
 (`az containerapp list`, `az postgres flexible-server show`, `az storage account show` y otras) y
 contra GitHub (`gh run list`, `gh release list`). No incluye contraseñas ni claves: viven fuera del

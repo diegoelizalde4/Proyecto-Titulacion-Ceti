@@ -1,5 +1,7 @@
 # CardioDetect: módulo de visión artificial
 
+> **Nivel 2 de 3: ingeniería.** Este es el documento técnico del tema. El mismo tema está explicado para cualquier persona, con analogías, en `docs/niveles/basico/16-vision-artificial.md`, y analizado para maestría y doctorado en `docs/niveles/posgrado/16-vision-artificial.md`. **Estado al 6 de noviembre de 2026:** el lector del 24 de septiembre sigue en servicio sin cambios.
+
 Documento técnico del lector de fotografías de electrocardiogramas, `ai/ecg_photo.py`, al 5 de
 octubre de 2026. Es el código que convierte la foto de una hoja impresa en doce señales en milivoltios
 y segundos, y el que encuentra el **pulso de calibración** con el que se mide el voltaje. Está

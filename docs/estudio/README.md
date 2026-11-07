@@ -18,7 +18,19 @@ que describen versiones anteriores.
 | 07 | Visión artificial | `07-vision-artificial.md` | `pdf/07-Vision-artificial.pdf` | El lector de fotos (`ai/ecg_photo.py`) etapa por etapa, con librerías, funciones, fragmentos de código y cifras medidas; la sección 9 explica a fondo la detección del pulso de calibración y la ganancia de la hoja (5 de octubre); la sección 2 cataloga las clases y las 41 funciones del lector |
 | 08 | Base de datos | `08-base-de-datos.md` | `pdf/08-Base-de-datos.pdf` | PostgreSQL 16 en Azure: conexión, patrón de almacén, las 19 tablas columna por columna, índices, migraciones idempotentes, consultas, transacciones y concurrencia, seguridad, operación, calidad según ISO/IEC 25012 y limitaciones (5 de octubre); la sección 2 tiene las clases y funciones de la capa de datos |
 
+## Tres niveles (6 de noviembre)
+
+Estos documentos son el **nivel 2, ingeniería**, de una documentación en tres niveles. Cada uno trae al
+inicio una nota con su nivel y su estado al 6 de noviembre. El mismo tema está explicado para cualquier
+persona, con analogías, en `docs/niveles/basico/` (nivel 1) y analizado para maestría y doctorado en
+`docs/niveles/posgrado/` (nivel 3). El índice completo, que incluye los documentos formales, está en
+`docs/niveles/README.md`. Los discursos y las preguntas para la presentación del 18 de noviembre están en
+`docs/presentacion/`.
+
 ## Estado del sistema
+
+Al 6 de noviembre de 2026 no ha habido despliegues después del 24 de septiembre ni cambios de código del
+sistema después del 27; las versiones siguen siendo éstas:
 
 | Componente | Versión desplegada |
 |---|---|
@@ -59,3 +71,7 @@ ai/.venv/Scripts/python.exe docs/estudio/build.py
 PDF con el Chromium de Playwright. Con un nombre (`build.py 04-Seguridad`) genera sólo ese.
 Con `--gemini` genera todos y arma la carpeta `docs/pdf-gemini`: copia los documentos de estudio
 con la numeración 10 a 17, el reporte de titulación como 07 y el índice `indice-gemini.md` como 00.
+Desde el 6 de noviembre también genera los niveles y la presentación (PDF en `docs/niveles/pdf/` y
+`docs/presentacion/pdf/`) y los copia como 20 a 57 y 80 a 82. Con `--niveles` genera sólo esos. En los
+documentos de `docs/niveles` las fórmulas en línea pueden escribirse como `$x$`; en los demás, sólo las que
+empiezan con barra invertida.

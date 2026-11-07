@@ -1,5 +1,7 @@
 # CardioDetect: los datos
 
+> **Nivel 2 de 3: ingeniería.** Este es el documento técnico del tema. El mismo tema está explicado para cualquier persona, con analogías, en `docs/niveles/basico/15-datos.md`, y analizado para maestría y doctorado en `docs/niveles/posgrado/15-datos.md`. **Estado al 6 de noviembre de 2026:** el esquema no cambió y los huecos de la sección 15 siguen abiertos.
+
 Estado al 27 de septiembre de 2026. Describe qué datos guarda el sistema, dónde, con qué forma y por
 cuánto tiempo: la base PostgreSQL de la aplicación, los archivos en Blob Storage y los datos del módulo
 de IA (dataset, características y modelo). El esquema es el que aplica el backend desplegado

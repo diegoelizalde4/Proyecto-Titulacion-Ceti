@@ -1,5 +1,7 @@
 # CardioDetect: módulo de inteligencia artificial
 
+> **Nivel 2 de 3: ingeniería.** Este es el documento técnico del tema. El mismo tema está explicado para cualquier persona, con analogías, en `docs/niveles/basico/10-modulo-de-ia.md`, y analizado para maestría y doctorado en `docs/niveles/posgrado/10-modulo-de-ia.md`. **Estado al 6 de noviembre de 2026:** el modelo 1.2.0 sigue en servicio sin cambios y las cifras sin fuga de las secciones 11 y 12 siguen vigentes.
+
 Documento técnico del módulo de IA al 27 de septiembre de 2026. Describe el modelo **1.2.0**, que el 24
 de septiembre se desplegó en Azure como la imagen `cardio-ia:v4` y que sigue en servicio. Responsable
 del módulo: Diego Elizalde. El 7 de octubre se amplió la sección 3 con las herramientas, las clases y

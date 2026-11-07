@@ -1,5 +1,7 @@
 # CardioDetect: backend, web y app móvil
 
+> **Nivel 2 de 3: ingeniería.** Este es el documento técnico del tema. El mismo tema está explicado para cualquier persona, con analogías, en `docs/niveles/basico/14-backend-web-y-app.md`, y analizado para maestría y doctorado en `docs/niveles/posgrado/14-backend-web-y-app.md`. **Estado al 6 de noviembre de 2026:** el backend v7, la web v8 y la app 1.4.0 siguen en servicio sin cambios; los defectos de la sección 16 siguen abiertos salvo el de Playwright, corregido.
+
 Estado al 27 de septiembre de 2026: backend `cardio-back:v7`, web `cardio-front:v8` y app 1.4.0, las
 versiones desplegadas. Explica cómo está hecho cada uno por dentro, qué rutas expone el backend, qué
 pantallas tienen la web y la app y cómo se prueban. La seguridad se detalla en el documento 04 y el

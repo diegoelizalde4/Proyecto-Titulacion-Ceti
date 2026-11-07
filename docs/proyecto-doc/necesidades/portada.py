@@ -6,8 +6,8 @@ from docx.shared import Cm, Pt, RGBColor
 from doclib import (COVER_PNG, h1, h1_sin_indice, h2, note, page_break, para,
                     table, toc)
 
-FECHA = "09 de septiembre de 2026"
-VERSION = "Versión 1.0"
+FECHA = "6 de noviembre de 2026"
+VERSION = "Versión 1.1"
 
 
 def build(doc):

@@ -1,5 +1,7 @@
 # CardioDetect: base de datos
 
+> **Nivel 2 de 3: ingeniería.** Este es el documento técnico del tema. El mismo tema está explicado para cualquier persona, con analogías, en `docs/niveles/basico/17-base-de-datos.md`, y analizado para maestría y doctorado en `docs/niveles/posgrado/17-base-de-datos.md`. **Estado al 6 de noviembre de 2026:** el esquema y la capa de datos no cambiaron; las limitaciones de la sección 19 siguen abiertas.
+
 Documento técnico de la base de datos de CardioDetect al 5 de octubre de 2026: el servidor PostgreSQL
 16 de Azure, el esquema que aplica el backend, el código que la consulta (`web/backend/src/store/`) y
 las decisiones de integridad, concurrencia y seguridad que hay detrás. Cada fragmento de código está

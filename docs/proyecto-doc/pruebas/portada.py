@@ -6,8 +6,8 @@ from docx.shared import Cm, Pt, RGBColor
 from doclib import (COVER_PNG, caption, h1, h1_sin_indice, h2, note, page_break,
                     para, table, toc)
 
-FECHA = "5 de octubre de 2026"
-VERSION = "Versión 1.2"
+FECHA = "6 de noviembre de 2026"
+VERSION = "Versión 1.3"
 
 
 def build(doc):
@@ -83,7 +83,7 @@ def _proposito(doc):
          "sistema, el catálogo de casos de prueba, la matriz de trazabilidad y la automatización "
          "con GitHub Actions y Postman.")
 
-    h2(doc, "1.1 Qué cambió en las versiones 1.1 y 1.2")
+    h2(doc, "1.1 Qué cambió en las versiones 1.1, 1.2 y 1.3")
     para(doc,
          "La versión 1.0 de este documento, del mismo 17 de septiembre, dejó como propuestas "
          "varias pruebas que no dependían de personas ajenas al equipo ni de credenciales de "
@@ -106,6 +106,19 @@ def _proposito(doc):
          "6.1 estaban infladas. La sección presenta ahora la evaluación con cada "
          "electrocardiograma una sola vez, y el caso CP-28, que pedía una sensibilidad para "
          "infarto de al menos 0.95, pasa a fallido: sin copias es de 0.60.")
+    para(doc,
+         "La versión 1.3, del 6 de noviembre, registra lo que pasó después sin cambiar las "
+         "ejecuciones descritas en las secciones 3 a 10, que siguen siendo las del 17 de "
+         "septiembre. Las suites crecieron con cada ronda de cambios hasta 512 pruebas "
+         "automatizadas: 150 del módulo de IA, 222 del backend, 69 de la web y 71 de la app. La "
+         "integración continua corrió por primera vez en GitHub después de la corrección del "
+         "archivo; estuvo en rojo del 24 de septiembre al 5 de octubre por una prueba de "
+         "Playwright que buscaba un enlace ambiguo tras el rediseño de la lista de pacientes, un "
+         "defecto de la prueba y no de la aplicación, y desde el 5 de octubre pasa sus ocho "
+         "trabajos. El caso CP-28 sigue fallido porque el modelo no se ha reentrenado. La "
+         "ventana de aceptación con el aplicativo se fijó del 19 al 30 de octubre; al 6 de "
+         "noviembre sus resultados no están registrados en el repositorio, así que la sección 7 "
+         "conserva los casos como propuestos.")
 
     h2(doc, "1.2 Cómo se obtuvo la evidencia")
     para(doc,

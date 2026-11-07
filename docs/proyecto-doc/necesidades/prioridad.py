@@ -177,6 +177,36 @@ def _cierre(doc):
          "real. Resolverla excede el calendario de titulación; ignorarla sin dejar constancia "
          "debilitaría la defensa del proyecto ante cualquiera que conozca la práctica "
          "cardiológica.")
+    h2(doc, "14.2 Estado al 6 de noviembre de 2026")
+    para(doc,
+         "Las tablas anteriores describen el proyecto cuando se escribió este documento, antes del "
+         "despliegue en Azure. Desde entonces se atendió casi toda la cadena técnica y la parte de "
+         "diseño de la cadena metodológica. Lo que queda abierto depende de la validación con el "
+         "aplicativo y de una decisión de los asesores.")
+    table(doc,
+          ["Necesidad", "Estado", "Evidencia"],
+          [["N-I01 a N-I04: pasos de despliegue, recursos, almacenamiento y secretos", "Atendidas",
+            "Sistema en Azure Container Apps desde el 12 de septiembre; última versión el 24"],
+           ["N-F10 y N-F09: dirección real en la app y paquete instalable", "Atendidas",
+            "APK 1.4.0 del 24 de septiembre apuntando al backend de Azure"],
+           ["N-F01: interfaz de recetas y firma", "Atendida",
+            "Recetas con catálogo, borrador y firma en la web desde el 12 de septiembre"],
+           ["N-M04 y N-M05: pregunta de investigación e hipótesis", "Atendidas",
+            "Reporte de titulación del 24 de septiembre; Charter 2.9, sección 12.3"],
+           ["N-M06: variables operacionalizadas", "Atendida",
+            "Indicadores I-1 a I-5 con definición operacional, Charter 2.9, sección 7.2"],
+           ["N-M07 y N-M28: matriz de congruencia y criterios de éxito", "Atendidas",
+            "Charter 2.9, secciones 12.4 y 27"],
+           ["N-M27, N-M29 y N-D04: protocolo, evaluadores y ECG reales", "En curso",
+            "Ventana de validación del 19 al 30 de octubre; resultados no registrados en el "
+            "repositorio al 6 de noviembre"],
+           ["N-A03: evidencia para la titulación", "Pendiente",
+            "Depende de la fila anterior; la memoria se entrega a los asesores el 13 de noviembre"],
+           ["N-IA01: ampliar las clases diagnósticas", "Sin decisión",
+            "Solicitud de cambio SC-07, abierta con los asesores"]],
+          widths=[5.6, 2.0, 8.3], size=8.5)
+    caption(doc, "Tabla 21. Estado de las necesidades de las dos cadenas críticas al 6 de "
+                 "noviembre de 2026.")
     note(doc,
          "Este documento se actualiza cuando se resuelve una necesidad o cuando el trabajo de "
          "campo produce una nueva. Las solicitudes de cambio que lo alimentan viven en las "

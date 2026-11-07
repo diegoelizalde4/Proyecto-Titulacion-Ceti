@@ -42,6 +42,32 @@ DOCS = [
     (HERE / "indice-gemini.md", "Indice-Gemini", "Índice de la documentación"),
 ]
 
+# Documentación en tres niveles (6 de noviembre): el nivel 2 son los documentos de arriba y los
+# formales; los niveles 1 (básico) y 3 (posgrado) viven en docs/niveles, y el material de la
+# presentación en docs/presentacion. Cada entrada lleva su carpeta de salida como cuarto elemento.
+NIVELES = REPO / "docs" / "niveles"
+PRESENTACION = REPO / "docs" / "presentacion"
+TEMAS = [
+    ("01", "project-charter", "Project Charter"), ("02", "documento-tecnico", "Documento técnico"),
+    ("03", "enmaquetado", "Enmaquetado"), ("04", "documento-de-pruebas", "Documento de pruebas"),
+    ("05", "necesidades", "Necesidades"), ("06", "matriz-diagnostica", "Matriz diagnóstica"),
+    ("07", "reporte-de-titulacion", "Reporte de titulación"), ("10", "modulo-de-ia", "Módulo de IA"),
+    ("11", "arquitectura", "Arquitectura"), ("12", "despliegue-y-nube", "Despliegue y nube"),
+    ("13", "seguridad", "Seguridad"), ("14", "backend-web-y-app", "Backend, web y app"),
+    ("15", "datos", "Datos"), ("16", "vision-artificial", "Visión artificial"),
+    ("17", "base-de-datos", "Base de datos"),
+]
+DOCS.append((NIVELES / "README.md", "00-Niveles", "Documentación en tres niveles", NIVELES / "pdf"))
+for _num, _slug, _titulo in TEMAS:
+    DOCS.append((NIVELES / "basico" / f"{_num}-{_slug}.md", f"Basico-{_num}-{_slug}",
+                 f"{_titulo} · nivel básico", NIVELES / "pdf"))
+    DOCS.append((NIVELES / "posgrado" / f"{_num}-{_slug}.md", f"Posgrado-{_num}-{_slug}",
+                 f"{_titulo} · nivel posgrado", NIVELES / "pdf"))
+for _src, _name, _short in [("01-discursos-lona.md", "01-Discursos-lona", "Discursos de la lona"),
+                            ("02-exposicion-formal.md", "02-Exposicion-formal", "Exposición formal"),
+                            ("03-preguntas-y-respuestas.md", "03-Preguntas-y-respuestas", "Preguntas y respuestas")]:
+    DOCS.append((PRESENTACION / _src, _name, _short, PRESENTACION / "pdf"))
+
 # Carpeta que se sube a Gemini: (PDF de origen, nombre en la carpeta). Los documentos
 # formales 01 a 06 y el notebook histórico (90) se generan aparte y aquí no se tocan.
 GEMINI = REPO / "docs" / "pdf-gemini"
@@ -56,6 +82,19 @@ GEMINI_PDFS = [
     (OUT / "06-Datos.pdf", "15-Estudio-datos.pdf"),
     (OUT / "07-Vision-artificial.pdf", "16-Estudio-vision-artificial.pdf"),
     (OUT / "08-Base-de-datos.pdf", "17-Estudio-base-de-datos.pdf"),
+    (NIVELES / "pdf" / "00-Niveles.pdf", "20-Niveles-indice.pdf"),
+]
+# Niveles: básico de los formales 21-27 y de estudio 30-37; posgrado de los formales 41-47 y de
+# estudio 50-57; presentación 80-82.
+for _num, _slug, _titulo in TEMAS:
+    _n = int(_num)
+    _gb, _gp = 20 + _n, 40 + _n
+    GEMINI_PDFS.append((NIVELES / "pdf" / f"Basico-{_num}-{_slug}.pdf", f"{_gb}-Basico-{_slug}.pdf"))
+    GEMINI_PDFS.append((NIVELES / "pdf" / f"Posgrado-{_num}-{_slug}.pdf", f"{_gp}-Posgrado-{_slug}.pdf"))
+GEMINI_PDFS += [
+    (PRESENTACION / "pdf" / "01-Discursos-lona.pdf", "80-Discursos-lona.pdf"),
+    (PRESENTACION / "pdf" / "02-Exposicion-formal.pdf", "81-Exposicion-formal.pdf"),
+    (PRESENTACION / "pdf" / "03-Preguntas-y-respuestas.pdf", "82-Preguntas-y-respuestas.pdf"),
 ]
 
 CSS = """
@@ -122,6 +161,11 @@ MERMAID_RE = re.compile(r'<pre><code class="language-mermaid">(.*?)</code></pre>
 # devuelven intactas para que KaTeX las dibuje en el navegador.
 DISPLAY_RE = re.compile(r"^\$\$[ \t]*\n(.*?)\n\$\$[ \t]*$", re.S | re.M)
 INLINE_RE = re.compile(r"\$(\\[^$\n]+?)\$")
+# En docs/niveles las fórmulas en línea pueden empezar con cualquier símbolo ($g$, $n_{MI}$). Para no
+# confundirlas con los $1 y $2 del SQL, primero se apartan los bloques y fragmentos de código.
+BROAD_INLINE_RE = re.compile(r"(?<![\\$\w])\$([^\s$](?:[^$\n]*?[^\s$\\])?)\$(?![\w$])")
+FENCE_RE = re.compile(r"^```.*?^```[ \t]*$", re.S | re.M)
+CODE_SPAN_RE = re.compile(r"`[^`\n]+`")
 
 
 LIST_ITEM_RE = re.compile(r"^\s*(?:\d+\.|[-*])\s")
@@ -164,8 +208,21 @@ def to_html(src: Path, title: str) -> str:
         maths.append(f"$${html.escape(tex)}$$" if display else f"\\({html.escape(tex)}\\)")
         return f"MATHTOKEN{len(maths) - 1}X"
 
-    text = DISPLAY_RE.sub(lambda m: keep(m.group(1), True), text)
-    text = INLINE_RE.sub(lambda m: keep(m.group(1), False), text)
+    if "niveles" in src.parts:
+        codes: list[str] = []
+
+        def hide(m: re.Match) -> str:
+            codes.append(m.group(0))
+            return f"CODETOKEN{len(codes) - 1}X"
+
+        text = FENCE_RE.sub(hide, text)
+        text = CODE_SPAN_RE.sub(hide, text)
+        text = DISPLAY_RE.sub(lambda m: keep(m.group(1), True), text)
+        text = BROAD_INLINE_RE.sub(lambda m: keep(m.group(1), False), text)
+        text = re.sub(r"CODETOKEN(\d+)X", lambda m: codes[int(m.group(1))], text)
+    else:
+        text = DISPLAY_RE.sub(lambda m: keep(m.group(1), True), text)
+        text = INLINE_RE.sub(lambda m: keep(m.group(1), False), text)
     text = fix_lists(text)
     body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
     body = re.sub(r"<p>MATHTOKEN(\d+)X</p>", lambda m: f'<div class="math">{maths[int(m.group(1))]}</div>', body)
@@ -186,13 +243,19 @@ def main() -> int:
     # Con argumentos se generan sólo esos (p. ej. `build.py 04-Seguridad`); con
     # --gemini se generan todos y se copian a docs/pdf-gemini con su número.
     gemini = "--gemini" in sys.argv[1:]
+    solo_niveles = "--niveles" in sys.argv[1:]
     wanted = {a for a in sys.argv[1:] if not a.startswith("--")}
-    for src, name, short in DOCS:
+    for entry in DOCS:
+        src, name, short = entry[:3]
+        outdir = entry[3] if len(entry) > 3 else OUT
         if wanted and name not in wanted:
             continue
+        if solo_niveles and outdir == OUT:
+            continue
+        outdir.mkdir(parents=True, exist_ok=True)
         page = tmp / f"{name}.html"
         page.write_text(to_html(src, short), encoding="utf-8")
-        jobs.append(f"{page}|{OUT / (name + '.pdf')}|{short}")
+        jobs.append(f"{page}|{outdir / (name + '.pdf')}|{short}")
     printer = HERE / "print.mjs"
     result = subprocess.run(["node", str(printer), *jobs], cwd=REPO)
     if gemini and result.returncode == 0:

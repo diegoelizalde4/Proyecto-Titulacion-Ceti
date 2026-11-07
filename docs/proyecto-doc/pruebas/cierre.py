@@ -33,8 +33,9 @@ def _resultados(doc):
             "16/06/2026"],
            ["Sistema: punta a punta en Azure", "1 script", "Versión sin 2FA aprobada",
             "Versión con 2FA pendiente", "12/09/2026"],
-           ["CI (GitHub Actions)", "8 trabajos", "Sintaxis válida", "Nunca se había ejecutado; "
-            "falta la primera corrida en GitHub", "17/09/2026"],
+           ["CI (GitHub Actions)", "8 trabajos", "Sintaxis válida; en verde desde el 05/10/2026",
+            "Al 17/09 nunca se había ejecutado; en rojo del 24/09 al 05/10 por una prueba de "
+            "Playwright (sección 1.1)", "17/09/2026"],
            ["Aceptación", "0", "—", "14 casos propuestos", "—"]],
           widths=[4.1, 3.0, 2.9, 4.1, 1.8], size=8.5)
     caption(doc, "Tabla 36. Resultados consolidados de las pruebas.")

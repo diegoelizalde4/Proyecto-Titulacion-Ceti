@@ -1,5 +1,7 @@
 # CardioDetect: arquitectura del sistema
 
+> **Nivel 2 de 3: ingeniería.** Este es el documento técnico del tema. El mismo tema está explicado para cualquier persona, con analogías, en `docs/niveles/basico/11-arquitectura.md`, y analizado para maestría y doctorado en `docs/niveles/posgrado/11-arquitectura.md`. **Estado al 6 de noviembre de 2026:** la arquitectura no cambió; las cifras de pruebas de la sección 8 son del 24 de septiembre y el total actual es de 512 pruebas, con 28 brechas de seguridad documentadas (documento 04).
+
 Estado al 27 de septiembre de 2026. Describe lo que está construido y desplegado en Azure (IA
 `cardio-ia:v4` con el modelo 1.2.0, backend `cardio-back:v7`, web `cardio-front:v8`, app 1.4.0), no el
 diseño de junio. Donde el diseño y lo construido difieren, la sección 7 dice en qué y por qué. La
