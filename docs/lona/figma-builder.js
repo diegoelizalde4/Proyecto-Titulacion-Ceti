@@ -199,7 +199,7 @@ function block(parent, b) {
         row.appendChild(tile);
         tile.layoutSizingHorizontal = "FILL";
         tile.layoutAlign = "STRETCH";
-        para(tile, it.v, TS.tileV, { color: col[1], name: "Valor" });
+        para(tile, it.v, b.small ? TS.tileVs : TS.tileV, { color: col[1], name: "Valor" });
         para(tile, it.l, TS.tileL, { name: "Descripción" });
       });
     }
@@ -242,21 +242,139 @@ function block(parent, b) {
       col.resize(f.fig.w, 10);              // resize() fija ambos ejes: el alto vuelve a ajustarse al contenido
       col.counterAxisSizingMode = "FIXED";
       col.primaryAxisSizingMode = "AUTO";
-      para(col, f.title, SPEC.TS.figTitle, { align: "CENTER", name: "Título de figura" });
+      if (f.title) para(col, f.title, SPEC.TS.figTitle, { align: "CENTER", name: "Título de figura" });
       figure(col, f.fig, k === 0 ? "Matriz de confusión" : "Datos por clase");
       para(col, f.caption, TS.caption, { name: "Pie de figura" });
     });
     return fr;
   }
 
+  // Versión 2: cuatro resultados en palabras de todos, cada uno con su pictograma.
+  if (b.t === "stories") {
+    var sw = autoFrame("Resultados en palabras de todos", "VERTICAL", { gap: L.storyGap });
+    parent.appendChild(sw);
+    sw.layoutSizingHorizontal = "FILL";
+    for (var s = 0; s < b.items.length; s += 2) {
+      var srow = autoFrame("Fila", "HORIZONTAL", { gap: L.storyGap });
+      sw.appendChild(srow);
+      srow.layoutSizingHorizontal = "FILL";
+      b.items.slice(s, s + 2).forEach(function (it) {
+        var col = SPEC.SOFT[it.c];
+        var st = autoFrame("Resultado " + it.v, "HORIZONTAL",
+                           { gap: L.storyInner, px: L.storyPad, py: L.storyPad, fill: col[0], radius: 16 });
+        srow.appendChild(st);
+        st.layoutSizingHorizontal = "FILL";
+        st.layoutAlign = "STRETCH";
+        st.counterAxisAlignItems = "CENTER";
+        var pic = figma.createNodeFromSvg(it.pic);
+        pic.rescale(L.picSize / pic.width);
+        pic.name = "Pictograma";
+        pic.fills = [];
+        st.appendChild(pic);
+        var tx = autoFrame("Texto", "VERTICAL", { gap: L.storyText });
+        st.appendChild(tx);
+        tx.layoutSizingHorizontal = "FILL";
+        para(tx, it.v, TS.storyV, { color: col[1], name: "Cifra" });
+        para(tx, it.t, TS.storyT, { name: "Qué significa" });
+        para(tx, it.n, TS.storyN, { name: "Nota" });
+      });
+    }
+    return sw;
+  }
+
+  // Versión 2: tabla de objetivos con su estado.
+  if (b.t === "objtable") {
+    var tb = autoFrame("Tabla de objetivos", "VERTICAL", { gap: L.objRowGap });
+    parent.appendChild(tb);
+    tb.layoutSizingHorizontal = "FILL";
+    var orow = function (name, fill, py) {
+      var r = autoFrame(name, "HORIZONTAL", { gap: L.objGap, px: L.objPadX, py: py, fill: fill, radius: 12 });
+      tb.appendChild(r);
+      r.layoutSizingHorizontal = "FILL";
+      r.counterAxisAlignItems = "CENTER";
+      return r;
+    };
+    var ocell = function (r, w, name) {
+      var c = autoFrame(name, "HORIZONTAL", {});
+      r.appendChild(c);
+      c.resize(w, 10);                      // resize() fija ambos ejes: el alto vuelve a ajustarse
+      c.primaryAxisSizingMode = "FIXED";
+      c.counterAxisSizingMode = "AUTO";
+      c.counterAxisAlignItems = "CENTER";
+      return c;
+    };
+    var hr = orow("Encabezado de tabla", null, 0);
+    b.head.forEach(function (h, k) { para(ocell(hr, b.widths[k], "Columna " + (k + 1)), h || " ", TS.thead, { name: h || "Clave" }); });
+    b.rows.forEach(function (r, i) {
+      var row = orow("Objetivo " + r[0], i % 2 ? null : C.navySoft, L.objPadY);
+      var kc = ocell(row, b.widths[0], "Clave");
+      var badge = autoFrame("Viñeta " + r[0], "HORIZONTAL", { fill: C.navy, radius: 19 });
+      kc.appendChild(badge);
+      badge.resize(38, 38);
+      badge.primaryAxisSizingMode = "FIXED";
+      badge.counterAxisSizingMode = "FIXED";
+      badge.primaryAxisAlignItems = "CENTER";
+      badge.counterAxisAlignItems = "CENTER";
+      var bt = text(r[0], TS.badge);
+      badge.appendChild(bt);
+      bt.textAutoResize = "WIDTH_AND_HEIGHT";
+      para(ocell(row, b.widths[1], "Objetivo"), r[1], TS.tobj, { name: "Objetivo" });
+      para(ocell(row, b.widths[2], "Lo logrado"), r[2], TS.tres, { name: "Lo logrado" });
+      var sc = ocell(row, b.widths[3], "Estado");
+      sc.primaryAxisAlignItems = "CENTER";
+      var est = SPEC.ESTADO[r[3]], col = SPEC.CHIP[est[0]];
+      var chip = autoFrame(est[1], "HORIZONTAL", { px: L.chipPadX, py: L.chipPadY, fill: col[0], radius: 999 });
+      sc.appendChild(chip);
+      chip.appendChild(text(est[1], TS.chip, { color: col[1] }));
+    });
+    return tb;
+  }
+
+  // Versión 2: logos de las tecnologías. Cada uno va en un hueco «Logo <nombre>» de 58 × 58; si el
+  // SVG no viene en SPEC (conector), se sube aparte y se acomoda con placeLogo().
+  if (b.t === "logos") {
+    var lw = autoFrame("Logos de tecnologías", "VERTICAL", { gap: L.logoRowGap });
+    parent.appendChild(lw);
+    lw.layoutSizingHorizontal = "FILL";
+    for (var g = 0; g < b.items.length; g += b.cols) {
+      var lrow = autoFrame("Fila", "HORIZONTAL", { gap: 0 });
+      lw.appendChild(lrow);
+      lrow.layoutSizingHorizontal = "FILL";
+      b.items.slice(g, g + b.cols).forEach(function (it) {
+        var cell = autoFrame(it.l, "VERTICAL", { gap: L.logoGap });
+        lrow.appendChild(cell);
+        cell.layoutSizingHorizontal = "FILL";
+        cell.counterAxisAlignItems = "CENTER";
+        var ph = figma.createFrame();
+        ph.name = "Logo " + it.l;
+        ph.fills = [];
+        ph.clipsContent = false;
+        ph.resize(L.logoSize, L.logoSize);
+        cell.appendChild(ph);
+        if (it.svg) placeLogo(ph, figma.createNodeFromSvg(it.svg));
+        para(cell, it.l, TS.logoL, { align: "CENTER", name: "Nombre" });
+      });
+    }
+    return lw;
+  }
+
   if (b.t === "refs") {
     var rw = autoFrame("Lista de referencias", "VERTICAL", { gap: L.refsGap });
     parent.appendChild(rw);
     rw.layoutSizingHorizontal = "FILL";
-    b.items.forEach(function (r) { para(rw, r, TS.refs, { name: r.slice(0, 30) }); });
+    b.items.forEach(function (r) { para(rw, r, b.small ? TS.refsS : TS.refs, { name: r.slice(0, 30) }); });
     return rw;
   }
   throw new Error("Bloque desconocido: " + b.t);
+}
+
+// Escala un logo para que quepa en su hueco y lo centra.
+function placeLogo(ph, n) {
+  n.name = "Logo";
+  n.rescale(Math.min(ph.width / n.width, ph.height / n.height));
+  ph.appendChild(n);
+  n.x = Math.round((ph.width - n.width) / 2);
+  n.y = Math.round((ph.height - n.height) / 2);
 }
 
 function card(root, c) {
@@ -312,6 +430,7 @@ function fitColumns(nodes) {
   for (var col = 0; col < 3; col++) {
     var idx = [];
     SPEC.cards.forEach(function (c, i) { if (c.col === col) idx.push(i); });
+    if (!idx.length) continue;              // columna que arma otra llamada del conector
     var avail = SPEC.BODY_H - SPEC.GAP * (idx.length - 1), shrink = 0, nat, left;
     for (;;) {
       nat = idx.map(function (i) { return Math.ceil(nodes[i].height); });
@@ -414,7 +533,7 @@ function header(root) {
 }
 
 function notes(page, root) {
-  var t = text("**Lona CardioDetect**\n" +
+  var t = text("**" + (SPEC.rootName || "Lona CardioDetect").split(" · ")[0] + "**\n" +
     "Tamaño final: 120 × 90 cm (plantilla del CETI: 1.0 a 1.20 m de ancho, 80 a 90 cm de alto).\n" +
     "Escala del marco: 1 px = 1 pt (72 ppi). El tamaño de letra que ves es el tamaño impreso en puntos.\n" +
     "Para imprimir: selecciona el marco y exporta como PDF (sale de 120 × 90 cm con texto vectorial) " +
@@ -429,11 +548,26 @@ function notes(page, root) {
   return t;
 }
 
-async function main() {
+// opts.pageName: crea una página nueva para la lona. opts.rootId: agrega las tarjetas de SPEC a
+// una lona ya creada (el conector la arma en dos llamadas por el límite de tamaño del código).
+async function main(opts) {
+  opts = opts || {};
   await loadFonts();
-  var page = figma.currentPage;
-  var root = figma.createFrame();
-  root.name = "Lona CardioDetect · 120 × 90 cm";
+  var page = figma.currentPage, root, noteNode = null;
+  if (opts.rootId) {
+    root = await figma.getNodeByIdAsync(opts.rootId);
+    page = root.parent;
+    await figma.setCurrentPageAsync(page);
+    var parts = SPEC.cards.map(function (c) { return card(root, c); });
+    return { root: root, notes: null, cards: parts, report: fitColumns(parts), overflow: overflowOf(parts) };
+  }
+  if (opts.pageName) {
+    page = figma.createPage();
+    page.name = opts.pageName;
+    await figma.setCurrentPageAsync(page);
+  }
+  root = figma.createFrame();
+  root.name = SPEC.rootName || "Lona CardioDetect · 120 × 90 cm";
   page.appendChild(root);
   root.resize(SPEC.W, SPEC.H);
   root.fills = [solid(SPEC.C.bg)];
@@ -445,9 +579,13 @@ async function main() {
   header(root);
   var nodes = SPEC.cards.map(function (c) { return card(root, c); });
   var report = fitColumns(nodes);
-  var noteNode = notes(page, root);
+  noteNode = notes(page, root);
   page.selection = [root];
   figma.viewport.scrollAndZoomIntoView([root]);
+  return { root: root, notes: noteNode, cards: nodes, report: report, overflow: overflowOf(nodes) };
+}
+
+function overflowOf(nodes) {
   var overflow = [];
   nodes.forEach(function (n) {
     var body = n.children[n.children.length - 1], need = 0;
@@ -455,6 +593,6 @@ async function main() {
     need += body.itemSpacing * (body.children.length - 1);
     if (need > body.height + 1) overflow.push(n.name + " (" + Math.ceil(need - body.height) + " px)");
   });
-  return { root: root, notes: noteNode, cards: nodes, report: report, overflow: overflow };
+  return overflow;
 }
 var LOGO_OK = false, LOGO_ID = null;

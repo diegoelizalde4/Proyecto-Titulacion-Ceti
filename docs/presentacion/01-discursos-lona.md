@@ -46,6 +46,22 @@ marcado con **[VALIDACIÓN]**. Si no, sáltense esa frase.
 | Centro | Metodología (Fig. 1), Resultados | El diagrama de flujo y los seis recuadros de colores |
 | Derecha | Figuras 2 y 3, Conclusiones, Referencias | La fila punteada en rojo de la matriz y la barra roja del infarto |
 
+**Si usan la versión 2 de la lona** (`Lona-CardioDetect-v2`), el centro es sólo de resultados y las
+figuras cambian de número. Los discursos sirven igual; sólo cambia dónde señalar.
+
+| Columna | Secciones | Qué señalar |
+|---|---|---|
+| Izquierda | Igual que la versión 1 | Igual que la versión 1 |
+| Centro | Resultados (cuatro recuadros con dibujos), ¿Se cumplieron los objetivos?, Resultados del modelo (Fig. 1 y 2) | «9 de cada 10» y «6 de cada 10», la tabla con Cumplido y Parcial, la matriz |
+| Derecha | Metodología (Fig. 3) con los logos de las tecnologías, Conclusiones, Referencias | El diagrama de flujo y los logos |
+
+| En los discursos dice | En la versión 2 es |
+|---|---|
+| Fig. 1 (proceso) | Fig. 3, columna derecha |
+| Fig. 2 (matriz de confusión) | Fig. 1, centro abajo |
+| Fig. 3 (datos de entrenamiento) | Fig. 2, centro abajo |
+| Los seis recuadros de Resultados | Los cuatro recuadros con dibujos y la tabla de objetivos |
+
 ---
 
 ## Nivel 1. Público general

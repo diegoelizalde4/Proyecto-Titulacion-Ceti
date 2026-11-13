@@ -13,16 +13,20 @@ export const HEADER = {
   titulo: "^^CardioDetect:^^ plataforma de apoyo al diagnóstico cardiológico que clasifica " +
           "electrocardiogramas a partir de una fotografía, con validación médica",
   // Autores con apellidos primero y los asesores al final, como pide la plantilla del CETI.
-  autores: "Elizalde Ortiz Diego Alejandro, Cruz Melendrez Roman Armando, Baca Bravo Diego. " +
-           "Asesores: Ruiz Arevalo Aldo Maciel, Baca Bravo Jorge Luis, Cruz Melendrez Dayri Alejandra",
+  // El salto de línea separa a los autores de los asesores.
+  autores: "Elizalde Ortiz Diego Alejandro, Cruz Melendrez Roman Armando, Baca Bravo Diego.\n" +
+           "Asesores: Ruiz Arevalo Aldo Maciel, Baca Bravo Jorge Luis, Cruz Melendrez Dayri Alejandra, " +
+           "Sandoval Alvarez Blanca Ruth",
   centro: "Centro de Enseñanza Técnica Industrial, Plantel Colomos. Nueva Escocia 1885, Guadalajara, Jal.",
 };
 
 // ---------------------------------------------------------------------------------------------
 // Figura 1: proceso, de la foto al resultado validado. Geometría en px de la lona (1 px = 1 pt).
-function fig1() {
-  const W = 980, H = 704;
-  const cx = [160, 490, 820], cy = [130, 360, 590], nw = 280, nh = 120, dw = 260, dh = 160;
+// Sin opciones es la de la versión 1; la versión 2 la pide más baja con o.compacta.
+export function fig1(o = {}) {
+  const k = o.compacta;
+  const W = 980, H = k ? 530 : 704, loopY = k ? 30 : 34;
+  const cx = [160, 490, 820], cy = k ? [114, 276, 438] : [130, 360, 590], nw = 280, nh = k ? 96 : 120, dw = 260, dh = k ? 136 : 160;
   const kinds = {
     app:   { fill: C.navy, stroke: C.navy, color: C.white },
     ia:    { fill: C.blueSoft, stroke: C.blue, color: C.navy },
@@ -73,8 +77,8 @@ function fig1() {
   svg += arrow([[cx[0] + hx, cy[0]], [cx[1] - hx, cy[0]]]);
   svg += arrow([[cx[1] + hx, cy[0]], [cx[2] - dw / 2, cy[0]]]);
   // No: vuelve al paciente por arriba.
-  svg += arrow([[cx[2] + dw / 2, cy[0]], [962, cy[0]], [962, 34], [cx[0], 34], [cx[0], cy[0] - hy]]);
-  labels.push({ x: 300, y: 0, w: 380, h: 30, t: "No: se pide otra foto", size: 22, font: "interItal", color: C.text2, align: "center" });
+  svg += arrow([[cx[2] + dw / 2, cy[0]], [962, cy[0]], [962, loopY], [cx[0], loopY], [cx[0], cy[0] - hy]]);
+  labels.push({ x: 300, y: 0, w: 380, h: loopY - 4, t: "No: se pide otra foto", size: k ? 21 : 22, font: "interItal", color: C.text2, align: "center" });
   // Sí: baja a la señal.
   svg += arrow([[cx[2], cy[0] + dh / 2], [cx[2], cy[1] - hy]]);
   labels.push({ x: cx[2] + 14, y: cy[0] + dh / 2 + 6, w: 60, h: 30, t: "Sí", size: 22, font: "interBold", color: C.text2, align: "left" });
@@ -97,7 +101,7 @@ function fig1() {
 }
 
 // Figura 2: matriz de confusión sin fuga (predicción fuera de pliegue, 490 ECG distintos).
-function fig2() {
+export function fig2() {
   const W = 470, H = 372;
   const cls = ["HB", "MI", "N", "PMI"];
   const M = [[220, 1, 3, 8], [8, 18, 2, 2], [2, 1, 135, 4], [13, 0, 3, 70]];
@@ -129,7 +133,7 @@ function fig2() {
 }
 
 // Figura 3: imágenes del conjunto de datos frente a ECG distintos, por clase.
-function fig3() {
+export function fig3() {
   const W = 470, H = 372;
   const rows = [["HB", 232, 232], ["MI", 239, 30], ["N", 284, 142], ["PMI", 172, 86]];
   const x0 = 70, scale = 300 / 284, bh = 28, gap = 6, step = 80, y0 = 10;

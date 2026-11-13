@@ -4,12 +4,17 @@
 //   Lona-CardioDetect-vista.png    vista previa ligera
 //   Lona-CardioDetect.pdf          PDF de 120 × 90 cm con texto vectorial
 //   figma-plugin/                  código que arma la lona en Figma con capas editables
-// Uso (desde la raíz del repo):  node docs/lona/build.mjs
+// Uso (desde la raíz del repo):  node docs/lona/build.mjs        versión 1 (contenido.mjs)
+//                                node docs/lona/build.mjs v2     versión 2 (contenido-v2.mjs),
+//                                con los mismos nombres terminados en -v2.
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { C, HEADER, CARDS } from "./contenido.mjs";
+
+const V2 = process.argv.includes("v2");
+const SUF = V2 ? "-v2" : "";
+const { C, HEADER, CARDS } = await import(V2 ? "./contenido-v2.mjs" : "./contenido.mjs");
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // Playwright ya está instalado para las pruebas e2e del frontend; se toma de ahí.
@@ -26,6 +31,9 @@ const L = {
   border: 2, radius: 20, padX: 40, padT: 30, padB: 34, cardGap: 22, hdGap: 12, bodyGap: 20,
   liGap: 16, listGap: 14, rowGap: 16, tilePadX: 20, tilePadY: 16, tileGap: 6, chipGap: 12,
   chipPadX: 18, chipPadY: 8, figrowGap: 40, figcolGap: 14, refsGap: 10, figGap: 14,
+  // Versión 2: resultados en palabras de todos, tabla de objetivos y logos.
+  storyGap: 16, storyPad: 12, storyInner: 16, storyText: 4, objGap: 8, objPadX: 12, objPadY: 7,
+  objRowGap: 6, logoSize: 50, logoGap: 8, logoRowGap: 12, picSize: 112,
 };
 
 // Estilos de texto. font es una clave de FONTS.
@@ -43,7 +51,16 @@ const TS = {
   caption:  { font: "inter", size: 21, lh: 1.32, color: C.text2 },
   refs:     { font: "inter", size: 20, lh: 1.32, color: C.text },
   title:    { font: "montXBold", size: 60, lh: 1.14, color: C.white, accent: "#FF7377" },
-  authors:  { font: "interSemi", size: 29, lh: 1.32, color: "#DCE5F2" },
+  authors:  { font: "interSemi", size: 29, lh: 1.32, color: "#DCE5F2", pre: true },
+  tileVs:   { font: "montXBold", size: 40, lh: 1.05 },
+  storyV:   { font: "montXBold", size: 40, lh: 1.05 },
+  storyT:   { font: "interBold", size: 23, lh: 1.22, color: C.navy },
+  storyN:   { font: "inter", size: 19, lh: 1.28, color: C.text2 },
+  refsS:    { font: "inter", size: 17, lh: 1.28, color: C.text },
+  thead:    { font: "montBold", size: 18, lh: 1.2, ls: 1, color: C.text2, upper: true },
+  tobj:     { font: "interSemi", size: 22, lh: 1.28, color: C.navy },
+  tres:     { font: "inter", size: 22, lh: 1.28, color: C.text },
+  logoL:    { font: "inter", size: 19, lh: 1.2, color: C.text2 },
   centro:   { font: "inter", size: 26, lh: 1.3, color: "#A9B8CE" },
   word:     { font: "montXBold", size: 44, lh: 1.1, color: C.navy, accent: C.red },
 };
@@ -55,7 +72,10 @@ const FONTS = {
 };
 const SOFT = { blue: [C.blueSoft, C.blue], red: [C.redSoft, C.red], green: [C.greenSoft, C.green],
                navy: [C.navySoft, C.navy], amber: [C.amberSoft, C.amber] };
-const CHIP = { green: [C.greenSoft, C.greenDark], amber: [C.amberSoft, C.amber] };
+const CHIP = { green: [C.greenSoft, C.greenDark], amber: [C.amberSoft, C.amber], red: [C.redSoft, C.red] };
+// Estado de cada objetivo en la tabla de la versión 2: color del chip y texto.
+const ESTADO = { ok: ["green", "Cumplido"], parcial: ["amber", "Parcial"], no: ["red", "No cumplido"] };
+const svgDoc = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
 
 // ---------------------------------------------------------------------------------------------
 // Encabezado: papel milimétrico y trazo de ECG.
@@ -111,7 +131,7 @@ function css(st, extra = "") {
   const [fam, w, sty] = FONTS[st.font];
   return `font-family:'${fam}';font-weight:${w};font-style:${sty};font-size:${st.size}px;` +
     `line-height:${st.lh};${st.color ? `color:${st.color};` : ""}${st.ls ? `letter-spacing:${st.ls}px;` : ""}` +
-    `${st.upper ? "text-transform:uppercase;" : ""}${extra}`;
+    `${st.upper ? "text-transform:uppercase;" : ""}${st.pre ? "white-space:pre-line;" : ""}${extra}`;
 }
 
 function figHtml(f) {
@@ -138,7 +158,7 @@ function blockHtml(b) {
       for (let i = 0; i < b.items.length; i += b.cols) {
         h += `<div class="row">` + b.items.slice(i, i + b.cols).map((it) => {
           const [bg, fg] = SOFT[it.c];
-          return `<div class="tile" style="background:${bg}"><div style="${css(TS.tileV, `color:${fg}`)}">${esc(it.v)}</div>` +
+          return `<div class="tile" style="background:${bg}"><div style="${css(b.small ? TS.tileVs : TS.tileV, `color:${fg}`)}">${esc(it.v)}</div>` +
                  `<div style="${css(TS.tileL)}">${esc(it.l)}</div></div>`;
         }).join("") + `</div>`;
       }
@@ -148,9 +168,43 @@ function blockHtml(b) {
       b.items.map((c) => `<span class="chip" style="background:${CHIP[c.c][0]};${css(TS.chip, `color:${CHIP[c.c][1]}`)}">${esc(c.t)}</span>`).join("") + `</div>`;
     case "figure": return `<div class="figure">${figHtml(b.fig)}<div style="${css(TS.caption, "text-align:center")}">${rich(b.caption)}</div></div>`;
     case "figrow": return `<div class="figrow">` + b.figs.map((f) =>
-      `<div class="figcol" style="width:${f.fig.w}px"><div style="${css(TS.figTitle, "text-align:center")}">${esc(f.title)}</div>${figHtml(f.fig)}` +
+      `<div class="figcol" style="width:${f.fig.w}px">${f.title ? `<div style="${css(TS.figTitle, "text-align:center")}">${esc(f.title)}</div>` : ""}${figHtml(f.fig)}` +
       `<div style="${css(TS.caption)}">${rich(f.caption)}</div></div>`).join("") + `</div>`;
-    case "refs": return `<div class="refs">` + b.items.map((r) => `<div style="${css(TS.refs)}">${rich(r)}</div>`).join("") + `</div>`;
+    case "refs": return `<div class="refs">` + b.items.map((r) => `<div style="${css(b.small ? TS.refsS : TS.refs)}">${rich(r)}</div>`).join("") + `</div>`;
+    case "stories": {
+      let h = `<div class="tiles">`;
+      for (let i = 0; i < b.items.length; i += 2) {
+        h += `<div class="row">` + b.items.slice(i, i + 2).map((it) => {
+          const [bg, fg] = SOFT[it.c];
+          return `<div class="story" style="background:${bg}"><svg width="${L.picSize}" height="${L.picSize}" viewBox="0 0 150 150">${it.pic}</svg>` +
+            `<div class="st"><div style="${css(TS.storyV, `color:${fg}`)}">${esc(it.v)}</div>` +
+            `<div style="${css(TS.storyT)}">${esc(it.t)}</div><div style="${css(TS.storyN)}">${esc(it.n)}</div></div></div>`;
+        }).join("") + `</div>`;
+      }
+      return h + `</div>`;
+    }
+    case "objtable": {
+      const cols = `grid-template-columns:${b.widths.map((w) => w + "px").join(" ")}`;
+      let h = `<div class="otab"><div class="orow" style="${cols};padding-top:0;padding-bottom:0">` +
+        b.head.map((x) => `<div style="${css(TS.thead)}">${esc(x)}</div>`).join("") + `</div>`;
+      b.rows.forEach((r, i) => {
+        const [cc, label] = ESTADO[r[3]];
+        h += `<div class="orow" style="${cols};${i % 2 ? "" : `background:${C.navySoft};`}">` +
+          `<div><span class="badge list" style="${css(TS.badge)}">${esc(r[0])}</span></div>` +
+          `<div style="${css(TS.tobj)}">${rich(r[1])}</div><div style="${css(TS.tres)}">${rich(r[2])}</div>` +
+          `<div class="ost"><span class="chip" style="background:${CHIP[cc][0]};${css(TS.chip, `color:${CHIP[cc][1]}`)}">${label}</span></div></div>`;
+      });
+      return h + `</div>`;
+    }
+    case "logos": {
+      let h = `<div class="logos">`;
+      for (let i = 0; i < b.items.length; i += b.cols) {
+        h += `<div class="row">` + b.items.slice(i, i + b.cols).map((it) =>
+          `<div class="lcell"><img src="logos/${it.f}.svg" alt="" style="width:${L.logoSize}px;height:${L.logoSize}px">` +
+          `<div style="${css(TS.logoL, "text-align:center")}">${esc(it.l)}</div></div>`).join("") + `</div>`;
+      }
+      return h + `</div>`;
+    }
   }
   throw new Error("bloque desconocido " + b.t);
 }
@@ -203,6 +257,16 @@ header > svg { position: absolute; left: 0; top: 0; }
 .figrow { display: flex; gap: ${L.figrowGap}px; justify-content: center; }
 .figcol { display: flex; flex-direction: column; gap: ${L.figcolGap}px; }
 .refs { display: flex; flex-direction: column; gap: ${L.refsGap}px; }
+.story { flex: 1 1 0; border-radius: 16px; padding: ${L.storyPad}px; display: flex; gap: ${L.storyInner}px; align-items: center; }
+.story svg { flex: none; }
+.st { display: flex; flex-direction: column; gap: ${L.storyText}px; min-width: 0; }
+.otab { display: flex; flex-direction: column; gap: ${L.objRowGap}px; }
+.orow { display: grid; column-gap: ${L.objGap}px; align-items: center; padding: ${L.objPadY}px ${L.objPadX}px; border-radius: 12px; }
+.ost { display: flex; justify-content: center; }
+.logos { display: flex; flex-direction: column; gap: ${L.logoRowGap}px; }
+.logos .row { gap: 0; }
+.lcell { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: ${L.logoGap}px; }
+.lcell img { object-fit: contain; }
 </style></head>
 <body class="${final ? "final" : "measure"}">
 <header>
@@ -257,7 +321,7 @@ async function main() {
   cards.forEach((c, i) => console.log(`  ${c.name.padEnd(22)} natural ${nat[i]}  final ${c.h}  (+${c.h - nat[i]})`));
 
   // 2. Página final, revisión de desbordes y salidas.
-  const out = path.join(HERE, "lona.html");
+  const out = path.join(HERE, `lona${SUF}.html`);
   fs.writeFileSync(out, html(cards, true));
   await load(out);
   const issues = await page.evaluate(() => {
@@ -273,19 +337,20 @@ async function main() {
   const hi = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 });
   await hi.goto(pathToFileURL(out).href, { waitUntil: "networkidle" });
   await hi.evaluate(() => document.fonts.ready);
-  await hi.screenshot({ path: path.join(HERE, "Lona-CardioDetect.png") });
+  await hi.screenshot({ path: path.join(HERE, `Lona-CardioDetect${SUF}.png`) });
   const lo = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 0.5 });
   await lo.goto(pathToFileURL(out).href, { waitUntil: "networkidle" });
   await lo.evaluate(() => document.fonts.ready);
-  await lo.screenshot({ path: path.join(HERE, "Lona-CardioDetect-vista.png") });
-  await page.pdf({ path: path.join(HERE, "Lona-CardioDetect.pdf"), width: "120cm", height: "90cm",
+  await lo.screenshot({ path: path.join(HERE, `Lona-CardioDetect${SUF}-vista.png`) });
+  await page.pdf({ path: path.join(HERE, `Lona-CardioDetect${SUF}.pdf`), width: "120cm", height: "90cm",
                    printBackground: true, scale: 96 / 72, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
   await browser.close();
   fs.unlinkSync(path.join(HERE, "_check.png"));
 
   // 3. Código para Figma con la misma geometría.
   const spec = {
-    W, H, HEADER_H, TILE, L, TS, C, SOFT, CHIP, header: HEADER, BODY_Y, BODY_H, GAP,
+    W, H, HEADER_H, TILE, L, TS, C, SOFT, CHIP, ESTADO, header: HEADER, BODY_Y, BODY_H, GAP,
+    rootName: "Lona CardioDetect" + (V2 ? " v2" : "") + " · 120 × 90 cm",
     titleBox: { x: TILE.x + TILE.s + 64, w: W - 2 * (TILE.x + TILE.s + 64) },
     ECG: { ...ECG, minor: mixHex(C.navy, "#FFFFFF", 0.05), major: mixHex(C.navy, "#FFFFFF", 0.11),
            glow: mixHex(C.navy, C.red, 0.35), line: "#FF5A5F" },
@@ -296,30 +361,49 @@ async function main() {
       const wrapFig = (f) => ({ ...f, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${f.w}" height="${f.h}" viewBox="0 0 ${f.w} ${f.h}">${f.svg}</svg>` });
       if (b.t === "figure") return { ...b, fig: wrapFig(b.fig) };
       if (b.t === "figrow") return { ...b, figs: b.figs.map((f) => ({ ...f, fig: wrapFig(f.fig) })) };
+      if (b.t === "stories") return { ...b, items: b.items.map((it) => ({ ...it, pic: svgDoc(150, 150, it.pic) })) };
+      if (b.t === "logos") return { ...b, items: b.items.map((it) => ({ ...it, svg: fs.readFileSync(path.join(HERE, "logos", it.f + ".svg"), "utf8") })) };
       return b;
     }) })),
   };
   const builder = fs.readFileSync(path.join(HERE, "figma-builder.js"), "utf8");
   const head = "// Generado por docs/lona/build.mjs. No editar a mano.\nconst SPEC = " + JSON.stringify(spec) + ";\n\n";
   // Plugin local (Figma de escritorio) y versión para el conector use_figma (top-level await y return).
-  fs.writeFileSync(path.join(HERE, "figma-plugin", "code.js"), head + builder +
+  const PLUGIN = path.join(HERE, `figma-plugin${SUF}`);
+  fs.mkdirSync(PLUGIN, { recursive: true });
+  fs.writeFileSync(path.join(PLUGIN, "code.js"), head + builder +
     '\nmain().then(function (r) { figma.closePlugin("Lona creada: 120 × 90 cm." + (r.overflow.length ? " Revisa: " + r.overflow.join(", ") : "")); })' +
     '\n  .catch(function (e) { figma.closePlugin("Error: " + (e && e.message ? e.message : e)); });\n');
   // En el conector el logo se sube con upload_assets al rectángulo que devuelve el script, y el
   // JSON va con saltos de línea para poder revisarlo.
   const splitLong = (s) => s.split("\n").map((ln) => (ln.length > 1200 ? ln.replace(/></g, '>"+\n"<') : ln)).join("\n");
-  const mcpHead = "const SPEC = " + splitLong(JSON.stringify({ ...spec, cetiPng: "" }, null, 1).replace(/\n\s+/g, "\n")) + ";\n";
-  const mcp = mcpHead + builder.replace(/^\s*\/\/.*$/gm, "").replace(/^[ \t]+/gm, "").replace(/\n{2,}/g, "\n") +
-    "\nconst r = await main();\nawait r.root.screenshot();\n" +
-    "return { root: r.root.id, notes: r.notes.id, cards: r.cards.map(function (n) { return { id: n.id, name: n.name, h: Math.round(n.height) }; })," +
+  // Los logos de las tecnologías tampoco van en el código: se suben como SVG con upload_assets y
+  // otra llamada los acomoda en los huecos «Logo …».
+  const sinLogos = { ...spec, cetiPng: "", cards: spec.cards.map((c) => ({ ...c, blocks: c.blocks.map((b) =>
+    b.t === "logos" ? { ...b, items: b.items.map(({ svg, ...it }) => it) } : b) })) };
+  const minBuilder = builder.replace(/^\s*\/\/.*$/gm, "").replace(/^[ \t]+/gm, "").replace(/\n{2,}/g, "\n");
+  const mcpCode = (head, call) => head + minBuilder + `\nconst r = await ${call};\nawait r.root.screenshot();\n` +
+    "return { root: r.root.id, page: r.root.parent.id, notes: r.notes && r.notes.id, cards: r.cards.map(function (n) { return { id: n.id, name: n.name, h: Math.round(n.height) }; })," +
     " columnas: r.report, desbordes: r.overflow, logo: LOGO_OK, logoId: LOGO_ID, fuentes: F };\n";
-  fs.writeFileSync(path.join(HERE, "figma-mcp.js"), mcp);
-  console.log(`Código para el conector: ${mcp.length} caracteres (límite 50 000)`);
-  fs.writeFileSync(path.join(HERE, "figma-plugin", "manifest.json"), JSON.stringify({
-    name: "Lona CardioDetect", id: "lona-cardiodetect-ceti", api: "1.0.0", main: "code.js",
+  // La versión 2 no cabe en una llamada: primero el encabezado y los lados, después el centro sobre
+  // la misma lona (hay que poner en __ROOT_ID__ el id que devuelve la primera).
+  const partes = V2
+    ? [["a", (c) => c.col !== 1, 'main({ pageName: "Lona v2 · resultados al centro" })'],
+       ["b", (c) => c.col === 1, 'main({ rootId: "__ROOT_ID__" })']]
+    : [["", () => true, "main()"]];
+  for (const [k, keep, call] of partes) {
+    const parte = { ...sinLogos, cards: sinLogos.cards.filter(keep) };
+    const head = "const SPEC = " + splitLong(JSON.stringify(parte, null, 1).replace(/\n\s+/g, "\n")) + ";\n";
+    const code = mcpCode(head, call);
+    const f = `figma-mcp${SUF}${k ? "-" + k : ""}.js`;
+    fs.writeFileSync(path.join(HERE, f), code);
+    console.log(`${f}: ${code.length} caracteres (límite 50 000)`);
+  }
+  fs.writeFileSync(path.join(PLUGIN, "manifest.json"), JSON.stringify({
+    name: "Lona CardioDetect" + (V2 ? " v2" : ""), id: "lona-cardiodetect-ceti" + SUF, api: "1.0.0", main: "code.js",
     editorType: ["figma"], documentAccess: "dynamic-page", networkAccess: { allowedDomains: ["none"] },
   }, null, 2));
-  console.log("Listo: lona.html, PNG, PDF y figma-plugin/");
+  console.log(`Listo: lona${SUF}.html, PNG, PDF y figma-plugin${SUF}/`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

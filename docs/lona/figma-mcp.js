@@ -28,7 +28,19 @@ const SPEC = {
 "figrowGap": 40,
 "figcolGap": 14,
 "refsGap": 10,
-"figGap": 14
+"figGap": 14,
+"storyGap": 16,
+"storyPad": 12,
+"storyInner": 16,
+"storyText": 4,
+"objGap": 8,
+"objPadX": 12,
+"objPadY": 7,
+"objRowGap": 6,
+"logoSize": 50,
+"logoGap": 8,
+"logoRowGap": 12,
+"picSize": 112
 },
 "TS": {
 "body": {
@@ -115,7 +127,62 @@ const SPEC = {
 "font": "interSemi",
 "size": 29,
 "lh": 1.32,
-"color": "#DCE5F2"
+"color": "#DCE5F2",
+"pre": true
+},
+"tileVs": {
+"font": "montXBold",
+"size": 40,
+"lh": 1.05
+},
+"storyV": {
+"font": "montXBold",
+"size": 40,
+"lh": 1.05
+},
+"storyT": {
+"font": "interBold",
+"size": 23,
+"lh": 1.22,
+"color": "#14233A"
+},
+"storyN": {
+"font": "inter",
+"size": 19,
+"lh": 1.28,
+"color": "#56657C"
+},
+"refsS": {
+"font": "inter",
+"size": 17,
+"lh": 1.28,
+"color": "#22324A"
+},
+"thead": {
+"font": "montBold",
+"size": 18,
+"lh": 1.2,
+"ls": 1,
+"color": "#56657C",
+"upper": true
+},
+"tobj": {
+"font": "interSemi",
+"size": 22,
+"lh": 1.28,
+"color": "#14233A"
+},
+"tres": {
+"font": "inter",
+"size": 22,
+"lh": 1.28,
+"color": "#22324A"
+},
+"logoL": {
+"font": "inter",
+"size": 19,
+"lh": 1.2,
+"color": "#56657C"
 },
 "centro": {
 "font": "inter",
@@ -180,16 +247,35 @@ const SPEC = {
 "amber": [
 "#FFF3DC",
 "#B45309"
+],
+"red": [
+"#FDECEC",
+"#E5484D"
+]
+},
+"ESTADO": {
+"ok": [
+"green",
+"Cumplido"
+],
+"parcial": [
+"amber",
+"Parcial"
+],
+"no": [
+"red",
+"No cumplido"
 ]
 },
 "header": {
 "titulo": "^^CardioDetect:^^ plataforma de apoyo al diagnóstico cardiológico que clasifica electrocardiogramas a partir de una fotografía, con validación médica",
-"autores": "Elizalde Ortiz Diego Alejandro, Cruz Melendrez Roman Armando, Baca Bravo Diego. Asesores: Ruiz Arevalo Aldo Maciel, Baca Bravo Jorge Luis, Cruz Melendrez Dayri Alejandra",
+"autores": "Elizalde Ortiz Diego Alejandro, Cruz Melendrez Roman Armando, Baca Bravo Diego.\nAsesores: Ruiz Arevalo Aldo Maciel, Baca Bravo Jorge Luis, Cruz Melendrez Dayri Alejandra, Sandoval Alvarez Blanca Ruth",
 "centro": "Centro de Enseñanza Técnica Industrial, Plantel Colomos. Nueva Escocia 1885, Guadalajara, Jal."
 },
 "BODY_Y": 540,
 "BODY_H": 1947,
 "GAP": 40,
+"rootName": "Lona CardioDetect · 120 × 90 cm",
 "titleBox": {
 "x": 458,
 "w": 2486
@@ -1362,7 +1448,7 @@ var tile = autoFrame("Indicador " + it.v, "VERTICAL",
 row.appendChild(tile);
 tile.layoutSizingHorizontal = "FILL";
 tile.layoutAlign = "STRETCH";
-para(tile, it.v, TS.tileV, { color: col[1], name: "Valor" });
+para(tile, it.v, b.small ? TS.tileVs : TS.tileV, { color: col[1], name: "Valor" });
 para(tile, it.l, TS.tileL, { name: "Descripción" });
 });
 }
@@ -1402,20 +1488,129 @@ fr.appendChild(col);
 col.resize(f.fig.w, 10);              // resize() fija ambos ejes: el alto vuelve a ajustarse al contenido
 col.counterAxisSizingMode = "FIXED";
 col.primaryAxisSizingMode = "AUTO";
-para(col, f.title, SPEC.TS.figTitle, { align: "CENTER", name: "Título de figura" });
+if (f.title) para(col, f.title, SPEC.TS.figTitle, { align: "CENTER", name: "Título de figura" });
 figure(col, f.fig, k === 0 ? "Matriz de confusión" : "Datos por clase");
 para(col, f.caption, TS.caption, { name: "Pie de figura" });
 });
 return fr;
 }
+if (b.t === "stories") {
+var sw = autoFrame("Resultados en palabras de todos", "VERTICAL", { gap: L.storyGap });
+parent.appendChild(sw);
+sw.layoutSizingHorizontal = "FILL";
+for (var s = 0; s < b.items.length; s += 2) {
+var srow = autoFrame("Fila", "HORIZONTAL", { gap: L.storyGap });
+sw.appendChild(srow);
+srow.layoutSizingHorizontal = "FILL";
+b.items.slice(s, s + 2).forEach(function (it) {
+var col = SPEC.SOFT[it.c];
+var st = autoFrame("Resultado " + it.v, "HORIZONTAL",
+{ gap: L.storyInner, px: L.storyPad, py: L.storyPad, fill: col[0], radius: 16 });
+srow.appendChild(st);
+st.layoutSizingHorizontal = "FILL";
+st.layoutAlign = "STRETCH";
+st.counterAxisAlignItems = "CENTER";
+var pic = figma.createNodeFromSvg(it.pic);
+pic.rescale(L.picSize / pic.width);
+pic.name = "Pictograma";
+pic.fills = [];
+st.appendChild(pic);
+var tx = autoFrame("Texto", "VERTICAL", { gap: L.storyText });
+st.appendChild(tx);
+tx.layoutSizingHorizontal = "FILL";
+para(tx, it.v, TS.storyV, { color: col[1], name: "Cifra" });
+para(tx, it.t, TS.storyT, { name: "Qué significa" });
+para(tx, it.n, TS.storyN, { name: "Nota" });
+});
+}
+return sw;
+}
+if (b.t === "objtable") {
+var tb = autoFrame("Tabla de objetivos", "VERTICAL", { gap: L.objRowGap });
+parent.appendChild(tb);
+tb.layoutSizingHorizontal = "FILL";
+var orow = function (name, fill, py) {
+var r = autoFrame(name, "HORIZONTAL", { gap: L.objGap, px: L.objPadX, py: py, fill: fill, radius: 12 });
+tb.appendChild(r);
+r.layoutSizingHorizontal = "FILL";
+r.counterAxisAlignItems = "CENTER";
+return r;
+};
+var ocell = function (r, w, name) {
+var c = autoFrame(name, "HORIZONTAL", {});
+r.appendChild(c);
+c.resize(w, 10);                      // resize() fija ambos ejes: el alto vuelve a ajustarse
+c.primaryAxisSizingMode = "FIXED";
+c.counterAxisSizingMode = "AUTO";
+c.counterAxisAlignItems = "CENTER";
+return c;
+};
+var hr = orow("Encabezado de tabla", null, 0);
+b.head.forEach(function (h, k) { para(ocell(hr, b.widths[k], "Columna " + (k + 1)), h || " ", TS.thead, { name: h || "Clave" }); });
+b.rows.forEach(function (r, i) {
+var row = orow("Objetivo " + r[0], i % 2 ? null : C.navySoft, L.objPadY);
+var kc = ocell(row, b.widths[0], "Clave");
+var badge = autoFrame("Viñeta " + r[0], "HORIZONTAL", { fill: C.navy, radius: 19 });
+kc.appendChild(badge);
+badge.resize(38, 38);
+badge.primaryAxisSizingMode = "FIXED";
+badge.counterAxisSizingMode = "FIXED";
+badge.primaryAxisAlignItems = "CENTER";
+badge.counterAxisAlignItems = "CENTER";
+var bt = text(r[0], TS.badge);
+badge.appendChild(bt);
+bt.textAutoResize = "WIDTH_AND_HEIGHT";
+para(ocell(row, b.widths[1], "Objetivo"), r[1], TS.tobj, { name: "Objetivo" });
+para(ocell(row, b.widths[2], "Lo logrado"), r[2], TS.tres, { name: "Lo logrado" });
+var sc = ocell(row, b.widths[3], "Estado");
+sc.primaryAxisAlignItems = "CENTER";
+var est = SPEC.ESTADO[r[3]], col = SPEC.CHIP[est[0]];
+var chip = autoFrame(est[1], "HORIZONTAL", { px: L.chipPadX, py: L.chipPadY, fill: col[0], radius: 999 });
+sc.appendChild(chip);
+chip.appendChild(text(est[1], TS.chip, { color: col[1] }));
+});
+return tb;
+}
+if (b.t === "logos") {
+var lw = autoFrame("Logos de tecnologías", "VERTICAL", { gap: L.logoRowGap });
+parent.appendChild(lw);
+lw.layoutSizingHorizontal = "FILL";
+for (var g = 0; g < b.items.length; g += b.cols) {
+var lrow = autoFrame("Fila", "HORIZONTAL", { gap: 0 });
+lw.appendChild(lrow);
+lrow.layoutSizingHorizontal = "FILL";
+b.items.slice(g, g + b.cols).forEach(function (it) {
+var cell = autoFrame(it.l, "VERTICAL", { gap: L.logoGap });
+lrow.appendChild(cell);
+cell.layoutSizingHorizontal = "FILL";
+cell.counterAxisAlignItems = "CENTER";
+var ph = figma.createFrame();
+ph.name = "Logo " + it.l;
+ph.fills = [];
+ph.clipsContent = false;
+ph.resize(L.logoSize, L.logoSize);
+cell.appendChild(ph);
+if (it.svg) placeLogo(ph, figma.createNodeFromSvg(it.svg));
+para(cell, it.l, TS.logoL, { align: "CENTER", name: "Nombre" });
+});
+}
+return lw;
+}
 if (b.t === "refs") {
 var rw = autoFrame("Lista de referencias", "VERTICAL", { gap: L.refsGap });
 parent.appendChild(rw);
 rw.layoutSizingHorizontal = "FILL";
-b.items.forEach(function (r) { para(rw, r, TS.refs, { name: r.slice(0, 30) }); });
+b.items.forEach(function (r) { para(rw, r, b.small ? TS.refsS : TS.refs, { name: r.slice(0, 30) }); });
 return rw;
 }
 throw new Error("Bloque desconocido: " + b.t);
+}
+function placeLogo(ph, n) {
+n.name = "Logo";
+n.rescale(Math.min(ph.width / n.width, ph.height / n.height));
+ph.appendChild(n);
+n.x = Math.round((ph.width - n.width) / 2);
+n.y = Math.round((ph.height - n.height) / 2);
 }
 function card(root, c) {
 var L = SPEC.L;
@@ -1464,6 +1659,7 @@ var report = [];
 for (var col = 0; col < 3; col++) {
 var idx = [];
 SPEC.cards.forEach(function (c, i) { if (c.col === col) idx.push(i); });
+if (!idx.length) continue;              // columna que arma otra llamada del conector
 var avail = SPEC.BODY_H - SPEC.GAP * (idx.length - 1), shrink = 0, nat, left;
 for (;;) {
 nat = idx.map(function (i) { return Math.ceil(nodes[i].height); });
@@ -1560,7 +1756,7 @@ para(tb, S.header.centro, S.TS.centro, { align: "CENTER", name: "Institución" }
 tb.y = Math.round(S.TILE.y + (S.TILE.s - tb.height) / 2);
 }
 function notes(page, root) {
-var t = text("**Lona CardioDetect**\n" +
+var t = text("**" + (SPEC.rootName || "Lona CardioDetect").split(" · ")[0] + "**\n" +
 "Tamaño final: 120 × 90 cm (plantilla del CETI: 1.0 a 1.20 m de ancho, 80 a 90 cm de alto).\n" +
 "Escala del marco: 1 px = 1 pt (72 ppi). El tamaño de letra que ves es el tamaño impreso en puntos.\n" +
 "Para imprimir: selecciona el marco y exporta como PDF (sale de 120 × 90 cm con texto vectorial) " +
@@ -1574,11 +1770,24 @@ t.x = root.x + root.width + 160;
 t.y = root.y;
 return t;
 }
-async function main() {
+async function main(opts) {
+opts = opts || {};
 await loadFonts();
-var page = figma.currentPage;
-var root = figma.createFrame();
-root.name = "Lona CardioDetect · 120 × 90 cm";
+var page = figma.currentPage, root, noteNode = null;
+if (opts.rootId) {
+root = await figma.getNodeByIdAsync(opts.rootId);
+page = root.parent;
+await figma.setCurrentPageAsync(page);
+var parts = SPEC.cards.map(function (c) { return card(root, c); });
+return { root: root, notes: null, cards: parts, report: fitColumns(parts), overflow: overflowOf(parts) };
+}
+if (opts.pageName) {
+page = figma.createPage();
+page.name = opts.pageName;
+await figma.setCurrentPageAsync(page);
+}
+root = figma.createFrame();
+root.name = SPEC.rootName || "Lona CardioDetect · 120 × 90 cm";
 page.appendChild(root);
 root.resize(SPEC.W, SPEC.H);
 root.fills = [solid(SPEC.C.bg)];
@@ -1590,9 +1799,12 @@ root.y = 0;
 header(root);
 var nodes = SPEC.cards.map(function (c) { return card(root, c); });
 var report = fitColumns(nodes);
-var noteNode = notes(page, root);
+noteNode = notes(page, root);
 page.selection = [root];
 figma.viewport.scrollAndZoomIntoView([root]);
+return { root: root, notes: noteNode, cards: nodes, report: report, overflow: overflowOf(nodes) };
+}
+function overflowOf(nodes) {
 var overflow = [];
 nodes.forEach(function (n) {
 var body = n.children[n.children.length - 1], need = 0;
@@ -1600,10 +1812,10 @@ body.children.forEach(function (k) { need += k.height; });
 need += body.itemSpacing * (body.children.length - 1);
 if (need > body.height + 1) overflow.push(n.name + " (" + Math.ceil(need - body.height) + " px)");
 });
-return { root: root, notes: noteNode, cards: nodes, report: report, overflow: overflow };
+return overflow;
 }
 var LOGO_OK = false, LOGO_ID = null;
 
 const r = await main();
 await r.root.screenshot();
-return { root: r.root.id, notes: r.notes.id, cards: r.cards.map(function (n) { return { id: n.id, name: n.name, h: Math.round(n.height) }; }), columnas: r.report, desbordes: r.overflow, logo: LOGO_OK, logoId: LOGO_ID, fuentes: F };
+return { root: r.root.id, page: r.root.parent.id, notes: r.notes && r.notes.id, cards: r.cards.map(function (n) { return { id: n.id, name: n.name, h: Math.round(n.height) }; }), columnas: r.report, desbordes: r.overflow, logo: LOGO_OK, logoId: LOGO_ID, fuentes: F };
