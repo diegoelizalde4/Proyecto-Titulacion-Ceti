@@ -705,6 +705,11 @@ def _organizacion(doc):
                "prometer entrevistas a especialistas y se agregan referencias de metodología de "
                "la investigación (29.9). Las referencias pasan a la sección 29.",
                "Diego Alejandro Elizalde Ortiz"],
+              ["2.11", "12/11/2026",
+               "Se agrega a Blanca Ruth Sandoval Alvarez a los asesores del proyecto, por su "
+               "apoyo en la revisión metodológica de este documento y del reporte de titulación: "
+               "portada, registro de interesados (I-01, sección 25) y hoja de aprobación (27.7).",
+               "Diego Alejandro Elizalde Ortiz"],
           ],
           widths=[1.6, 2.2, 8.6, 3.5], size=9)
     caption(doc, "Tabla 18. Historial de versiones del Project Charter.")

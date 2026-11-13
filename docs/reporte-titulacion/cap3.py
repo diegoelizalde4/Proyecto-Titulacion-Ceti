@@ -227,8 +227,10 @@ def diseno_y_experimentacion(doc):
            ["Financieros", "Crédito de 100 USD de Azure for Students (gasto real de unos 40 USD al "
                            "mes); Claude Pro, 20 USD al mes más IVA (sección 1.4.2)",
             "Despliegue en la nube y asistente de programación"],
-           ["Humanos", "Tres integrantes, tres asesores, 62 personas encuestadas y dos médicos "
-                       "entrevistados", "Desarrollo, asesoría y validación"]],
+           ["Humanos", "Tres integrantes; cuatro asesores: Aldo Maciel Ruiz Arévalo, Jorge "
+                       "Luis Baca Bravo, Dayri Alejandra Cruz Melendrez y, en la revisión "
+                       "metodológica, Blanca Ruth Sandoval Alvarez; 62 personas encuestadas y "
+                       "dos médicos entrevistados", "Desarrollo, asesoría y validación"]],
           [2.6, 8.4, 5.5])
     p(doc, "Las variables del experimento técnico se definieron así. La **variable "
       "independiente** fue la versión del sistema (lector y modelo). Las **variables "

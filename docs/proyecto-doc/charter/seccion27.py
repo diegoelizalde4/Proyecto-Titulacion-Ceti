@@ -241,6 +241,7 @@ FIRMANTES = [
     ("Aldo Maciel Ruiz Arévalo", "Asesoría del proyecto"),
     ("Jorge Luis Baca Bravo", "Asesoría del proyecto"),
     ("Dayri Alejandra Cruz Melendrez", "Asesoría del proyecto"),
+    ("Blanca Ruth Sandoval Alvarez", "Asesoría del proyecto (revisión metodológica)"),
 ]
 
 
@@ -249,7 +250,7 @@ def _aprobacion(doc):
     h2(doc, "27.7 Hoja de aprobación")
     para(doc,
          "Con su firma, los integrantes del equipo y los asesores aprueban el alcance, los "
-         "objetivos, el presupuesto y los criterios de éxito de la versión 2.10 de este "
+         "objetivos, el presupuesto y los criterios de éxito de la versión 2.11 de este "
          "documento.")
     t = table(doc, ["Nombre", "Papel en el proyecto", "Firma", "Fecha"],
               [[n, p, "", ""] for n, p in FIRMANTES], widths=[5.0, 4.6, 4.0, 2.3], size=9)

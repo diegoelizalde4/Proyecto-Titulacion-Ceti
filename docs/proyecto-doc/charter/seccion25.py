@@ -39,8 +39,8 @@ def build(doc):
 # --------------------------------------------------------------------------
 INTERESADOS = [
     # id, nombre, relacion, expectativa, poder, interes
-    ("I-01", "Asesores del proyecto: Aldo Maciel Ruiz Arévalo, Jorge Luis Baca Bravo y Dayri "
-             "Alejandra Cruz Melendrez",
+    ("I-01", "Asesores del proyecto: Aldo Maciel Ruiz Arévalo, Jorge Luis Baca Bravo, Dayri "
+             "Alejandra Cruz Melendrez y Blanca Ruth Sandoval Alvarez (revisión metodológica)",
      "Guían el trabajo, aprueban los cambios mayores (sección 19.3.2) y avalan la memoria",
      "Un proyecto defendible, con método y evidencia, entregado a tiempo", "Alto", "Alto"),
     ("I-02", "Comité de titulación",

@@ -7,8 +7,8 @@ from charter_lib import (COVER_PNG, bullets, caption, code, h1, h1_sin_indice,
                          h2, h3, h4,
                          note, page_break, para, table, toc)
 
-FECHA = "25 de octubre de 2026"
-VERSION = "Versión 2.10"
+FECHA = "12 de noviembre de 2026"
+VERSION = "Versión 2.11"
 
 
 def build(doc):
@@ -58,7 +58,8 @@ def _portada(doc):
     line("Asesores", 11, bold=True, space_after=2)
     line("Aldo Maciel Ruiz Arévalo", 11, space_after=2)
     line("Jorge Luis Baca Bravo", 11, space_after=2)
-    line("Dayri Alejandra Cruz Melendrez", 11, space_after=16)
+    line("Dayri Alejandra Cruz Melendrez", 11, space_after=2)
+    line("Blanca Ruth Sandoval Alvarez", 11, space_after=16)
 
     line("Guadalajara, Jalisco, México", 11, space_after=2)
     line(FECHA + "  ·  " + VERSION, 11, space_after=2,
