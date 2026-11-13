@@ -7,6 +7,7 @@ cifras de costos a mano: todas salen de `modelo.py`.
 | Archivo | Qué es |
 |---|---|
 | `modelo.py` | Supuestos con su fuente, precios de lista de Azure y todas las cuentas: gasto real por recurso y medidor, gasto semanal, proyección del crédito, precio de lista mensual, costo por estudio, software, depreciación, electricidad, internet, trabajo del equipo, presupuesto consolidado y calendario mensual. `python modelo.py` imprime todo para revisarlo. |
+| `exportar.py` | Imprime en JSON las cifras que usa el tríptico de costos (`docs/triptico/costos.mjs`), para que tampoco ahí se escriban a mano. |
 | `descargar.py` | Baja el detalle de uso de Azure (sólo lectura) y reescribe `datos/azure_uso_diario.csv`. |
 | `datos/azure_uso_diario.csv` | Detalle de uso por día, recurso y medidor, del 12 de septiembre al 5 de octubre de 2026 (307 filas). Sin identificadores de la cuenta. |
 | `datos/azure_precios_mexicocentral.csv` | Precios de lista de los medidores que usa el sistema, región México Central, consultados el 5 de octubre de 2026 en la Retail Prices API. |

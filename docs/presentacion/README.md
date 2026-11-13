@@ -5,7 +5,8 @@
 | `01-discursos-lona.md` | Discursos de 1 minuto y de 4 minutos frente a la lona, en tres niveles | En la exposición de lonas, con visitantes, profesores o sinodales |
 | `02-exposicion-formal.md` | Guion de 15 minutos repartido entre los tres integrantes, en tres versiones completas, con guion de demostración | En la presentación ante el comité |
 | `03-preguntas-y-respuestas.md` | Preguntas probables por nivel y las incómodas, con respuesta corta | Para ensayar antes y para la ronda de preguntas |
-| `../lona/` | La lona de 120 × 90 cm (PDF, PNG y archivo de Figma) | Impresión y apoyo visual |
+| `../lona/` | La lona de 120 × 90 cm (PDF, PNG y archivo de Figma), en dos versiones: la 2 deja el centro sólo para resultados | Impresión y apoyo visual |
+| `../triptico/` | Cuatro trípticos en carta: público general, ingeniería (IA y ciberseguridad), posgrado y costos, con versión para imprenta | Para entregar a visitantes, profesores y sinodales |
 
 Los tres niveles son los mismos en todo el material:
 
