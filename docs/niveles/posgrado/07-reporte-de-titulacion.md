@@ -98,8 +98,8 @@ interna con intervalos, la calibración (ECE y Brier) y las limitaciones. Le fal
 - El tamaño de muestra justificado.
 - El tratamiento de los datos faltantes en detalle (está en el nivel 2 del módulo de IA).
 - El desempeño en subgrupos.
-- La disponibilidad del código y del modelo (el repositorio es público, pero el reporte no lo enfatiza
-  como recurso de reproducibilidad).
+- La disponibilidad del código y del modelo: el repositorio es privado, así que un tercero no puede
+  reproducir el trabajo sin que se le dé acceso; TRIPOD+AI pide declarar cómo se accede.
 
 ## 6. Lo que el reporte puede y no puede concluir
 
